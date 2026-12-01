@@ -12305,6 +12305,12 @@ function switchCompatTab(tab, source) {
   window._nyKYear   = kYear;
   window._nykMonth  = kMonth;
 
+  /* 個人カード全体を基準の年月で作り直すので、「次の9年/12ヶ月」で動かした表示位置の記録も捨てる
+     （残すと、表は基準年なのに次の移動だけ古い位置から始まってしまう） */
+  restoreTargetYearAfterNineYearShift();
+  window._nyCurrentYear = null;
+  window._nyCurrentCycleYear = null;
+  window._nyCurrentCycleMonth = null;
   wrap.innerHTML = buildPersonalHTML(bd, kYear, kMonth, isPartner);
   wrap.style.display = 'block'; // 非表示になっている場合は表示に戻す
 
@@ -22764,10 +22770,16 @@ function atariEra(y){
   if(y >= 1868 && y <= 1912) s.push('明治' + (y === 1868 ? '元' : (y - 1867)) + '年');
   return s.join('/');
 }
-function atariTargetYear(){
+function atariBaseInputYear(){
+  /* 「占いたい年」の入力欄の年。ただし年運サイクルの「次の9年」で書き込まれただけの値なら、基準年（_nyKYear）を使う */
   var el = document.getElementById('targetYear');
   var ty = el ? parseInt(el.value, 10) : NaN;
+  if(el && window._nyShiftedInputYear != null && String(el.value) === String(window._nyShiftedInputYear) && window._nyKYear) ty = window._nyKYear;
   if(isNaN(ty)) ty = new Date().getFullYear();
+  return ty;
+}
+function atariTargetYear(){
+  var ty = atariBaseInputYear();
   var s = window._atYearSel;
   if(s && s.base === ty && s.y) return s.y;
   return ty;
@@ -22849,8 +22861,7 @@ function atariTab(btn, idx){
   window._atTabIdx = idx;
 }
 function atariSetYear(suffix, y){
-  var el = document.getElementById('targetYear'), ty = el ? parseInt(el.value, 10) : NaN;
-  if(isNaN(ty)) ty = new Date().getFullYear();
+  var ty = atariBaseInputYear();
   if(y < 1870) y = 1870;
   if(y > 2100) y = 2100;
   window._atYearSel = { base: ty, y: y };
