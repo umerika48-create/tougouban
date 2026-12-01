@@ -10458,6 +10458,7 @@ function calculateCompat() {
   var err  = document.getElementById('compat-bd-error');
   var bdA  = document.getElementById('birthdate').value;
   var bdB  = document.getElementById('compat-birthdate').value;
+  atariResetSelectionIfNewPeople('compat:' + bdA + '|' + bdB);
 
   /* バリデーション */
   if (!document.getElementById('bd-text').value.trim()) {
@@ -12764,6 +12765,7 @@ function calculate() {
     window._nyCurrentCycleMonth = null;
     syncBirthdate();
     var birthdate   = document.getElementById('birthdate').value;
+    atariResetSelectionIfNewPeople('solo:' + birthdate);
     var targetYear  = parseInt(document.getElementById('targetYear').value);
     var targetMonth = parseInt(document.getElementById('targetMonth').value);
     var situation   = document.getElementById('loveSituation').value;
@@ -22777,6 +22779,11 @@ function atariBaseInputYear(){
   if(el && window._nyShiftedInputYear != null && String(el.value) === String(window._nyShiftedInputYear) && window._nyKYear) ty = window._nyKYear;
   if(isNaN(ty)) ty = new Date().getFullYear();
   return ty;
+}
+/* 新しい人（生年月日）の鑑定に切り替わったときは、前の人で選んだ「あたり星の年」を持ち越さない。
+   同じ人のままの再描画（0時/23時の切替など）では、選んだ年を保つ */
+function atariResetSelectionIfNewPeople(sig){
+  if(window._atSelSig !== sig){ window._atSelSig = sig; window._atYearSel = null; }
 }
 function atariTargetYear(){
   var ty = atariBaseInputYear();
