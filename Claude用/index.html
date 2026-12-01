@@ -8399,6 +8399,31 @@ function resetMonthCyclePanels() {
   });
 }
 
+/* 新しい鑑定を始めるとき、「前の9年/次の9年」の移動で入力欄(targetYear)に書き込まれた年が
+   そのまま「占いたい年」として読まれ、RESETの戻り先(_nyKYear)になってしまうのを防ぐ。
+   入力欄の値が移動で書き込んだ値のままなら（利用者が自分で打ち直していなければ）、前回の基準年に戻す */
+function restoreTargetYearAfterNineYearShift() {
+  var el = document.getElementById('targetYear');
+  var shifted = window._nyShiftedInputYear;
+  window._nyShiftedInputYear = null;
+  if (!el || shifted == null) return;
+  if (String(el.value) === String(shifted) && window._nyKYear) {
+    el.value = window._nyKYear;
+  }
+}
+(function(){
+  /* 利用者が入力欄を自分で変えたら、移動で書いた値の記録は捨てる */
+  function bindClear(){
+    var el = document.getElementById('targetYear');
+    if (!el || el._nyShiftClearBound) return;
+    el._nyShiftClearBound = true;
+    el.addEventListener('input', function(){ window._nyShiftedInputYear = null; });
+    el.addEventListener('change', function(){ window._nyShiftedInputYear = null; });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bindClear);
+  else bindClear();
+})();
+
 /* 年運サイクル：前の9年/次の9年で移動した表示年を、最初のデフォルトの年に戻す */
 function resetNineYearToDefault() {
   var container = document.getElementById('nine-year-container');
@@ -9843,7 +9868,7 @@ function shiftNineYear(delta){
   var baseYear = window._nyCurrentYear || window._nyKYear || (el ? parseInt(el.value) : new Date().getFullYear());
   var newYear  = baseYear + delta;
   window._nyCurrentYear = newYear;
-  if (el) el.value = newYear;
+  if (el) { el.value = newYear; window._nyShiftedInputYear = String(newYear); }
 
   /* 現在表示中があなた/相手どちらか判定 */
   var bP = document.getElementById('ny-btn-partner');
@@ -10421,6 +10446,7 @@ function syncCompatBirthdate() {
 /* ── 相性鑑定メイン ── */
 function calculateCompat() {
   /* 新規鑑定実行時は年運サイクルの表示年状態をリセット */
+  restoreTargetYearAfterNineYearShift();
   window._nyCurrentYear = null;
   window._nyCurrentCycleYear = null;
   window._nyCurrentCycleMonth = null;
@@ -12726,6 +12752,7 @@ function autoCalculate() {
 function calculate() {
   try {
     /* 新規鑑定実行時は年運サイクルの表示年状態をリセット（前回の年が残らないように） */
+    restoreTargetYearAfterNineYearShift();
     window._nyCurrentYear = null;
     window._nyCurrentCycleYear = null;
     window._nyCurrentCycleMonth = null;
