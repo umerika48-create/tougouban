@@ -18347,12 +18347,29 @@ function _friendSyncApply(list){
   /* 変更点を数える（IDで照合） */
   var oldById = {}, added = [], updated = [], removed = [];
   for(i = 0; i < FRIEND_DATA.length; i++) oldById[FRIEND_DATA[i].id] = FRIEND_DATA[i];
+  /* 「何が変わったか」の通知は、この端末で前回見せた時点のデータと比べる（古い変更が毎回出続けないように）。
+     前回の記録がないとき（初回）だけ、アプリに埋め込まれたデータと比べる。 */
+  var baseList = FRIEND_DATA;
+  try {
+    var _sv = window.localStorage ? window.localStorage.getItem('friendSyncSeen_v1') : null;
+    if(_sv){ var _sp = JSON.parse(_sv); if(_sp instanceof Array && _sp.length > 0) baseList = _sp; }
+  } catch(_e) {}
+  var baseById = {};
+  for(i = 0; i < baseList.length; i++) baseById[baseList[i].id] = baseList[i];
   for(i = 0; i < valid.length; i++){
-    var o = oldById[valid[i].id];
+    var o = baseById[valid[i].id];
     if(!o) added.push(valid[i].name);
     else if(!_friendSyncSame(o, valid[i])) updated.push(valid[i].name);
   }
-  for(i = 0; i < FRIEND_DATA.length; i++){ if(!seen.hasOwnProperty(FRIEND_DATA[i].id)) removed.push(FRIEND_DATA[i].name); }
+  for(i = 0; i < baseList.length; i++){ if(!seen.hasOwnProperty(baseList[i].id)) removed.push(baseList[i].name); }
+  /* 今回の内容を「見せた」記録として残す */
+  try {
+    if(window.localStorage){
+      var _snap = [];
+      for(i = 0; i < valid.length; i++){ var _v = valid[i]; _snap.push({id:_v.id,name:_v.name,date:_v.date,time:_v.time,timeUnknown:_v.timeUnknown,place:_v.place,category:_v.category,memo:_v.memo}); }
+      window.localStorage.setItem('friendSyncSeen_v1', JSON.stringify(_snap));
+    }
+  } catch(_e2) {}
 
   /* 画面上で一時的に「非表示」にしていた設定は、同じIDの人に引き継ぐ（保存はされない設定） */
   var next = [];
