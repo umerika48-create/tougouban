@@ -28,6 +28,12 @@
 //  書き込みの直前の内容は 'tougouban-mark-prev:<key>' に1世代だけ残す。
 //  GET  /api/marks?key=K    … { marks: [...], updatedAt }
 //  POST /api/marks/set      … body: { key, marks: [{i,s,e,c,t}, ...] }（marks が空ならマーカーを削除）
+//
+// 【マイラベル】（自分で作るラベルと、パネルに足した項目。1つのキーに全部入れる）
+//  GET  /api/labels         … { data, updatedAt }（まだ無ければ data は null）
+//  POST /api/labels/set     … body: { data, base }。base は直前に読んだ updatedAt。
+//                             別の端末が先に更新していたら 409（古い内容での上書き事故を防ぐ）
+//  書き込みの直前の内容は、日時つきのバックアップに残す（直近20件）
 
 const KV_KEY = 'tougouban-text-overrides';
 const BACKUP_PREFIX = 'tougouban-text-overrides-backup-';
@@ -37,6 +43,11 @@ const MAX_ITEMS = 5000;          // 編集できる箇所数の上限
 const MARK_PREFIX = 'tougouban-mark:';
 const MARK_PREV_PREFIX = 'tougouban-mark-prev:';
 const MAX_MARKS = 200;          // 1つの鑑定文に引けるマーカー数の上限
+
+const LABELS_KEY = 'tougouban-custom-labels';
+const LABELS_BACKUP_PREFIX = 'tougouban-custom-labels-backup-';
+const MAX_LABEL_BACKUPS = 20;
+const LABEL_BINDS = ['kan', 'hensei', 'nicchu', 'person'];
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -148,6 +159,46 @@ function validateMarks(marks) {
   });
 }
 
+
+function validateLabelsData(d) {
+  if (!d || typeof d !== 'object' || Array.isArray(d)) throw new BadRequest('data の形が不正です');
+  if (!Array.isArray(d.labels) || d.labels.length > 50) throw new BadRequest('ラベルは50個までです');
+  const ids = {};
+  d.labels.forEach(function (L) {
+    if (!L || typeof L !== 'object') throw new BadRequest('ラベルの形が不正です');
+    if (typeof L.id !== 'string' || !/^[A-Za-z0-9_-]{1,40}$/.test(L.id) || ids[L.id]) throw new BadRequest('ラベルのIDが不正です');
+    ids[L.id] = 1;
+    if (typeof L.name !== 'string' || !L.name.trim() || L.name.length > 40) throw new BadRequest('ラベル名は1〜40文字にしてください');
+    if (LABEL_BINDS.indexOf(L.bind) === -1) throw new BadRequest('結びつけの種類が不正です');
+    if (typeof L.color !== 'number' || !Number.isInteger(L.color) || L.color < 0 || L.color > 9) throw new BadRequest('色が不正です');
+    if (!L.texts || typeof L.texts !== 'object' || Array.isArray(L.texts)) throw new BadRequest('texts の形が不正です');
+    const keys = Object.keys(L.texts);
+    if (keys.length > 400) throw new BadRequest('1つのラベルに書ける文章は400件までです');
+    keys.forEach(function (k) {
+      if (!k || k.length > 60) throw new BadRequest('キーが不正です');
+      if (typeof L.texts[k] !== 'string' || L.texts[k].length > MAX_TEXT_LENGTH) throw new BadRequest('文章が不正か長すぎます');
+    });
+  });
+  const ex = d.extras;
+  if (!ex || typeof ex !== 'object' || Array.isArray(ex)) throw new BadRequest('extras の形が不正です');
+  const pkeys = Object.keys(ex);
+  if (pkeys.length > 500) throw new BadRequest('項目を足したパネルが多すぎます');
+  pkeys.forEach(function (k) {
+    if (!k || k.length > 200) throw new BadRequest('パネルのキーが不正です');
+    const arr = ex[k];
+    if (!Array.isArray(arr) || arr.length > 30) throw new BadRequest('1つのパネルに足せる項目は30個までです');
+    arr.forEach(function (it) {
+      if (!it || typeof it !== 'object') throw new BadRequest('項目の形が不正です');
+      if (typeof it.id !== 'string' || !/^[A-Za-z0-9_-]{1,40}$/.test(it.id)) throw new BadRequest('項目のIDが不正です');
+      if (it.type !== 'sec' && it.type !== 'tab') throw new BadRequest('項目の種類が不正です');
+      if (typeof it.title !== 'string' || !it.title.trim() || it.title.length > 60) throw new BadRequest('見出しは1〜60文字にしてください');
+      if (typeof it.text !== 'string' || it.text.length > MAX_TEXT_LENGTH) throw new BadRequest('文章が不正か長すぎます');
+    });
+  });
+  if (JSON.stringify(d).length > 900000) throw new BadRequest('データが大きすぎます');
+  return { v: 1, labels: d.labels, extras: ex };
+}
+
 /* ---------- ルーティング ---------- */
 
 async function handleApi(request, env, url) {
@@ -211,6 +262,37 @@ async function handleApi(request, env, url) {
     const updatedAt = new Date().toISOString();
     await env.TEXT_KV.put(kvKey, JSON.stringify({ marks, updatedAt }));
     return json({ ok: true, count: marks.length, updatedAt });
+  }
+
+  if (path === '/api/labels' && method === 'GET') {
+    const raw = await env.TEXT_KV.get(LABELS_KEY);
+    if (!raw) return json({ data: null, updatedAt: null });
+    const obj = JSON.parse(raw);
+    return json({ data: obj.data, updatedAt: obj.updatedAt });
+  }
+
+  if (path === '/api/labels/set' && method === 'POST') {
+    const body = await readBody(request);
+    const data = validateLabelsData(body.data);
+    const raw = await env.TEXT_KV.get(LABELS_KEY);
+    if (raw) {
+      const cur = JSON.parse(raw);
+      if ((body.base || null) !== (cur.updatedAt || null)) {
+        return json({ error: 'conflict', updatedAt: cur.updatedAt }, 409);
+      }
+      const existing = await listKeys(env, LABELS_BACKUP_PREFIX);
+      const name = LABELS_BACKUP_PREFIX + new Date().toISOString().replace(/[:.]/g, '-');
+      await env.TEXT_KV.put(name, raw);
+      const excess = existing.length + 1 - MAX_LABEL_BACKUPS;
+      for (let i = 0; i < excess; i++) {
+        await env.TEXT_KV.delete(existing[i].name);
+      }
+    } else if (body.base) {
+      return json({ error: 'conflict', updatedAt: null }, 409);
+    }
+    const updatedAt = new Date().toISOString();
+    await env.TEXT_KV.put(LABELS_KEY, JSON.stringify({ data, updatedAt }));
+    return json({ ok: true, updatedAt });
   }
 
   if (path === '/api/texts/backups' && method === 'GET') {
