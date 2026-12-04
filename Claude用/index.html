@@ -10225,7 +10225,8 @@ function buildShichuuCardHTML(birthdate, optTime, optCityData, isPartner, hideTa
     }
     var _clBlock = '';
     try { if (typeof CUSTOMLABEL !== 'undefined') _clBlock = CUSTOMLABEL.blockHTML(birthdate, day_p, [year_p, month_p, hour_p]); } catch(e) {}
-    return _resultHTML + _clBlock + '<div id="' + _daunWrapId + '">' + buildDaunSectionHTML(_daunWrapId) + '</div>';
+    var _sekkiNote = sekkiNoteHTML(birthdate, unknownTime ? '' : (String(hourVal < 10 ? '0' : '') + hourVal + ':' + (minVal < 10 ? '0' : '') + minVal));
+    return _sekkiNote + _resultHTML + _clBlock + '<div id="' + _daunWrapId + '">' + buildDaunSectionHTML(_daunWrapId) + '</div>';
   } catch(e){ 
     console.error('buildShichuuCardHTML error:', e);
     return '<p style="color:#ff8080;padding:10px;">命式の計算中にエラーが発生しました：' + e.message + '</p>'; 
@@ -18834,6 +18835,57 @@ function getFriendMeishiki(forceYakodoki) {
   return result;
 }
 
+/* ===== 節入りの日に生まれた人（🚨） =====
+   月の切り替わり（節入り）の当日は、生まれた時刻が節入りの前か後かで、月柱（立春は年柱も）が変わる。
+   節入りの時刻は SEKKI（日本時間）。時計の時刻で比べる（命式の計算と同じルール） */
+var SEKKI_NAMES = {1:'小寒',2:'立春',3:'啓蟄',4:'清明',5:'立夏',6:'芒種',7:'小暑',8:'立秋',9:'白露',10:'寒露',11:'立冬',12:'大雪'};
+function getSekkiDayInfo(dateStr, timeStr) {
+  try {
+    var p = String(dateStr || '').split('-');
+    if (p.length < 3) return null;
+    var yr = parseInt(p[0], 10), mo = parseInt(p[1], 10), da = parseInt(p[2], 10);
+    var data = SEKKI[yr];
+    if (!data) return null;
+    for (var i = 0; i < data.length; i++) {
+      var d = data[i];
+      if (d && d[0] === mo && d[1] === da) {
+        var hh = d[2], mm = d[3];
+        var t = String(timeStr || '').replace(/[^0-9]/g, '');
+        var side = 'unknown', bt = '';
+        if (t.length === 4) {
+          var bh = parseInt(t.slice(0, 2), 10), bm = parseInt(t.slice(2, 4), 10);
+          bt = bh + ':' + (bm < 10 ? '0' : '') + bm;
+          side = (bh * 60 + bm) < (hh * 60 + mm) ? 'before' : 'after';
+        }
+        return { name: SEKKI_NAMES[mo], time: hh + ':' + (mm < 10 ? '0' : '') + mm, side: side, birth: bt, year: mo === 2 };
+      }
+    }
+  } catch (e) {}
+  return null;
+}
+function sekkiNoteHTML(dateStr, timeStr) {
+  var si = getSekkiDayInfo(dateStr, timeStr);
+  if (!si) return '';
+  var what = si.year ? '月柱と年柱' : '月柱';
+  var msg;
+  if (si.side === 'unknown') {
+    msg = '生まれた時刻が不明です。節入りは ' + si.time + ' なので、それより前か後かで' + what + 'が変わります（今は正午で計算）。';
+  } else if (si.side === 'before') {
+    msg = '生まれた ' + si.birth + ' は節入りの前なので、' + (si.year ? '前の年・前の月' : '前の月') + 'の' + what + 'で計算しています。';
+  } else {
+    msg = '生まれた ' + si.birth + ' は節入りの後なので、' + (si.year ? '新しい年・新しい月' : '新しい月') + 'の' + what + 'で計算しています。';
+  }
+  return '<div class="sekki-note" style="margin:0 0 12px;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,112,67,0.6);background:rgba(255,112,67,0.1);font-size:12px;line-height:1.7;color:#ffd0bd;">'
+    + '🚨 <b>' + si.name + '（月が切り替わる日）</b> 節入り ' + si.time + '<br>' + msg
+    + '<br><span style="font-size:10px;opacity:.75;">別の鑑定サイトでは、時刻まで見ずに日付だけで決める所があり、結果が違うことがあります。</span></div>';
+}
+function isSekkiFriend(name) {
+  for (var i = 0; i < FRIEND_DATA.length; i++) {
+    if (FRIEND_DATA[i].name === name) return !!getSekkiDayInfo(FRIEND_DATA[i].date, '');
+  }
+  return false;
+}
+
 /* ===== 23時台生まれ（🚨） ===== */
 function withBorderAlt(list) {
   var out = [];
@@ -18848,7 +18900,7 @@ function isBorderFriend(name) {
   for (var i = 0; i < list.length; i++) { if (list[i].name === name) return !!list[i].border; }
   return false;
 }
-function borderMark(name) { return isBorderFriend(name) ? '🚨' : ''; }
+function borderMark(name) { return (isBorderFriend(name) || isSekkiFriend(name)) ? '🚨' : ''; }
 function uniqueNames(names) {
   return names.filter(function(n, i){ return names.indexOf(n) === i; });
 }
@@ -18931,7 +18983,7 @@ function showFriendMeishiki(name, isYakodoki) {
     return;
   }
 
-  if(titleEl) titleEl.textContent = name + (unknown ? '⚠️' : '') + (border ? '🚨' : '') + 'の命式';
+  if(titleEl) titleEl.textContent = name + (unknown ? '⚠️' : '') + ((border || isSekkiFriend(name)) ? '🚨' : '') + 'の命式';
   if(yomiEl) yomiEl.textContent = f.date + (f.time ? ' ' + f.time : ' 時刻不明');
 
   // 時間切り替えボタン（時刻不明の場合のみ）
