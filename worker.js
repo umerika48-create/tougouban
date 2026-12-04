@@ -210,8 +210,16 @@ function validateLabelsData(d) {
       if (typeof it.text !== 'string' || !it.text.trim() || it.text.length > (isP ? 400 : 40)) throw new BadRequest(isP ? '文章は1〜400文字にしてください' : 'チップの言葉は1〜40文字にしてください');
     });
   });
+  const co = d.colors == null ? {} : d.colors;
+  if (typeof co !== 'object' || Array.isArray(co)) throw new BadRequest('colors の形が不正です');
+  const cokeys = Object.keys(co);
+  if (cokeys.length > 3000) throw new BadRequest('色を付けたチップが多すぎます');
+  cokeys.forEach(function (k) {
+    if (!k || k.length > 320) throw new BadRequest('色のキーが不正です');
+    if (!Number.isInteger(co[k]) || co[k] < 0 || co[k] > 9) throw new BadRequest('色の番号が不正です');
+  });
   if (JSON.stringify(d).length > 900000) throw new BadRequest('データが大きすぎます');
-  return { v: 1, labels: d.labels, extras: ex, chips: ch };
+  return { v: 1, labels: d.labels, extras: ex, chips: ch, colors: co };
 }
 
 /* ---------- ルーティング ---------- */

@@ -1754,10 +1754,10 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   body.te-on .hj-panel-edit { background: #e8c96a; color: #1a1530; font-weight: 700; }
   .hj-hero-l { font-size: 10px; color: var(--sk-gold-light, #e8c96a); margin-bottom: 4px; letter-spacing: .05em; }
   .hj-fold-h { cursor: pointer; margin-bottom: 0 !important; display: flex; justify-content: space-between; align-items: center; }
-  .hj-fold-h::after { content: '▼'; font-size: 9px; opacity: .7; transition: transform .2s; transform: rotate(-90deg); }
-  .hj-fold.open > .hj-fold-h::after, .hj-fold.open .hj-fold-h::after { transform: rotate(0); }
+  .hj-fold-arrow { font-size: 11px; opacity: .8; padding: 6px 10px; margin: -6px -10px -6px 0; transition: transform .2s; transform: rotate(-90deg); }
+  .hj-fold.open .hj-fold-arrow { transform: rotate(0); }
   .hj-fold .hj-fold-b { display: none; }
-  .hj-fold.open .hj-fold-b, body.te-on .hj-fold .hj-fold-b { display: block; }
+  .hj-fold.open .hj-fold-b { display: block; }
   .hj-fold.open > .hj-hero-t.hj-fold-b { margin-top: 6px; }
   .hj-hero-t { font-size: 15px; font-weight: 700; line-height: 1.65; color: var(--text); }
   .hj-sub { font-size: 12px; line-height: 1.9; color: var(--text); margin: 0 0 12px; }
@@ -23092,7 +23092,7 @@ function hjRender(o) {
   if (_lbl) h += _lbl;
   if (o.hero) {
     if (o.fold) {
-      h += '<div class="hj-hero hj-fold"><div class="hj-hero-l hj-fold-h" onclick="hjFold(this)">' + (o.heroLabel || '') + '</div>'
+      h += '<div class="hj-hero hj-fold"><div class="hj-hero-l hj-fold-h" onclick="hjFold(this)"><span>' + (o.heroLabel || '') + '</span><span class="hj-fold-arrow" onclick="event.stopPropagation();hjFold(this.parentNode)">▼</span></div>'
         + '<div class="hj-hero-t hj-fold-b">' + o.hero + '</div></div>';
     } else {
       h += '<div class="hj-hero">' + (o.heroLabel ? '<div class="hj-hero-l">' + o.heroLabel + '</div>' : '')
@@ -23806,7 +23806,7 @@ function openShiPanel(shiName, colIdx, dayKan){
         var juniunColor = {'長生':'#80ff80','沐浴':'#a8c8ff','冠帯':'#b8a8ff','建禄':'#ffd700','帝旺':'#ffd700',
           '衰':'#ffb347','病':'#ff9999','死':'#ff6b6b','墓':'#ff9999','絶':'#ff6b6b','胎':'#98e698','養':'#98e698'}[juniunName]||'#b8a8ff';
         juniunHTML = '<div class="hj-fold" style="margin-bottom:10px;padding:8px 12px;background:rgba(255,255,255,0.04);border-radius:8px;border-left:2px solid '+juniunColor+';">'
-          + '<div class="hj-fold-h" onclick="hjFold(this)" style="font-size:10px;color:var(--muted);margin-bottom:4px;"><span>十二運（'+dayKan+'の日干から見た'+shiName+'）</span></div>'
+          + '<div class="hj-fold-h" onclick="hjFold(this)" style="font-size:10px;color:var(--muted);margin-bottom:4px;"><span>十二運（'+dayKan+'の日干から見た'+shiName+'）</span><span class="hj-fold-arrow" onclick="event.stopPropagation();hjFold(this.parentNode)">▼</span></div>'
           + '<div style="font-size:16px;font-weight:700;color:'+juniunColor+';">'+juniunName+'<span style="font-size:11px;font-weight:400;margin-left:4px;color:var(--muted);">（'+jd.yomi+'）</span></div>'
           + '<div class="hj-fold-b"><div style="font-size:11px;color:var(--muted);margin-top:2px;">🌱 '+jd.life+'</div>'
           + '<div style="font-size:11px;color:var(--text);margin-top:2px;">'+jd.energy+'</div></div>'
@@ -24831,7 +24831,7 @@ var TEXTEDIT = (function () {
     if (!active) return;
     var t = ev.target;
     if (!t || !t.closest) return;
-    if (t.closest('#te-overlay') || t.closest('#hjEdit') || t.closest('#te-fab') || t.closest('#te-bar') || t.closest('#te-toast')) return;
+    if (t.closest('#te-overlay') || t.closest('#cl-colwin') || t.closest('#hjEdit') || t.closest('.hj-fold-arrow') || t.closest('#te-fab') || t.closest('#te-bar') || t.closest('#te-toast')) return;
     var m = findMatch(t);
     if (!m) return;       // 編集できる文章ではない → ふだんどおりの動作（パネルを開くなど）
     ev.preventDefault();
@@ -24863,10 +24863,10 @@ var TEXTEDIT = (function () {
 var CUSTOMLABEL = (function () {
   var API = '/api/labels';
   var LS = 'togoCustomLabelsV1';
-  var COLORS = ['#e8c96a', '#ff8fb1', '#7fd6ff', '#9be39b', '#c9a6ff'];
+  var COLORS = ['#e8c96a', '#ff8fb1', '#7fd6ff', '#9be39b', '#c9a6ff', '#ffb347', '#ff6b6b', '#8fa8ff'];
   var BIND_NAME = { kan: '日干ごと（甲〜癸）', hensei: '通変星ごと（比肩〜印綬）', nicchu: '日柱ごと（60干支）', person: '人ごと（生年月日）' };
   var HENSEI = ['比肩', '劫財', '食神', '傷官', '偏財', '正財', '偏官', '正官', '偏印', '印綬'];
-  var state = { data: { v: 1, labels: [], extras: {}, chips: {} }, updatedAt: null };
+  var state = { data: { v: 1, labels: [], extras: {}, chips: {}, colors: {} }, updatedAt: null };
 
   /* ---------- 小道具 ---------- */
   function esc(s) {
@@ -24884,11 +24884,12 @@ var CUSTOMLABEL = (function () {
   function lsGet() { try { var s = localStorage.getItem(LS); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
   function lsSet() { try { localStorage.setItem(LS, JSON.stringify(state)); } catch (e) {} }
   function normalize(d) {
-    var o = { v: 1, labels: [], extras: {}, chips: {} };
+    var o = { v: 1, labels: [], extras: {}, chips: {}, colors: {} };
     if (d && typeof d === 'object') {
       if (d.labels && d.labels.length) o.labels = d.labels;
       if (d.extras && typeof d.extras === 'object') o.extras = d.extras;
       if (d.chips && typeof d.chips === 'object') o.chips = d.chips;
+      if (d.colors && typeof d.colors === 'object') o.colors = d.colors;
     }
     return o;
   }
@@ -25231,6 +25232,8 @@ var CUSTOMLABEL = (function () {
         g.insertAdjacentHTML('beforeend', '<span class="hj-chip cl-chipx" data-act="cedit" data-ckey="' + esc(ck) + '" data-cid="' + esc(list[j].id) + '">' + esc(list[j].text) + '</span>');
       }
       g.insertAdjacentHTML('beforeend', '<span class="hj-chip cl-add cl-chipadd" data-act="cadd" data-ckey="' + esc(ck) + '" style="cursor:pointer;border-style:dashed;">＋</span>');
+      g.insertAdjacentHTML('beforeend', '<span class="hj-chip cl-add cl-chipadd" data-act="ccol" data-ckey="' + esc(ck) + '" style="cursor:pointer;border-style:dashed;">🎨 色</span>');
+      applyChipColors(g, ck);
     }
     /* 枠（.hj-box）ごとに、文章を足せるようにする（キーは「…|b番号|p」） */
     var boxes = d.querySelectorAll('.hj-box'), bidx = {};
@@ -25247,6 +25250,74 @@ var CUSTOMLABEL = (function () {
       }
       bx.insertAdjacentHTML('beforeend', '<button type="button" class="cl-add cl-padd" data-act="cadd" data-para="1" data-ckey="' + esc(pk) + '">＋ 文章を足す</button>');
     }
+  }
+  /* ---------- チップの色（元からあるチップも、足したチップも） ---------- */
+  function chipColorKey(ck, chip) {
+    var cid = chip.getAttribute('data-cid');
+    return ck + '#' + (cid ? cid : 't:' + chip.textContent.replace(/\s+/g, ' ').trim());
+  }
+  function hexRgba(hex, a) {
+    var n = parseInt(hex.slice(1), 16);
+    return 'rgba(' + ((n >> 16) & 255) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')';
+  }
+  function chipColorStyle(idx) {
+    var c = COLORS[idx];
+    return c ? ('background:' + hexRgba(c, 0.16) + ';border-color:' + c + ';color:' + c + ';') : '';
+  }
+  function applyChipColors(g, ck) {
+    var kids = g.children, i, colors = state.data.colors || {};
+    for (i = 0; i < kids.length; i++) {
+      var c = kids[i];
+      if (c.className.indexOf('cl-chipadd') >= 0 || c.className.indexOf('hj-chip') < 0) continue;
+      var idx = colors[chipColorKey(ck, c)];
+      if (idx == null || !COLORS[idx]) {
+        var b0 = c.getAttribute('data-basestyle');
+        if (b0 != null) { if (b0) c.setAttribute('style', b0); else c.removeAttribute('style'); c.removeAttribute('data-basestyle'); }
+        continue;
+      }
+      var base = c.getAttribute('data-basestyle');
+      if (base == null) { base = c.getAttribute('style') || ''; c.setAttribute('data-basestyle', base); }
+      c.setAttribute('style', base + chipColorStyle(idx));
+    }
+  }
+  function openColorEditor(ck) {
+    var d = document.getElementById('hjDesc');
+    var g = null, gs = d ? d.querySelectorAll('.hj-chips') : [], i;
+    for (i = 0; i < gs.length; i++) if (gs[i].getAttribute('data-ckey') === ck) g = gs[i];
+    if (!g) return;
+    var rows = [];
+    for (i = 0; i < g.children.length; i++) {
+      var c = g.children[i];
+      if (c.className.indexOf('cl-chipadd') >= 0 || c.className.indexOf('hj-chip') < 0) continue;
+      rows.push({ key: chipColorKey(ck, c), text: c.textContent.replace(/\s+/g, ' ').trim() });
+    }
+    var h = '<div style="font-size:14px;font-weight:700;color:#e8c96a;margin-bottom:6px;">🎨 チップの色を変える</div>'
+      + '<div style="font-size:11px;color:#9a93b8;margin-bottom:8px;">チップごとに、色をタップして選びます。「元」は、もとの色に戻します。</div><div id="cl-colrows"></div>'
+      + '<div style="margin-top:10px;"><button id="cl-colclose" style="width:100%;' + BTN + '">閉じる</button></div>';
+    openWin('cl-colwin', h);
+    function draw() {
+      var box = document.getElementById('cl-colrows'), colors = state.data.colors || {}, out = '', r, k;
+      for (r = 0; r < rows.length; r++) {
+        var cur = colors[rows[r].key];
+        out += '<div style="padding:8px 0;border-top:1px solid rgba(255,255,255,.08);"><div style="margin-bottom:6px;"><span class="hj-chip" style="' + (cur != null ? chipColorStyle(cur) : '') + '">' + esc(rows[r].text) + '</span></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">';
+        for (k = 0; k < COLORS.length; k++) {
+          out += '<span data-r="' + r + '" data-c="' + k + '" style="width:30px;height:30px;border-radius:50%;background:' + COLORS[k] + ';cursor:pointer;border:3px solid ' + (cur === k ? '#fff' : 'transparent') + ';box-sizing:border-box;"></span>';
+        }
+        out += '<span data-r="' + r + '" data-c="-1" style="padding:5px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.4);font-size:11px;cursor:pointer;color:#ddd;' + (cur == null ? 'background:rgba(255,255,255,.15);' : '') + '">元</span></div></div>';
+      }
+      box.innerHTML = out;
+    }
+    draw();
+    document.getElementById('cl-colclose').onclick = function () { closeWin('cl-colwin'); };
+    document.getElementById('cl-colrows').onclick = function (ev) {
+      var t = ev.target;
+      if (!t || !t.getAttribute || t.getAttribute('data-r') == null) return;
+      var key = rows[parseInt(t.getAttribute('data-r'), 10)].key, ci = parseInt(t.getAttribute('data-c'), 10);
+      mutate(function (dd) {
+        if (!dd.colors) dd.colors = {};
+        if (ci < 0) delete dd.colors[key]; else dd.colors[key] = ci;
+      }, '保存しました').then(function (ok) { if (ok) { draw(); decorateChips(); } });
+    };
   }
   function openChipEditor(ck, cid) {
     var para = /\|p$/.test(ck);
@@ -25352,7 +25423,8 @@ var CUSTOMLABEL = (function () {
     var act = t.closest('[data-act]');
     if (!act) return;
     var a = act.getAttribute('data-act');
-    if (a === 'cadd') { ev.stopPropagation(); openChipEditor(act.getAttribute('data-ckey'), null); }
+    if (a === 'ccol') { ev.stopPropagation(); openColorEditor(act.getAttribute('data-ckey')); }
+    else if (a === 'cadd') { ev.stopPropagation(); openChipEditor(act.getAttribute('data-ckey'), null); }
     else if (a === 'cedit') { if (document.body.classList.contains('te-on')) { ev.stopPropagation(); openChipEditor(act.getAttribute('data-ckey'), act.getAttribute('data-cid')); } }
     else if (a === 'xadd') { ev.stopPropagation(); openExtraEditor(panelKey(), null); }
     else if (a === 'xedit') { ev.stopPropagation(); openExtraEditor(panelKey(), act.getAttribute('data-xid')); }
