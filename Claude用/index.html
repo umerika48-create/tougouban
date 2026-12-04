@@ -5748,7 +5748,7 @@ function runShichuu() {
   window._shichuuTagData = {};
 
   function getFriendsByKan(kanIdx, colIdx) {
-    var meishikis = getFriendMeishiki(false);
+    var meishikis = withBorderAlt(getFriendMeishiki(false));
     var meishikis23 = (colIdx === 2) ? getFriendMeishiki(true) : null;
     var result = [];
     meishikis.forEach(function(m){
@@ -5764,13 +5764,13 @@ function runShichuu() {
         var p23 = m23 && m23.day_p;
         match23 = p23 && p23.kan === kanIdx;
       }
-      if(match0 || match23) result.push(m.name);
+      if((match0 || match23) && result.indexOf(m.name) < 0) result.push(m.name);
     });
     return result;
   }
 
   function getFriendsByShi(shiIdx, colIdx) {
-    var meishikis = getFriendMeishiki(false);
+    var meishikis = withBorderAlt(getFriendMeishiki(false));
     var meishikis23 = (colIdx === 2) ? getFriendMeishiki(true) : null;
     var result = [];
     meishikis.forEach(function(m){
@@ -5784,7 +5784,7 @@ function runShichuu() {
         var p23 = m23 && m23.day_p;
         match23 = p23 && p23.shi === shiIdx;
       }
-      if(match0 || match23) result.push(m.name);
+      if((match0 || match23) && result.indexOf(m.name) < 0) result.push(m.name);
     });
     return result;
   }
@@ -5811,7 +5811,7 @@ function runShichuu() {
   function getFriendsByHensei(henseiName, colIdx) {
     // 通変星は日主（日柱の天干）との関係で決まるため、時刻不明の場合は
     // 0時/23時どちらの日主で計算しても対応できるよう、両方をチェックする
-    var meishikis0 = getFriendMeishiki(false);
+    var meishikis0 = withBorderAlt(getFriendMeishiki(false));
     var meishikis23 = getFriendMeishiki(true);
     var result = [];
     meishikis0.forEach(function(m){
@@ -5832,7 +5832,7 @@ function runShichuu() {
           match23 = (h23 === henseiName);
         }
       }
-      if (match0 || match23) result.push(m.name);
+      if((match0 || match23) && result.indexOf(m.name) < 0) result.push(m.name);
     });
     return result;
   }
@@ -5858,7 +5858,7 @@ function runShichuu() {
   }
 
   function getFriendsByKanShi(kanIdx, shiIdx, colIdx) {
-    var meishikis = getFriendMeishiki(false);
+    var meishikis = withBorderAlt(getFriendMeishiki(false));
     var meishikis23 = (colIdx === 2) ? getFriendMeishiki(true) : null;
     var result = [];
     meishikis.forEach(function(m){
@@ -5872,7 +5872,7 @@ function runShichuu() {
         var p23 = m23 && m23.day_p;
         match23 = p23 && p23.kan === kanIdx && p23.shi === shiIdx;
       }
-      if(match0 || match23) result.push(m.name);
+      if((match0 || match23) && result.indexOf(m.name) < 0) result.push(m.name);
     });
     return result;
   }
@@ -5966,6 +5966,19 @@ function showHenseiTagPopup(tagKey) {
         + '<button class="sfp-item" data-name="' + n.replace(/"/g,'&quot;') + '" data-unknown="true" style="flex:1;padding:8px;border-radius:8px;background:rgba(120,120,200,0.1);border:1px solid rgba(120,120,200,0.3);color:#b8a8ff;cursor:pointer;font-size:11px;">翌日（' + nextKan + nextShi + '）</button>'
         + '</div>'
         + '</div>';
+    } else if (isBorderFriend(n) && (true)) {
+      var bm = getFriendMeishiki().find(function(x){ return x.name === n; });
+      var gk = '甲乙丙丁戊己庚辛壬癸', gs = '子丑寅卯辰巳午未申酉戌亥';
+      var bl0 = gk.charAt(bm.alt.day_p.kan) + gs.charAt(bm.alt.day_p.shi);
+      var bl23 = gk.charAt(bm.day_p.kan) + gs.charAt(bm.day_p.shi);
+      var bn = n.replace(/"/g,'&quot;');
+      html += '<div style="padding:10px 14px;margin-bottom:6px;border-radius:10px;background:rgba(184,150,46,0.06);border:1px solid rgba(184,150,46,0.2);">'
+        + '<div style="font-size:13px;color:var(--text);margin-bottom:8px;">' + n + '🚨</div>'
+        + '<div style="font-size:11px;color:var(--muted);margin-bottom:8px;">23時台生まれのため2つの日柱があります</div>'
+        + '<div style="display:flex;gap:6px;">'
+        + '<button class="sfp-item" data-name="' + bn + '" data-unknown="false" style="flex:1;padding:8px;border-radius:8px;background:rgba(184,150,46,0.1);border:1px solid rgba(184,150,46,0.3);color:var(--sk-gold-light);cursor:pointer;font-size:11px;">0時（' + bl0 + '）</button>'
+        + '<button class="sfp-item" data-name="' + bn + '" data-unknown="true" style="flex:1;padding:8px;border-radius:8px;background:rgba(120,120,200,0.1);border:1px solid rgba(120,120,200,0.3);color:#b8a8ff;cursor:pointer;font-size:11px;">23時（' + bl23 + '）</button>'
+        + '</div></div>';
     } else {
       // 季節カラー取得（月干・日干のみ）
       var hSeasonStyle = '';
@@ -6608,7 +6621,7 @@ function showShichuuFriendPopup(key) {
       }
     }
 
-    var lbl = n + seasonSuffix + (isUnknown && (isDayCol || data.isHenseiTag) ? '⚠️' : '');
+    var lbl = n + seasonSuffix + (isUnknown && (isDayCol || data.isHenseiTag) ? '⚠️' : '') + borderMark(n);
 
     if(isUnknown && isDayCol) {
       var KAN10 = ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
@@ -6631,6 +6644,19 @@ function showShichuuFriendPopup(key) {
         + '<button class="sfp-item" data-name="' + n.replace(/"/g,'&quot;') + '" data-unknown="true" style="flex:1;padding:8px;border-radius:8px;background:rgba(120,120,200,0.1);border:1px solid rgba(120,120,200,0.3);color:#b8a8ff;cursor:pointer;font-size:11px;">翌日（' + nextKan + nextShi + '）</button>'
         + '</div>'
         + '</div>';
+    } else if (isBorderFriend(n) && (isDayCol || data.isHenseiTag)) {
+      var bm = getFriendMeishiki().find(function(x){ return x.name === n; });
+      var gk = '甲乙丙丁戊己庚辛壬癸', gs = '子丑寅卯辰巳午未申酉戌亥';
+      var bl0 = gk.charAt(bm.alt.day_p.kan) + gs.charAt(bm.alt.day_p.shi);
+      var bl23 = gk.charAt(bm.day_p.kan) + gs.charAt(bm.day_p.shi);
+      var bn = n.replace(/"/g,'&quot;');
+      html += '<div style="padding:10px 14px;margin-bottom:6px;border-radius:10px;background:rgba(184,150,46,0.06);border:1px solid rgba(184,150,46,0.2);">'
+        + '<div style="font-size:13px;color:var(--text);margin-bottom:8px;">' + n + '🚨</div>'
+        + '<div style="font-size:11px;color:var(--muted);margin-bottom:8px;">23時台生まれのため2つの日柱があります</div>'
+        + '<div style="display:flex;gap:6px;">'
+        + '<button class="sfp-item" data-name="' + bn + '" data-unknown="false" style="flex:1;padding:8px;border-radius:8px;background:rgba(184,150,46,0.1);border:1px solid rgba(184,150,46,0.3);color:var(--sk-gold-light);cursor:pointer;font-size:11px;">0時（' + bl0 + '）</button>'
+        + '<button class="sfp-item" data-name="' + bn + '" data-unknown="true" style="flex:1;padding:8px;border-radius:8px;background:rgba(120,120,200,0.1);border:1px solid rgba(120,120,200,0.3);color:#b8a8ff;cursor:pointer;font-size:11px;">23時（' + bl23 + '）</button>'
+        + '</div></div>';
     } else if (isUnknown && data.isHenseiTag) {
       // 通変星タグは日主（日柱）の影響を受けるため、時刻不明の場合は
       // 0時/23時それぞれの通変星を示した上で選べるようにする
@@ -18570,7 +18596,7 @@ function buildFriendDataListHTML(list, filterCat){
       } catch(e){}
       html += '<div style="border:1px solid rgba(255,255,255,' + (isHidden?'.05':'.1') + ');border-radius:8px;padding:8px 10px;margin-bottom:6px;font-size:11px;opacity:' + (isHidden?'0.4':'1') + ';">'
         + '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">'
-        + '<div style="font-weight:700;color:var(--text);">' + safeName + (fUnknown ? '⚠️' : '') + '</div>'
+        + '<div style="font-weight:700;color:var(--text);">' + safeName + (fUnknown ? '⚠️' : '') + borderMark(f.name) + '</div>'
         + '<div style="display:flex;gap:4px;">'
         + '<button onclick="toggleFriendHidden(\'' + jsName + '\')" style="font-size:9px;padding:2px 6px;border-radius:6px;border:1px solid rgba(255,255,255,.2);background:' + (isHidden?'rgba(255,80,80,.15)':'rgba(80,255,80,.1)') + ';color:' + (isHidden?'#ff8080':'#80ff80') + ';cursor:pointer;">' + (isHidden?'非表示':'表示中') + '</button>'
         + '<button onclick="editFriend(\'' + jsName + '\')" style="font-size:9px;padding:2px 6px;border-radius:6px;border:1px solid rgba(184,150,46,.3);background:rgba(184,150,46,.1);color:var(--sk-gold-light);cursor:pointer;">編集</button>'
@@ -18583,7 +18609,7 @@ function buildFriendDataListHTML(list, filterCat){
         + ((!f.time || f.timeUnknown)
           ? '<button onclick="showFriendMeishiki(\'' + jsName + '\',false)" style="font-size:10px;padding:4px 10px;border-radius:8px;border:1px solid rgba(184,150,46,0.4);background:rgba(184,150,46,0.08);color:var(--sk-gold-light);cursor:pointer;">📊 命式（0時）</button>'
           + '<button onclick="showFriendMeishiki(\'' + jsName + '\',true)" style="font-size:10px;padding:4px 10px;border-radius:8px;border:1px solid rgba(184,150,46,0.4);background:rgba(184,150,46,0.08);color:var(--sk-gold-light);cursor:pointer;">📊 命式（23時）</button>'
-          : '<button onclick="showFriendMeishiki(\'' + jsName + '\',false)" style="font-size:10px;padding:4px 12px;border-radius:8px;border:1px solid rgba(184,150,46,0.4);background:rgba(184,150,46,0.08);color:var(--sk-gold-light);cursor:pointer;">📊 命式を見る</button>')
+          : '<button onclick="showFriendMeishiki(\'' + jsName + '\',' + isBorderFriend(f.name) + ')" style="font-size:10px;padding:4px 12px;border-radius:8px;border:1px solid rgba(184,150,46,0.4);background:rgba(184,150,46,0.08);color:var(--sk-gold-light);cursor:pointer;">📊 命式を見る</button>')
         + '</div>'
         + '</div>';
     });
@@ -18657,13 +18683,16 @@ function showDayPillarKanshiFriends(kanIdx, shiIdx) {
   var KAN10dp = ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
   var SHI12dp = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
   var label = KAN10dp[kanIdx] + SHI12dp[shiIdx];
-  var meishikis = (typeof getFriendMeishiki === 'function') ? getFriendMeishiki() : [];
+  var meishikis = (typeof getFriendMeishiki === 'function') ? withBorderAlt(getFriendMeishiki()) : [];
   var names = [];
+  var hits23 = [];
   meishikis.forEach(function(m){
     var fd = FRIEND_DATA.find(function(d){ return d.name === m.name; });
     if (fd && fd.hidden) return;
-    if (m.day_p && m.day_p.kan === kanIdx && m.day_p.shi === shiIdx) names.push(m.name);
+    if (m.day_p && m.day_p.kan === kanIdx && m.day_p.shi === shiIdx) { names.push(m.name); if (!m.isAlt) hits23.push(m.name); }
   });
+  names = uniqueNames(names);
+  noteBorderPref(names, hits23);
   var kw = KANSHI_KEYWORD[label];
   var html = '<div style="font-size:14px;font-weight:700;color:var(--gold-light);margin-bottom:4px;">'+label+' の友達（日柱）</div>';
   if (kw) {
@@ -18710,15 +18739,18 @@ function showMonthPillarKanshiFriends(kanIdx, shiIdx) {
 function showMonthDayKanshiFriends(mKan, mShi, dKan, dShi) {
   var KAN10md = ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
   var SHI12md = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
-  var meishikis = (typeof getFriendMeishiki === 'function') ? getFriendMeishiki() : [];
+  var meishikis = (typeof getFriendMeishiki === 'function') ? withBorderAlt(getFriendMeishiki()) : [];
   function collect(key, kanIdx, shiIdx) {
     var names = [];
+    var hits23 = [];
     meishikis.forEach(function(m){
       var fd = FRIEND_DATA.find(function(d){ return d.name === m.name; });
       if (fd && fd.hidden) return;
       var p = m[key];
-      if (p && p.kan === kanIdx && p.shi === shiIdx) names.push(m.name);
+      if (p && p.kan === kanIdx && p.shi === shiIdx) { names.push(m.name); if (key === 'day_p') { if (!m.isAlt) hits23.push(m.name); } }
     });
+    names = uniqueNames(names);
+    if (key === 'day_p') noteBorderPref(names, hits23);
     return names;
   }
   function block(title, key, kanIdx, shiIdx) {
@@ -18782,10 +18814,17 @@ function getFriendMeishiki(forceYakodoki) {
         var np = getNatalPillars(f.date, f.time, cd);
         year_p = np.year_p; month_p = np.month_p; day_p = np.day_p; hour_p = np.hour_p;
       }
-      result.push({
+      var row = {
         name: f.name,
         year_p: year_p, month_p: month_p, day_p: day_p, hour_p: hour_p
-      });
+      };
+      if(!unknownTime && np.yak){
+        /* 真太陽時23時台の生まれ：0時切替（当日の日柱）も持っておく */
+        var np0 = getNatalPillars(f.date, f.time, cd, false);
+        row.border = true;
+        row.alt = { name: f.name, year_p: np0.year_p, month_p: np0.month_p, day_p: np0.day_p, hour_p: np0.hour_p, isAlt: true };
+      }
+      result.push(row);
     } catch(e) {
       result.push({name:f.name, year_p:null, month_p:null, day_p:null, hour_p:null});
     }
@@ -18793,6 +18832,32 @@ function getFriendMeishiki(forceYakodoki) {
   window._friendMeishikiCache[cacheKey] = result;
   FRIEND_MEISHIKI_CACHE = result; // 後方互換
   return result;
+}
+
+/* ===== 23時台生まれ（🚨） ===== */
+function withBorderAlt(list) {
+  var out = [];
+  for (var i = 0; i < list.length; i++) {
+    out.push(list[i]);
+    if (list[i].alt) out.push(list[i].alt);
+  }
+  return out;
+}
+function isBorderFriend(name) {
+  var list = getFriendMeishiki();
+  for (var i = 0; i < list.length; i++) { if (list[i].name === name) return !!list[i].border; }
+  return false;
+}
+function borderMark(name) { return isBorderFriend(name) ? '🚨' : ''; }
+function uniqueNames(names) {
+  return names.filter(function(n, i){ return names.indexOf(n) === i; });
+}
+/* 一覧で一致したのが0時側だけなら、タップしたとき0時の命式で開く */
+window._borderPref = {};
+function noteBorderPref(names, hits23) {
+  for (var i = 0; i < names.length; i++) {
+    if (isBorderFriend(names[i])) window._borderPref[names[i]] = hits23.indexOf(names[i]) >= 0;
+  }
 }
 
 /* 特定の柱×干に一致する友達を返す */
@@ -18840,7 +18905,12 @@ function showFriendMeishiki(name, isYakodoki) {
   if (typeof closeModal === 'function') { closeModal(); }
   var unknown = !f.time || f.timeUnknown;
   var timeStr = f.time || '';
-  if(unknown) {
+  var border = !unknown && isBorderFriend(name);
+  var prevYak = window._yakodoki;
+  if(border) {
+    if(isYakodoki === undefined) isYakodoki = true;
+    window._yakodoki = !!isYakodoki;
+  } else if(unknown) {
     // 時刻不明の場合：0時モード=正午計算、23時モード=FORCE_UNKNOWNで夜子の刻判定
     timeStr = isYakodoki ? 'FORCE_UNKNOWN' : '12:00';
     // buildShichuuCardHTML内の翌日切り替え判定はwindow._yakodokiを見るため、
@@ -18861,16 +18931,16 @@ function showFriendMeishiki(name, isYakodoki) {
     return;
   }
 
-  if(titleEl) titleEl.textContent = name + (unknown ? '⚠️' : '') + 'の命式';
+  if(titleEl) titleEl.textContent = name + (unknown ? '⚠️' : '') + (border ? '🚨' : '') + 'の命式';
   if(yomiEl) yomiEl.textContent = f.date + (f.time ? ' ' + f.time : ' 時刻不明');
 
   // 時間切り替えボタン（時刻不明の場合のみ）
   if(switchEl) {
-    if(unknown) {
+    if(unknown || border) {
       var btn0Style = 'flex:1;padding:6px;border-radius:8px;font-size:11px;cursor:pointer;border:1px solid rgba(184,150,46,' + (!isYakodoki?'0.8':'0.3') + ');background:rgba(184,150,46,' + (!isYakodoki?'0.2':'0.05') + ');color:var(--sk-gold-light);font-weight:' + (!isYakodoki?'700':'400') + ';';
       var btn23Style = 'flex:1;padding:6px;border-radius:8px;font-size:11px;cursor:pointer;border:1px solid rgba(184,150,46,' + (isYakodoki?'0.8':'0.3') + ');background:rgba(184,150,46,' + (isYakodoki?'0.2':'0.05') + ');color:var(--sk-gold-light);font-weight:' + (isYakodoki?'700':'400') + ';';
       switchEl.innerHTML = '<div style="display:flex;gap:6px;">'
-        + '<button style="' + btn0Style + '" onclick="showFriendMeishiki(this.dataset.n,false)" data-n="' + name.replace(/"/g,'&quot;') + '">0時（正午計算）</button>'
+        + '<button style="' + btn0Style + '" onclick="showFriendMeishiki(this.dataset.n,false)" data-n="' + name.replace(/"/g,'&quot;') + '">' + (border ? '0時切替' : '0時（正午計算）') + '</button>'
         + '<button style="' + btn23Style + '" onclick="showFriendMeishiki(this.dataset.n,true)" data-n="' + name.replace(/"/g,'&quot;') + '">23時</button>'
         + '</div>';
     } else {
@@ -18883,6 +18953,7 @@ function showFriendMeishiki(name, isYakodoki) {
   var html2 = (typeof buildShichuuCardHTML === 'function')
     ? buildShichuuCardHTML(f.date, timeStr, fCityData, false, true)
     : '<p style="color:var(--muted);">命式を計算できませんでした</p>';
+  if(border) window._yakodoki = prevYak; // ほかの画面の0時/23時には影響させない
 
   bodyEl.innerHTML = html2;
   modal.style.display = 'flex';
@@ -19174,9 +19245,10 @@ function toggleFriendHidden(name) {
 }
 
 function getFriendsWithKan(kanIdx, colIdx) {
-  var meishikis = getFriendMeishiki(false);
+  var meishikis = withBorderAlt(getFriendMeishiki(false));
   var meishikis23 = (colIdx === 2) ? getFriendMeishiki(true) : null;
   var result = [];
+  var hits23 = [];
   for(var i=0; i<meishikis.length; i++) {
     var m = meishikis[i];
     // 非表示の友達はスキップ
@@ -19193,16 +19265,19 @@ function getFriendsWithKan(kanIdx, colIdx) {
       var p23 = m23 && m23.day_p;
       match23 = p23 && p23.kan === kanIdx;
     }
-    if(match0 || match23) result.push(m.name);
+    if(match0 || match23) { result.push(m.name); if(!m.isAlt) hits23.push(m.name); }
   }
+  result = uniqueNames(result);
+  noteBorderPref(result, hits23);
   return result;
 }
 
 /* 特定の柱×地支に一致する友達を返す */
 function getFriendsWithShi(shiIdx, colIdx) {
-  var meishikis = getFriendMeishiki(false);
+  var meishikis = withBorderAlt(getFriendMeishiki(false));
   var meishikis23 = (colIdx === 2) ? getFriendMeishiki(true) : null;
   var result = [];
+  var hits23 = [];
   for(var i=0; i<meishikis.length; i++) {
     var m = meishikis[i];
     var fd = FRIEND_DATA.find(function(d){ return d.name === m.name; });
@@ -19216,8 +19291,10 @@ function getFriendsWithShi(shiIdx, colIdx) {
       var p23 = m23 && m23.day_p;
       match23 = p23 && p23.shi === shiIdx;
     }
-    if(match0 || match23) result.push(m.name);
+    if(match0 || match23) { result.push(m.name); if(!m.isAlt) hits23.push(m.name); }
   }
+  result = uniqueNames(result);
+  noteBorderPref(result, hits23);
   return result;
 }
 
@@ -19225,9 +19302,10 @@ function getFriendsWithShi(shiIdx, colIdx) {
    ※通変星は日主（日柱の天干）との関係で決まるため、柱の位置に関わらず
    時刻不明の友達は0時/23時どちらの日主で計算しても対応できるようにする */
 function getFriendsWithHensei(henseiName, colIdx) {
-  var meishikis0 = getFriendMeishiki(false);
+  var meishikis0 = withBorderAlt(getFriendMeishiki(false));
   var meishikis23 = getFriendMeishiki(true);
   var result = [];
+  var hits23 = [];
   for(var i=0; i<meishikis0.length; i++) {
     var m = meishikis0[i];
     var fd = FRIEND_DATA.find(function(d){ return d.name === m.name; });
@@ -19249,8 +19327,10 @@ function getFriendsWithHensei(henseiName, colIdx) {
         match23 = (h23 === henseiName);
       }
     }
-    if (match0 || match23) result.push(m.name);
+    if(match0 || match23) { result.push(m.name); if(!m.isAlt) hits23.push(m.name); }
   }
+  result = uniqueNames(result);
+  noteBorderPref(result, hits23);
   return result;
 }
 
@@ -19259,7 +19339,7 @@ function getFriendsWithHensei(henseiName, colIdx) {
    ラベル化する。月・太陽が不確定（コンジャンクション日等）の場合は「orアルト」で
    両方の可能性を表示する（既存のsunObj/moonObj.uncertain仕様に合わせる）。 */
 function getTogoLabelData() {
-  var meishikis = getFriendMeishiki();
+  var meishikis = withBorderAlt(getFriendMeishiki());
   var kanGroups = {};
   var shiGroups = {};
   for (var i = 0; i < meishikis.length; i++) {
@@ -19285,13 +19365,13 @@ function getTogoLabelData() {
       var sunStr = (sunObj.uncertain && sunObj.alt) ? (sunObj.sign + 'or' + sunObj.alt) : sunObj.sign;
       var kKey = kanChar + sunStr;
       if (!kanGroups[kKey]) kanGroups[kKey] = { kanIdx: m.day_p.kan, signMain: sunObj.sign, label: kKey, names: [] };
-      kanGroups[kKey].names.push(m.name);
+      if (kanGroups[kKey].names.indexOf(m.name) < 0) kanGroups[kKey].names.push(m.name);
     }
     if (moonObj) {
       var moonStr = (moonObj.uncertain && moonObj.alt) ? (moonObj.sign + 'or' + moonObj.alt) : moonObj.sign;
       var sKey = shiChar + moonStr;
       if (!shiGroups[sKey]) shiGroups[sKey] = { shiIdx: m.day_p.shi, signMain: moonObj.sign, label: sKey, names: [] };
-      shiGroups[sKey].names.push(m.name);
+      if (shiGroups[sKey].names.indexOf(m.name) < 0) shiGroups[sKey].names.push(m.name);
     }
   }
   return { kan: kanGroups, shi: shiGroups };
@@ -19408,7 +19488,9 @@ function buildFriendBadgeHTML(names, showUnknown, colIdx) {
     var fd = FRIEND_DATA.find(function(d){ return d.name === n; });
     var isUnknown = !!(fd && (!fd.time || fd.timeUnknown));
     var isCaleb = fd && fd.category === '有名人';
-    var lbl = n + (showUnknown && isUnknown ? '⚠️' : '');
+    var lbl = n + (showUnknown && isUnknown ? '⚠️' : '') + borderMark(n);
+    var openArg = isUnknown;
+    if(isBorderFriend(n)) { openArg = (window._borderPref[n] !== false); delete window._borderPref[n]; }
     var safeName = n.replace(/"/g,'&quot;');
     // 有名人は金色バッジ、月干(1)・日干(2)の場合は季節カラーバッジ
     var style = isCaleb
@@ -19422,12 +19504,12 @@ function buildFriendBadgeHTML(names, showUnknown, colIdx) {
         var moonShi = SHI12[m.month_p.shi];
         var sc = SHI_SEASON_COLORS[moonShi];
         if(sc) {
-          lbl = n + '（' + sc.label + '）' + (showUnknown && isUnknown ? '⚠️' : '');
+          lbl = n + '（' + sc.label + '）' + (showUnknown && isUnknown ? '⚠️' : '') + borderMark(n);
           style = 'display:inline-block;background:' + sc.bg + ';color:' + sc.color + ';font-size:11px;padding:2px 8px;border-radius:10px;margin:2px;cursor:pointer;border:1px solid ' + sc.border + ';';
         }
       }
     }
-    return '<span onclick="showFriendMeishiki(this.dataset.n, ' + isUnknown + ')" data-n="' + safeName + '" style="' + style + '">' + lbl + '</span>';
+    return '<span onclick="showFriendMeishiki(this.dataset.n, ' + openArg + ')" data-n="' + safeName + '" style="' + style + '">' + lbl + '</span>';
   }).join('');
 }
 
