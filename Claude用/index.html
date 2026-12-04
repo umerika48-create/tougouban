@@ -23086,8 +23086,8 @@ function hjRender(o) {
       return t;
     });
   }
-  if (_lbl) h += _lbl;
   if (o.friends) h += o.friends;
+  if (_lbl) h += _lbl;
   if (o.hero) {
     if (o.fold) {
       h += '<div class="hj-hero hj-fold"><div class="hj-hero-l hj-fold-h" onclick="hjFold(this)">' + (o.heroLabel || '') + '</div>'
@@ -23138,9 +23138,7 @@ function hjTab(btn, idx) {
       if (!fc) return;
       var blk = fc;
       while (blk.parentNode && blk.parentNode !== el) blk = blk.parentNode;
-      var first = el.firstChild;
-      if (first && first.getAttribute && first.getAttribute('data-toplabel') && first !== blk) first = first.nextSibling;   // 性格のラベルが先頭のときは、その次に置く
-      if (blk.parentNode === el && first !== blk) el.insertBefore(blk, first);
+      if (blk.parentNode === el && el.firstChild !== blk) el.insertBefore(blk, el.firstChild);
     }).observe(el, { childList: true });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setup); else setup();
