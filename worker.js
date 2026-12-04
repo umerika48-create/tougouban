@@ -202,11 +202,12 @@ function validateLabelsData(d) {
   ckeys.forEach(function (k) {
     if (!k || k.length > 260) throw new BadRequest('チップの場所のキーが不正です');
     const arr = ch[k];
-    if (!Array.isArray(arr) || arr.length > 40) throw new BadRequest('1か所に足せるチップは40個までです');
+    if (!Array.isArray(arr) || arr.length > 40) throw new BadRequest('1か所に足せる数は40個までです');
     arr.forEach(function (it) {
       if (!it || typeof it !== 'object') throw new BadRequest('チップの形が不正です');
       if (typeof it.id !== 'string' || !/^[A-Za-z0-9_-]{1,40}$/.test(it.id)) throw new BadRequest('チップのIDが不正です');
-      if (typeof it.text !== 'string' || !it.text.trim() || it.text.length > 40) throw new BadRequest('チップの言葉は1〜40文字にしてください');
+      const isP = /\|p$/.test(k);
+      if (typeof it.text !== 'string' || !it.text.trim() || it.text.length > (isP ? 400 : 40)) throw new BadRequest(isP ? '文章は1〜400文字にしてください' : 'チップの言葉は1〜40文字にしてください');
     });
   });
   if (JSON.stringify(d).length > 900000) throw new BadRequest('データが大きすぎます');

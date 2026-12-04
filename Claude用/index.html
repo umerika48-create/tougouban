@@ -25149,7 +25149,7 @@ var CUSTOMLABEL = (function () {
   function decorateChips() {
     var d = document.getElementById('hjDesc');
     if (!d) return;
-    var old = d.querySelectorAll('.cl-chipx, .cl-chipadd'), i, j;
+    var old = d.querySelectorAll('.cl-chipx, .cl-chipadd, .cl-pitem, .cl-padd'), i, j;
     for (i = 0; i < old.length; i++) if (old[i].parentNode) old[i].parentNode.removeChild(old[i]);
     var groups = d.querySelectorAll('.hj-chips'), idx = {};
     for (i = 0; i < groups.length; i++) {
@@ -25161,13 +25161,29 @@ var CUSTOMLABEL = (function () {
       }
       g.insertAdjacentHTML('beforeend', '<span class="hj-chip cl-add cl-chipadd" data-act="cadd" data-ckey="' + esc(ck) + '" style="cursor:pointer;border-style:dashed;">＋</span>');
     }
+    /* 枠（.hj-box）ごとに、文章を足せるようにする（キーは「…|b番号|p」） */
+    var boxes = d.querySelectorAll('.hj-box'), bidx = {};
+    for (i = 0; i < boxes.length; i++) {
+      var bx = boxes[i];
+      if (bx.closest && bx.closest('.cl-xroot')) continue;
+      var bt = bx.querySelector('.hj-bt');
+      var head = bt ? bt.textContent.replace(/[✏️\s]/g, '').slice(0, 30) : '';
+      bidx[head] = (bidx[head] == null) ? 0 : bidx[head] + 1;
+      var pk = (chipPanelKey() + '|' + head + '|b' + bidx[head] + '|p').slice(0, 250);
+      var pl = (state.data.chips && state.data.chips[pk]) || [];
+      for (j = 0; j < pl.length; j++) {
+        bx.insertAdjacentHTML('beforeend', '<div class="hj-p cl-pitem" data-act="cedit" data-ckey="' + esc(pk) + '" data-cid="' + esc(pl[j].id) + '" data-para="1">' + esc(pl[j].text).replace(/\n/g, '<br>') + '</div>');
+      }
+      bx.insertAdjacentHTML('beforeend', '<button type="button" class="cl-add cl-padd" data-act="cadd" data-para="1" data-ckey="' + esc(pk) + '">＋ 文章を足す</button>');
+    }
   }
   function openChipEditor(ck, cid) {
+    var para = /\|p$/.test(ck);
     var list = (state.data.chips && state.data.chips[ck]) || [], cur = null, i;
     for (i = 0; i < list.length; i++) if (list[i].id === cid) cur = list[i];
-    var h = '<div style="font-size:14px;font-weight:700;color:#e8c96a;margin-bottom:8px;">＋ チップを' + (cur ? '編集' : '追加') + '</div>'
-      + '<div style="font-size:11px;color:#9a93b8;margin-bottom:3px;">' + (cur ? 'チップの言葉' : 'チップの言葉（「、」や改行で区切ると、まとめて足せます）') + '</div>'
-      + '<textarea id="cl-ctext" maxlength="300" style="' + INPUT + 'min-height:' + (cur ? '48' : '90') + 'px;line-height:1.6;"></textarea>'
+    var h = '<div style="font-size:14px;font-weight:700;color:#e8c96a;margin-bottom:8px;">＋ ' + (para ? '文章を' : 'チップを') + (cur ? '編集' : '追加') + '</div>'
+      + '<div style="font-size:11px;color:#9a93b8;margin-bottom:3px;">' + (para ? '文章' : (cur ? 'チップの言葉' : 'チップの言葉（「、」や改行で区切ると、まとめて足せます）')) + '</div>'
+      + '<textarea id="cl-ctext" maxlength="' + (para ? '400' : '300') + '" style="' + INPUT + 'min-height:' + (para ? '120' : (cur ? '48' : '90')) + 'px;line-height:1.6;"></textarea>'
       + '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;"><button id="cl-csave" style="flex:1;min-width:110px;' + BTN_GOLD + '">保存</button>'
       + (cur ? '<button id="cl-cdel" style="flex:1;min-width:90px;' + BTN_RED + '">削除</button>' : '')
       + '<button id="cl-ccancel" style="flex:1;min-width:90px;' + BTN + '">キャンセル</button></div>';
@@ -25177,8 +25193,8 @@ var CUSTOMLABEL = (function () {
     ta.focus();
     document.getElementById('cl-ccancel').onclick = function () { closeWin('cl-cwin'); };
     document.getElementById('cl-csave').onclick = function () {
-      var words = cur ? [ta.value.trim()] : ta.value.split(/[、,\n]+/).map(function (x) { return x.trim(); });
-      words = words.filter(function (x) { return x; }).map(function (x) { return x.slice(0, 30); });
+      var words = (cur || para) ? [ta.value.trim()] : ta.value.split(/[、,\n]+/).map(function (x) { return x.trim(); });
+      words = words.filter(function (x) { return x; }).map(function (x) { return x.slice(0, para ? 400 : 30); });
       if (!words.length) { toast('チップの言葉を入れてください'); return; }
       mutate(function (d) {
         if (!d.chips) d.chips = {};
@@ -25248,6 +25264,7 @@ var CUSTOMLABEL = (function () {
       + '.cl-t{font-size:11px;color:var(--muted,#9a93b8);}'
       + '.cl-chip{font-size:11px;padding:4px 10px;border-radius:14px;border:1px solid;background:transparent;cursor:pointer;}'
       + '.cl-add{display:none;}body.te-on .cl-add{display:inline-block;}body.te-on .cl-addbtn{display:block;width:100%;margin:6px 0 4px;padding:9px;border-radius:10px;border:1px dashed rgba(232,201,106,.7);background:transparent;color:#e8c96a;font-size:12px;}'
+      + '#hjDesc .hj-p.cl-pitem{color:#ffc2d4;border-left:3px solid rgba(255,140,170,.75);padding-left:8px;margin-top:8px;}body.te-on .cl-padd{display:block;margin:8px 0 0;padding:5px 12px;border-radius:12px;border:1px dashed rgba(255,140,170,.7);background:transparent;color:#ffc2d4;font-size:12px;}'
       + '#hjDesc .hj-chip.cl-chipx{background:rgba(255,140,170,.18);border:1px solid rgba(255,140,170,.75);color:#ffc2d4;}';
     document.head.appendChild(style);
     var fab = el('button', 'position:fixed;left:56px;bottom:14px;width:38px;height:38px;border-radius:50%;border:1px solid rgba(232,201,106,0.6);background:rgba(20,16,36,0.85);color:#e8c96a;font-size:17px;z-index:100000;opacity:0.7;', '🏷');
