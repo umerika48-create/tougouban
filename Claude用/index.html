@@ -24795,7 +24795,7 @@ var CUSTOMLABEL = (function () {
   var COLORS = ['#e8c96a', '#ff8fb1', '#7fd6ff', '#9be39b', '#c9a6ff'];
   var BIND_NAME = { kan: '日干ごと（甲〜癸）', hensei: '通変星ごと（比肩〜印綬）', nicchu: '日柱ごと（60干支）', person: '人ごと（生年月日）' };
   var HENSEI = ['比肩', '劫財', '食神', '傷官', '偏財', '正財', '偏官', '正官', '偏印', '印綬'];
-  var state = { data: { v: 1, labels: [], extras: {} }, updatedAt: null };
+  var state = { data: { v: 1, labels: [], extras: {}, chips: {} }, updatedAt: null };
 
   /* ---------- 小道具 ---------- */
   function esc(s) {
@@ -24813,10 +24813,11 @@ var CUSTOMLABEL = (function () {
   function lsGet() { try { var s = localStorage.getItem(LS); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
   function lsSet() { try { localStorage.setItem(LS, JSON.stringify(state)); } catch (e) {} }
   function normalize(d) {
-    var o = { v: 1, labels: [], extras: {} };
+    var o = { v: 1, labels: [], extras: {}, chips: {} };
     if (d && typeof d === 'object') {
       if (d.labels && d.labels.length) o.labels = d.labels;
       if (d.extras && typeof d.extras === 'object') o.extras = d.extras;
+      if (d.chips && typeof d.chips === 'object') o.chips = d.chips;
     }
     return o;
   }
@@ -25129,6 +25130,76 @@ var CUSTOMLABEL = (function () {
     }
     root.insertAdjacentHTML('beforeend', '<button type="button" class="cl-add cl-addbtn" data-act="xadd">＋ 項目を追加（セクション／タブ）</button>');
     d.appendChild(root);
+    decorateChips();
+  }
+
+  /* ---------- パネルのチップ（「性格のラベル」など）に足すチップ ----------
+     パネル内の .hj-chips（チップの並び）ごとに、自分で足したチップを後ろに付ける。
+     場所の名前は「パネルの種類＋見出し＋同じ見出しの何番目か」。天干・地支のパネルは、柱（年月日時）が違っても同じチップを共有する */
+  function chipPanelKey() {
+    return panelKey().replace(/^(kan_.+)_\d+$/, '$1').replace(/^(memo_shi_.+)_\d+$/, '$1');
+  }
+  function chipGroupKey(group, idxByHead) {
+    var box = group.closest ? group.closest('.hj-box') : null;
+    var bt = box ? box.querySelector('.hj-bt') : null;
+    var head = bt ? bt.textContent.replace(/[✏️\s]/g, '').slice(0, 30) : '';
+    idxByHead[head] = (idxByHead[head] == null) ? 0 : idxByHead[head] + 1;
+    return (chipPanelKey() + '|' + head + '|' + idxByHead[head]).slice(0, 240);
+  }
+  function decorateChips() {
+    var d = document.getElementById('hjDesc');
+    if (!d) return;
+    var old = d.querySelectorAll('.cl-chipx, .cl-chipadd'), i, j;
+    for (i = 0; i < old.length; i++) if (old[i].parentNode) old[i].parentNode.removeChild(old[i]);
+    var groups = d.querySelectorAll('.hj-chips'), idx = {};
+    for (i = 0; i < groups.length; i++) {
+      var g = groups[i], ck = chipGroupKey(g, idx);
+      g.setAttribute('data-ckey', ck);
+      var list = (state.data.chips && state.data.chips[ck]) || [];
+      for (j = 0; j < list.length; j++) {
+        g.insertAdjacentHTML('beforeend', '<span class="hj-chip cl-chipx" data-act="cedit" data-ckey="' + esc(ck) + '" data-cid="' + esc(list[j].id) + '">' + esc(list[j].text) + '</span>');
+      }
+      g.insertAdjacentHTML('beforeend', '<span class="hj-chip cl-add cl-chipadd" data-act="cadd" data-ckey="' + esc(ck) + '" style="cursor:pointer;border-style:dashed;">＋</span>');
+    }
+  }
+  function openChipEditor(ck, cid) {
+    var list = (state.data.chips && state.data.chips[ck]) || [], cur = null, i;
+    for (i = 0; i < list.length; i++) if (list[i].id === cid) cur = list[i];
+    var h = '<div style="font-size:14px;font-weight:700;color:#e8c96a;margin-bottom:8px;">＋ チップを' + (cur ? '編集' : '追加') + '</div>'
+      + '<div style="font-size:11px;color:#9a93b8;margin-bottom:3px;">' + (cur ? 'チップの言葉' : 'チップの言葉（「、」や改行で区切ると、まとめて足せます）') + '</div>'
+      + '<textarea id="cl-ctext" maxlength="300" style="' + INPUT + 'min-height:' + (cur ? '48' : '90') + 'px;line-height:1.6;"></textarea>'
+      + '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;"><button id="cl-csave" style="flex:1;min-width:110px;' + BTN_GOLD + '">保存</button>'
+      + (cur ? '<button id="cl-cdel" style="flex:1;min-width:90px;' + BTN_RED + '">削除</button>' : '')
+      + '<button id="cl-ccancel" style="flex:1;min-width:90px;' + BTN + '">キャンセル</button></div>';
+    openWin('cl-cwin', h);
+    var ta = document.getElementById('cl-ctext');
+    if (cur) ta.value = cur.text;
+    ta.focus();
+    document.getElementById('cl-ccancel').onclick = function () { closeWin('cl-cwin'); };
+    document.getElementById('cl-csave').onclick = function () {
+      var words = cur ? [ta.value.trim()] : ta.value.split(/[、,\n]+/).map(function (x) { return x.trim(); });
+      words = words.filter(function (x) { return x; }).map(function (x) { return x.slice(0, 30); });
+      if (!words.length) { toast('チップの言葉を入れてください'); return; }
+      mutate(function (d) {
+        if (!d.chips) d.chips = {};
+        var arr = d.chips[ck] || (d.chips[ck] = []), j2, hit = -1;
+        if (cur) {
+          for (j2 = 0; j2 < arr.length; j2++) if (arr[j2].id === cur.id) hit = j2;
+          if (hit < 0) return false;
+          arr[hit].text = words[0];
+        } else {
+          for (j2 = 0; j2 < words.length; j2++) arr.push({ id: newId('c'), text: words[j2] });
+        }
+      }, '保存しました').then(function (ok) { if (ok) { closeWin('cl-cwin'); decorateChips(); } });
+    };
+    var del = document.getElementById('cl-cdel');
+    if (del) del.onclick = function () {
+      mutate(function (d) {
+        if (!d.chips || !d.chips[ck]) return false;
+        d.chips[ck] = d.chips[ck].filter(function (x) { return x.id !== cid; });
+        if (!d.chips[ck].length) delete d.chips[ck];
+      }, '削除しました').then(function (ok) { if (ok) { closeWin('cl-cwin'); decorateChips(); } });
+    };
   }
   /* 足した項目は、パネルを開き直したときに反映される（タブは既存のタブ群の中に入るため、その場では作り直さない） */
   function redecoratePanel() {}
@@ -25192,9 +25263,11 @@ var CUSTOMLABEL = (function () {
     var act = t.closest('[data-act]');
     if (!act) return;
     var a = act.getAttribute('data-act');
-    if (a === 'xadd') { ev.stopPropagation(); openExtraEditor(panelKey(), null); }
+    if (a === 'cadd') { ev.stopPropagation(); openChipEditor(act.getAttribute('data-ckey'), null); }
+    else if (a === 'cedit') { if (document.body.classList.contains('te-on')) { ev.stopPropagation(); openChipEditor(act.getAttribute('data-ckey'), act.getAttribute('data-cid')); } }
+    else if (a === 'xadd') { ev.stopPropagation(); openExtraEditor(panelKey(), null); }
     else if (a === 'xedit') { ev.stopPropagation(); openExtraEditor(panelKey(), act.getAttribute('data-xid')); }
-  }, false);
+  },true);
 
   function init() {
     var c = lsGet();

@@ -195,8 +195,22 @@ function validateLabelsData(d) {
       if (typeof it.text !== 'string' || it.text.length > MAX_TEXT_LENGTH) throw new BadRequest('文章が不正か長すぎます');
     });
   });
+  const ch = d.chips == null ? {} : d.chips;
+  if (typeof ch !== 'object' || Array.isArray(ch)) throw new BadRequest('chips の形が不正です');
+  const ckeys = Object.keys(ch);
+  if (ckeys.length > 1500) throw new BadRequest('チップを足した場所が多すぎます');
+  ckeys.forEach(function (k) {
+    if (!k || k.length > 260) throw new BadRequest('チップの場所のキーが不正です');
+    const arr = ch[k];
+    if (!Array.isArray(arr) || arr.length > 40) throw new BadRequest('1か所に足せるチップは40個までです');
+    arr.forEach(function (it) {
+      if (!it || typeof it !== 'object') throw new BadRequest('チップの形が不正です');
+      if (typeof it.id !== 'string' || !/^[A-Za-z0-9_-]{1,40}$/.test(it.id)) throw new BadRequest('チップのIDが不正です');
+      if (typeof it.text !== 'string' || !it.text.trim() || it.text.length > 40) throw new BadRequest('チップの言葉は1〜40文字にしてください');
+    });
+  });
   if (JSON.stringify(d).length > 900000) throw new BadRequest('データが大きすぎます');
-  return { v: 1, labels: d.labels, extras: ex };
+  return { v: 1, labels: d.labels, extras: ex, chips: ch };
 }
 
 /* ---------- ルーティング ---------- */
