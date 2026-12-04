@@ -17384,6 +17384,46 @@ function buildShichuuCompatHTML(bdA, bdB, ov) {
   if(charaB) html += '<div style="margin-top:4px;font-size:11px;color:#b8a8ff;border-left:2px solid #b8a8ff;padding-left:6px;">👥 '+charaB+'</div>';
   html += '</div></div>';
 
+  // 五行の関係セクション（日干どうし。向きごとに「生かす」「剋す（切る・溶かす…）」を出す）
+  (function () {
+    var gA = KAN_GOGYO[KAN10.indexOf(nikA)], gB = KAN_GOGYO[KAN10.indexOf(nikB)];
+    if (!gA || !gB) return;
+    var SEI = {'木':'火','火':'土','土':'金','金':'水','水':'木'};
+    var KOKU = {'木':'土','土':'水','水':'火','火':'金','金':'木'};
+    var GDESC = {
+      '木生火': ['木が火を燃やす（薪）', '尽くして相手の勢いを引き出す。応援する側になりやすい'],
+      '火生土': ['火が土を生む（灰）', '情熱で相手を温め、安定させる'],
+      '土生金': ['土が金を育てる（鉱脈）', '黙って支え、相手の価値を磨いていく'],
+      '金生水': ['金が水を生む（源）', '知性や言葉で、相手の感性を流れ出させる'],
+      '水生木': ['水が木を育てる（水やり）', '理解と気づかいで、相手の成長を促す'],
+      '木剋土': ['木が土を割る（根が張る）', '相手を動かし、変化を迫る。こじ開ける力が強い'],
+      '土剋水': ['土が水をせき止める（堤防）', '相手の感情や流れを抑え込みやすい'],
+      '水剋火': ['水が火を消す（消火）', '冷静さで相手の熱を冷ましてしまうことも'],
+      '火剋金': ['火が金を溶かす（溶鉱炉）', '相手の固さを熱で変えようとする。やりすぎると消耗させる'],
+      '金剋木': ['金が木を切る（刃物）', '相手を断ち切る・切り込む強さ。厳しい指摘や、一方的になりやすい']
+    };
+    function rel(a, b, other) {
+      if (a === b) return {t: '比和', c: '#ffd700', txt: '同じ五行（' + a + '）。共鳴しやすく、似た者どうし'};
+      var key;
+      if (SEI[a] === b) key = a + '生' + b; else if (KOKU[a] === b) key = a + '剋' + b;
+      else if (SEI[b] === a) return {t: b + '生' + a, c: '#66bb6a', txt: other + 'から生かされる側。' + (GDESC[b + '生' + a] ? GDESC[b + '生' + a][0] : '') + '。助けられやすい', rv: true};
+      else return {t: b + '剋' + a, c: '#ff7043', txt: other + 'から剋される側。' + (GDESC[b + '剋' + a] ? GDESC[b + '剋' + a][0] : '') + '。圧を受けやすい', rv: true};
+      var g = GDESC[key];
+      return {t: key, c: key.indexOf('生') >= 0 ? '#66bb6a' : '#ff7043', txt: g ? (g[0] + '。' + g[1]) : ''};
+    }
+    var rAB = rel(gA, gB, '相手'), rBA = rel(gB, gA, 'あなた');
+    html += '<div style="margin-bottom:12px;padding:10px 12px;background:rgba(255,255,255,0.03);border-radius:10px;border:1px solid rgba(255,255,255,0.08);">';
+    html += '<div style="font-size:11px;color:var(--sk-gold-light);font-weight:700;margin-bottom:8px;padding-left:6px;border-left:2px solid var(--sk-gold-light);">五行の関係（日干どうし）</div>';
+    html += '<div style="font-size:13px;margin-bottom:6px;color:var(--text);">あなた ' + nikA + '（' + gA + '） × 相手 ' + nikB + '（' + gB + '）</div>';
+    [['あなた', '相手', gA, gB, rAB], ['相手', 'あなた', gB, gA, rBA]].forEach(function (x, i) {
+      html += '<div style="' + (i ? 'border-top:1px solid rgba(255,255,255,0.06);padding-top:8px;margin-top:8px;' : '') + '">';
+      html += '<div style="font-size:11px;color:var(--muted);margin-bottom:3px;">' + x[0] + '（' + x[2] + '）→ ' + x[1] + '（' + x[3] + '）</div>';
+      html += '<span style="display:inline-block;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:700;background:rgba(255,255,255,0.06);color:' + x[4].c + ';border:1px solid ' + x[4].c + '40;">' + x[4].t + '</span>';
+      html += '<div style="font-size:11px;color:var(--muted);margin-top:4px;line-height:1.6;">' + x[4].txt + '</div></div>';
+    });
+    html += '</div>';
+  })();
+
   // 日支セクション
   html += '<div style="margin-bottom:12px;padding:10px 12px;background:rgba(255,255,255,0.03);border-radius:10px;border:1px solid rgba(255,255,255,0.08);">';
   html += '<div style="font-size:11px;color:var(--sk-gold-light);font-weight:700;margin-bottom:8px;padding-left:6px;border-left:2px solid var(--sk-gold-light);">日支の関係（内面・素顔の相性）</div>';
@@ -23034,6 +23074,19 @@ function hjChips(items, strong, weak) {
 // o: { friends, hero, heroLabel, sub, tabs:[{t:'タブ名', html:'...'}], tail }
 function hjRender(o) {
   var h = '';
+  /* 「性格のラベル」の枠は、どのパネルでも一番上に出す */
+  var _lblRe = /<div class="hj-box"><div class="hj-bt">性格のラベル<\/div><div class="hj-chips">[\s\S]*?<\/div><\/div>/;
+  var _lbl = '';
+  if (o.tabs) {
+    o.tabs = o.tabs.map(function (t) {
+      if (t && t.html && !_lbl) {
+        var m = t.html.match(_lblRe);
+        if (m) { _lbl = m[0].replace('<div class="hj-box">', '<div class="hj-box" data-toplabel="1">'); return { t: t.t, html: t.html.replace(m[0], '') }; }
+      }
+      return t;
+    });
+  }
+  if (_lbl) h += _lbl;
   if (o.friends) h += o.friends;
   if (o.hero) {
     if (o.fold) {
@@ -23085,7 +23138,9 @@ function hjTab(btn, idx) {
       if (!fc) return;
       var blk = fc;
       while (blk.parentNode && blk.parentNode !== el) blk = blk.parentNode;
-      if (blk.parentNode === el && el.firstChild !== blk) el.insertBefore(blk, el.firstChild);
+      var first = el.firstChild;
+      if (first && first.getAttribute && first.getAttribute('data-toplabel') && first !== blk) first = first.nextSibling;   // 性格のラベルが先頭のときは、その次に置く
+      if (blk.parentNode === el && first !== blk) el.insertBefore(blk, first);
     }).observe(el, { childList: true });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', setup); else setup();
