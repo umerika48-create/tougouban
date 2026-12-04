@@ -1751,6 +1751,12 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   /* ===== ラベル詳細パネルの共通レイアウト（友達→見出し→一言→説明→タブ） ===== */
   .hj-hero { margin: 0 0 12px; padding: 12px 14px; border-radius: 12px; background: rgba(201,168,76,.10); border: 1px solid rgba(201,168,76,.38); }
   .hj-hero-l { font-size: 10px; color: var(--sk-gold-light, #e8c96a); margin-bottom: 4px; letter-spacing: .05em; }
+  .hj-fold-h { cursor: pointer; margin-bottom: 0 !important; display: flex; justify-content: space-between; align-items: center; }
+  .hj-fold-h::after { content: '▼'; font-size: 9px; opacity: .7; transition: transform .2s; transform: rotate(-90deg); }
+  .hj-fold.open > .hj-fold-h::after, .hj-fold.open .hj-fold-h::after { transform: rotate(0); }
+  .hj-fold .hj-fold-b { display: none; }
+  .hj-fold.open .hj-fold-b, body.te-on .hj-fold .hj-fold-b { display: block; }
+  .hj-fold.open > .hj-hero-t.hj-fold-b { margin-top: 6px; }
   .hj-hero-t { font-size: 15px; font-weight: 700; line-height: 1.65; color: var(--text); }
   .hj-sub { font-size: 12px; line-height: 1.9; color: var(--text); margin: 0 0 12px; }
   .hj-tabwrap { margin-top: 4px; }
@@ -23030,8 +23036,13 @@ function hjRender(o) {
   var h = '';
   if (o.friends) h += o.friends;
   if (o.hero) {
-    h += '<div class="hj-hero">' + (o.heroLabel ? '<div class="hj-hero-l">' + o.heroLabel + '</div>' : '')
-      + '<div class="hj-hero-t">' + o.hero + '</div></div>';
+    if (o.fold) {
+      h += '<div class="hj-hero hj-fold"><div class="hj-hero-l hj-fold-h" onclick="hjFold(this)">' + (o.heroLabel || '') + '</div>'
+        + '<div class="hj-hero-t hj-fold-b">' + o.hero + '</div></div>';
+    } else {
+      h += '<div class="hj-hero">' + (o.heroLabel ? '<div class="hj-hero-l">' + o.heroLabel + '</div>' : '')
+        + '<div class="hj-hero-t">' + o.hero + '</div></div>';
+    }
   }
   if (o.sub) h += '<div class="hj-sub">' + o.sub + '</div>';
   var tabs = (o.tabs || []).filter(function (t) { return t && t.html; });
@@ -23051,6 +23062,10 @@ function hjRender(o) {
   document.getElementById('hjDesc').innerHTML = h;
   var d = document.getElementById('hjDesc');
   if (d) d.scrollTop = 0;
+}
+function hjFold(h) {
+  var f = h.parentNode;
+  f.className = f.className.indexOf(' open') >= 0 ? f.className.replace(' open', '') : f.className + ' open';
 }
 function hjTab(btn, idx) {
   var wrap = btn.parentNode.parentNode;
@@ -23735,11 +23750,11 @@ function openShiPanel(shiName, colIdx, dayKan){
       if(jd) {
         var juniunColor = {'長生':'#80ff80','沐浴':'#a8c8ff','冠帯':'#b8a8ff','建禄':'#ffd700','帝旺':'#ffd700',
           '衰':'#ffb347','病':'#ff9999','死':'#ff6b6b','墓':'#ff9999','絶':'#ff6b6b','胎':'#98e698','養':'#98e698'}[juniunName]||'#b8a8ff';
-        juniunHTML = '<div style="margin-bottom:10px;padding:8px 12px;background:rgba(255,255,255,0.04);border-radius:8px;border-left:2px solid '+juniunColor+';">'
-          + '<div style="font-size:10px;color:var(--muted);margin-bottom:4px;">十二運（'+dayKan+'の日干から見た'+shiName+'）</div>'
+        juniunHTML = '<div class="hj-fold" style="margin-bottom:10px;padding:8px 12px;background:rgba(255,255,255,0.04);border-radius:8px;border-left:2px solid '+juniunColor+';">'
+          + '<div class="hj-fold-h" onclick="hjFold(this)" style="font-size:10px;color:var(--muted);margin-bottom:4px;"><span>十二運（'+dayKan+'の日干から見た'+shiName+'）</span></div>'
           + '<div style="font-size:16px;font-weight:700;color:'+juniunColor+';">'+juniunName+'<span style="font-size:11px;font-weight:400;margin-left:4px;color:var(--muted);">（'+jd.yomi+'）</span></div>'
-          + '<div style="font-size:11px;color:var(--muted);margin-top:2px;">🌱 '+jd.life+'</div>'
-          + '<div style="font-size:11px;color:var(--text);margin-top:2px;">'+jd.energy+'</div>'
+          + '<div class="hj-fold-b"><div style="font-size:11px;color:var(--muted);margin-top:2px;">🌱 '+jd.life+'</div>'
+          + '<div style="font-size:11px;color:var(--text);margin-top:2px;">'+jd.energy+'</div></div>'
           + '</div>';
       }
     }
@@ -23749,6 +23764,7 @@ function openShiPanel(shiName, colIdx, dayKan){
     friends: shiFriendHTML,
     hero: shiHero,
     heroLabel: shiHeroLabel,
+    fold: true,
     sub: juniunHTML,
     tabs: [
       { t: '特徴', html: shiLabelHTML },
