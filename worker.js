@@ -206,6 +206,7 @@ function validateLabelsData(d) {
     arr.forEach(function (it) {
       if (!it || typeof it !== 'object') throw new BadRequest('チップの形が不正です');
       if (typeof it.id !== 'string' || !/^[A-Za-z0-9_-]{1,40}$/.test(it.id)) throw new BadRequest('チップのIDが不正です');
+      if (it.tone != null && ['pos', 'neg', 'neu'].indexOf(it.tone) < 0) throw new BadRequest('言葉の色の種類が不正です');
       const isP = /\|p$/.test(k);
       if (typeof it.text !== 'string' || !it.text.trim() || it.text.length > (isP ? 400 : 40)) throw new BadRequest(isP ? '文章は1〜400文字にしてください' : 'チップの言葉は1〜40文字にしてください');
     });
