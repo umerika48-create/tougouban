@@ -17395,6 +17395,22 @@ function buildShichuuCompatHTML(bdA, bdB, ov) {
     html += '</div>';
   }
 
+  /* 日干どうしの関係を、ひとことで。「自分の日干」から見た「相手の日干」で決まる（十神の関係と同じ）。
+     自分が甲なら、相手が 甲=価値観が似やすい … 癸=相手に支えられる、のように10通り */
+  var KAN_REL_LINE = {'比肩':'価値観が似やすい','劫財':'仲間意識が生まれやすい','食神':'相手を応援・表現する関係','傷官':'相手に尽くす関係','偏財':'自分が主導権を握りやすい','正財':'相手を管理・支える関係','偏官':'相手から刺激を受ける関係','正官':'繊細な緊張感が生まれる関係','偏印':'相手から学びを得る関係','印綬':'相手に支えられる関係'};
+  function kanRelHTML(ownKan, otherKan, hName) {
+    var line = KAN_REL_LINE[hName];
+    if (!line) return '';
+    var out = '<div style="margin-top:6px;padding:6px 10px;border-radius:8px;background:rgba(232,201,106,0.1);border:1px solid rgba(232,201,106,0.35);font-size:12px;color:#f3dfa0;">💬 ' + ownKan + 'から見て ' + otherKan + '：<b>' + line + '</b></div>';
+    var rows = '';
+    for (var ki = 0; ki < KAN10.length; ki++) {
+      var hn = calcHensei(KAN10.indexOf(ownKan), ki), cur = KAN10[ki] === otherKan;
+      rows += '<div style="display:flex;gap:10px;padding:3px 6px;border-radius:6px;font-size:11px;' + (cur ? 'background:rgba(232,201,106,0.18);color:#f3dfa0;font-weight:700;' : 'color:var(--muted);') + '"><span style="width:16px;">' + KAN10[ki] + '</span><span>' + (KAN_REL_LINE[hn] || '') + '</span></div>';
+    }
+    out += '<details style="margin-top:4px;"><summary style="font-size:10px;color:var(--muted);cursor:pointer;">自分が' + ownKan + 'の場合、相手の日干ごとの関係</summary><div style="margin-top:4px;">' + rows + '</div></details>';
+    return out;
+  }
+
   // 十神セクション
   html += '<div style="margin-bottom:12px;padding:10px 12px;background:rgba(255,255,255,0.03);border-radius:10px;border:1px solid rgba(255,255,255,0.08);">';
   html += '<div style="font-size:11px;color:var(--sk-gold-light);font-weight:700;margin-bottom:8px;padding-left:6px;border-left:2px solid var(--sk-gold-light);">十神関係</div>';
@@ -17402,6 +17418,7 @@ function buildShichuuCompatHTML(bdA, bdB, ov) {
   html += '<div style="font-size:11px;color:var(--muted);margin-bottom:2px;">あなた（' + nikA + '）→ 相手（' + nikB + '）</div>';
   html += '<div style="font-size:14px;font-weight:700;color:var(--text);">' + hdA.label + '</div>';
   if(hdA.love) html += '<div style="font-size:11px;color:var(--muted);margin-top:3px;">' + hdA.love + '</div>';
+  html += kanRelHTML(nikA, nikB, hNameAB);
   var charaA = (typeof YEAR_HENSEI_DESC !== 'undefined' && YEAR_HENSEI_DESC[hNameAB]) ? YEAR_HENSEI_DESC[hNameAB].chara : null;
   if(charaA) html += '<div style="margin-top:4px;font-size:11px;color:#b8a8ff;border-left:2px solid #b8a8ff;padding-left:6px;">👥 '+charaA+'</div>';
   html += '</div>';
@@ -17409,6 +17426,7 @@ function buildShichuuCompatHTML(bdA, bdB, ov) {
   html += '<div style="font-size:11px;color:var(--muted);margin-bottom:2px;">相手（' + nikB + '）→ あなた（' + nikA + '）</div>';
   html += '<div style="font-size:14px;font-weight:700;color:var(--text);">' + hdB.label + '</div>';
   if(hdB.love) html += '<div style="font-size:11px;color:var(--muted);margin-top:3px;">' + hdB.love + '</div>';
+  html += kanRelHTML(nikB, nikA, hNameBA);
   var charaB = (typeof YEAR_HENSEI_DESC !== 'undefined' && YEAR_HENSEI_DESC[hNameBA]) ? YEAR_HENSEI_DESC[hNameBA].chara : null;
   if(charaB) html += '<div style="margin-top:4px;font-size:11px;color:#b8a8ff;border-left:2px solid #b8a8ff;padding-left:6px;">👥 '+charaB+'</div>';
   html += '</div></div>';
