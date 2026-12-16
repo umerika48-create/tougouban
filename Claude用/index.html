@@ -597,6 +597,13 @@ body.label-style-d .cycle-label {
   flex-shrink: 0; margin-left: 10px;
 }
 .accordion-btn.open .accordion-arrow { transform: rotate(180deg); }
+/* 四柱推命カードを開いている間は、あなた／相手の見出しを画面の上に固定（命式を見たままその場で切り替えられる） */
+#abtn-shichuu-card.open {
+  position: sticky; top: 0; z-index: 40;
+  padding: 10px 16px;
+  background: linear-gradient(rgba(201,168,76,.10), rgba(201,168,76,.10)), #0d1330;
+  box-shadow: 0 4px 10px rgba(0,0,0,.45);
+}
 .accordion-body {
   display: none;
   border: 1px solid rgba(201,168,76,.2);
@@ -11265,17 +11272,17 @@ function buildPersonalCardsHTML(birthdate, honmei, kYear, kMonth, isPartner) {
         var _smInact=_act+'background:transparent;color:rgba(168,154,255,.4);border-color:rgba(168,154,255,.3);font-weight:600;';
         var _initPartner = isPartner; // 引数から直接取得
         _scBtnHTML='<div style="display:flex;gap:4px;">'+
-          '<button id="sc-btn-me" onclick="switchShichuuCard(\'me\')" style="'+(_initPartner?_smInact:_smAct)+'">あなた</button>'+
-          '<button id="sc-btn-partner" onclick="switchShichuuCard(\'partner\')" style="'+(_initPartner?_smAct:_smInact)+'">相手</button>'+
+          '<button id="sc-btn-me" onclick="event.stopPropagation();switchShichuuCard(\'me\')" style="'+(_initPartner?_smInact:_smAct)+'">あなた</button>'+
+          '<button id="sc-btn-partner" onclick="event.stopPropagation();switchShichuuCard(\'partner\')" style="'+(_initPartner?_smAct:_smInact)+'">相手</button>'+
           '</div>';
       }
       return '<div class="accordion-wrap">'+
-        '<button class="accordion-btn" id="abtn-shichuu-card" onclick="toggleAccordion(\'shichuu-card\')">'+
+        '<div class="accordion-btn" id="abtn-shichuu-card" role="button" onclick="toggleAccordion(\'shichuu-card\')">'+
           '<span style="display:flex;align-items:center;justify-content:space-between;width:100%;">'+
             '<span>四柱推命</span>'+_scBtnHTML+
           '</span>'+
           '<span class="accordion-arrow">▼</span>'+
-        '</button>'+
+        '</div>'+
         '<div class="accordion-body" id="abody-shichuu-card">'+
           '<div id="shichuu-card-body"></div>'+
         '</div>'+
@@ -11917,17 +11924,17 @@ var h = '<div style="text-align:right;margin-bottom:8px;">'+
         var _smInact=_act+'background:transparent;color:rgba(168,154,255,.4);border-color:rgba(168,154,255,.3);font-weight:600;';
         var _initPartner = isPartner; // 引数から直接取得
         _scBtnHTML='<div style="display:flex;gap:4px;">'+
-          '<button id="sc-btn-me" onclick="switchShichuuCard(\'me\')" style="'+(_initPartner?_smInact:_smAct)+'">あなた</button>'+
-          '<button id="sc-btn-partner" onclick="switchShichuuCard(\'partner\')" style="'+(_initPartner?_smAct:_smInact)+'">相手</button>'+
+          '<button id="sc-btn-me" onclick="event.stopPropagation();switchShichuuCard(\'me\')" style="'+(_initPartner?_smInact:_smAct)+'">あなた</button>'+
+          '<button id="sc-btn-partner" onclick="event.stopPropagation();switchShichuuCard(\'partner\')" style="'+(_initPartner?_smAct:_smInact)+'">相手</button>'+
           '</div>';
       }
       return '<div class="accordion-wrap">'+
-        '<button class="accordion-btn" id="abtn-shichuu-card" onclick="toggleAccordion(\'shichuu-card\')">'+
+        '<div class="accordion-btn" id="abtn-shichuu-card" role="button" onclick="toggleAccordion(\'shichuu-card\')">'+
           '<span style="display:flex;align-items:center;justify-content:space-between;width:100%;">'+
             '<span>四柱推命</span>'+_scBtnHTML+
           '</span>'+
           '<span class="accordion-arrow">▼</span>'+
-        '</button>'+
+        '</div>'+
         '<div class="accordion-body" id="abody-shichuu-card">'+
           '<div id="shichuu-card-body"></div>'+
         '</div>'+
@@ -13014,17 +13021,17 @@ function calculate() {
         var _smInact=_act+'background:transparent;color:rgba(168,154,255,.4);border-color:rgba(168,154,255,.3);font-weight:600;';
         var _initPartner = false; // calculate()はあなた側のみ
         _scBtnHTML='<div style="display:flex;gap:4px;">'+
-          '<button id="sc-btn-me" onclick="switchShichuuCard(\'me\')" style="'+(_initPartner?_smInact:_smAct)+'">あなた</button>'+
-          '<button id="sc-btn-partner" onclick="switchShichuuCard(\'partner\')" style="'+(_initPartner?_smAct:_smInact)+'">相手</button>'+
+          '<button id="sc-btn-me" onclick="event.stopPropagation();switchShichuuCard(\'me\')" style="'+(_initPartner?_smInact:_smAct)+'">あなた</button>'+
+          '<button id="sc-btn-partner" onclick="event.stopPropagation();switchShichuuCard(\'partner\')" style="'+(_initPartner?_smAct:_smInact)+'">相手</button>'+
           '</div>';
       }
       return  '<div class="accordion-wrap">'+
-        '<button class="accordion-btn" id="abtn-shichuu-card" onclick="toggleAccordion(\'shichuu-card\')">'+
+        '<div class="accordion-btn" id="abtn-shichuu-card" role="button" onclick="toggleAccordion(\'shichuu-card\')">'+
           '<span style="display:flex;align-items:center;justify-content:space-between;width:100%;">'+
             '<span>四柱推命</span>'+_scBtnHTML+
           '</span>'+
           '<span class="accordion-arrow">▼</span>'+
-        '</button>'+
+        '</div>'+
         '<div class="accordion-body" id="abody-shichuu-card">'+
           '<div id="shichuu-card-body"></div>'+
         '</div>'+
