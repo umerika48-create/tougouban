@@ -25451,7 +25451,7 @@ var CUSTOMLABEL = (function () {
     for (i = 0; i < kids.length; i++) {
       var c = kids[i];
       if (c.className.indexOf('cl-chipadd') >= 0 || c.className.indexOf('hj-chip') < 0) continue;
-      if (state.data.hidden && state.data.hidden[chipColorKey(ck, c)]) { if (c.className.indexOf('cl-hid') < 0) c.className += ' cl-hid'; }
+      if (!c.textContent.replace(/\s+/g, '') || (state.data.hidden && state.data.hidden[chipColorKey(ck, c)])) { if (c.className.indexOf('cl-hid') < 0) c.className += ' cl-hid'; }
       else if (c.className.indexOf('cl-hid') >= 0) c.className = c.className.replace(/\s*cl-hid/g, '');
       var idx = colors[chipColorKey(ck, c)];
       if (idx == null || !COLORS[idx]) {
@@ -25464,6 +25464,18 @@ var CUSTOMLABEL = (function () {
       c.setAttribute('style', base + chipColorStyle(idx));
     }
   }
+  function deleteChipEl(ck, c) {
+    var key = chipColorKey(ck, c), cid = c.getAttribute('data-cid'), text = c.textContent.replace(/\s+/g, ' ').trim();
+    if (!window.confirm('「' + text + '」を削除します。よろしいですか？\n（元からあるチップは、「🎨 色」の画面の「戻す」で戻せます）')) return;
+    mutate(function (dd) {
+      if (!dd.hidden) dd.hidden = {};
+      if (cid) {
+        dd.chips[ck] = (dd.chips[ck] || []).filter(function (x) { return x.id !== cid; });
+        if (!dd.chips[ck].length) delete dd.chips[ck];
+        if (dd.colors) delete dd.colors[key];
+      } else dd.hidden[key] = 1;
+    }, '削除しました').then(function (ok) { if (ok) decorateChips(); });
+  }
   function openColorEditor(ck) {
     var d = document.getElementById('hjDesc');
     var g = null, gs = d ? d.querySelectorAll('.hj-chips') : [], i;
@@ -25473,6 +25485,7 @@ var CUSTOMLABEL = (function () {
     for (i = 0; i < g.children.length; i++) {
       var c = g.children[i];
       if (c.className.indexOf('cl-chipadd') >= 0 || c.className.indexOf('hj-chip') < 0) continue;
+      if (!c.textContent.replace(/\s+/g, '')) continue;
       rows.push({ key: chipColorKey(ck, c), text: c.textContent.replace(/\s+/g, ' ').trim(), cid: c.getAttribute('data-cid') });
     }
     var h = '<div style="font-size:14px;font-weight:700;color:#e8c96a;margin-bottom:6px;">🎨 チップの色を変える・削除する</div>'
@@ -25622,7 +25635,7 @@ var CUSTOMLABEL = (function () {
     var style = document.createElement('style');
     style.textContent = '.cl-block{margin:8px 0;}.cl-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}'
       + '.cl-t{font-size:11px;color:var(--muted,#9a93b8);}'
-      + '#hjDesc .hj-chip.cl-hid{display:none !important;}.cl-chip{font-size:11px;padding:4px 10px;border-radius:14px;border:1px solid;background:transparent;cursor:pointer;}'
+      + '#hjDesc .hj-chip.cl-hid{display:none !important;}body.te-on #hjDesc .hj-chips .hj-chip:not(.cl-add):not(.cl-chipadd)::after{content:"\u00d7";margin-left:9px;padding-left:9px;border-left:1px solid rgba(255,255,255,.25);color:#f99;font-weight:700;}.cl-chip{font-size:11px;padding:4px 10px;border-radius:14px;border:1px solid;background:transparent;cursor:pointer;}'
       + '.cl-add{display:none;}body.te-on .cl-add{display:inline-block;}body.te-on .cl-addbtn{display:block;width:100%;margin:6px 0 4px;padding:9px;border-radius:10px;border:1px dashed rgba(232,201,106,.7);background:transparent;color:#e8c96a;font-size:12px;}'
       + '.cl-tonebtn{padding:7px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.35);color:#ddd;font-size:12px;cursor:pointer;}.cl-tonebtn.on{background:rgba(255,255,255,.18);font-weight:700;box-shadow:0 0 0 2px rgba(255,255,255,.5);}'
       + '.cl-tonebtn.cl-tone-pos{color:#a8eebb;border-color:#6fd68f;}.cl-tonebtn.cl-tone-neg{color:#ffa8a0;border-color:#ff7a70;}.cl-tonebtn.cl-tone-neu{color:#c4cde8;border-color:#8c9ac4;}'
@@ -25641,6 +25654,17 @@ var CUSTOMLABEL = (function () {
     if (!t || !t.closest) return;
     var chip = t.closest('.cl-chip');
     if (chip) { ev.stopPropagation(); openPanel(chip.getAttribute('data-lid'), chip.getAttribute('data-key'), chip.getAttribute('data-bd')); return; }
+    if (document.body.classList.contains('te-on')) {
+      var xc = t.closest('#hjDesc .hj-chips .hj-chip');
+      if (xc && xc.className.indexOf('cl-chipadd') < 0 && xc.className.indexOf('cl-add') < 0) {
+        var rc = xc.getBoundingClientRect(), g0 = xc.parentNode;
+        if (ev.clientX > rc.right - 32 && g0 && g0.getAttribute('data-ckey')) {
+          ev.stopPropagation(); ev.preventDefault();
+          deleteChipEl(g0.getAttribute('data-ckey'), xc);
+          return;
+        }
+      }
+    }
     var act = t.closest('[data-act]');
     if (!act) return;
     var a = act.getAttribute('data-act');
