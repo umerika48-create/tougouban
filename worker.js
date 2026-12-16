@@ -219,8 +219,16 @@ function validateLabelsData(d) {
     if (!k || k.length > 320) throw new BadRequest('色のキーが不正です');
     if (!Number.isInteger(co[k]) || co[k] < 0 || co[k] > 9) throw new BadRequest('色の番号が不正です');
   });
+  const hd = d.hidden == null ? {} : d.hidden;
+  if (typeof hd !== 'object' || Array.isArray(hd)) throw new BadRequest('hidden の形が不正です');
+  const hkeys = Object.keys(hd);
+  if (hkeys.length > 3000) throw new BadRequest('削除したチップが多すぎます');
+  hkeys.forEach(function (k) {
+    if (!k || k.length > 320) throw new BadRequest('削除のキーが不正です');
+    if (hd[k] !== 1) throw new BadRequest('削除の値が不正です');
+  });
   if (JSON.stringify(d).length > 900000) throw new BadRequest('データが大きすぎます');
-  return { v: 1, labels: d.labels, extras: ex, chips: ch, colors: co };
+  return { v: 1, labels: d.labels, extras: ex, chips: ch, colors: co, hidden: hd };
 }
 
 /* ---------- ルーティング ---------- */

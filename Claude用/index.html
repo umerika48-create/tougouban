@@ -18705,13 +18705,13 @@ function showDayPillarKanshiFriends(kanIdx, shiIdx) {
   var KAN10dp = ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
   var SHI12dp = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
   var label = KAN10dp[kanIdx] + SHI12dp[shiIdx];
-  var meishikis = (typeof getFriendMeishiki === 'function') ? withBorderAlt(getFriendMeishiki()) : [];
+  var meishikis = (typeof getFriendMeishiki === 'function') ? dayPillarRows() : [];
   var names = [];
   var hits23 = [];
   meishikis.forEach(function(m){
     var fd = FRIEND_DATA.find(function(d){ return d.name === m.name; });
     if (fd && fd.hidden) return;
-    if (m.day_p && m.day_p.kan === kanIdx && m.day_p.shi === shiIdx) { names.push(m.name); if (!m.isAlt) hits23.push(m.name); }
+    if (m.day_p && m.day_p.kan === kanIdx && m.day_p.shi === shiIdx) { names.push(m.name); if (m.is23) hits23.push(m.name); }
   });
   names = uniqueNames(names);
   noteBorderPref(names, hits23);
@@ -18761,7 +18761,7 @@ function showMonthPillarKanshiFriends(kanIdx, shiIdx) {
 function showMonthDayKanshiFriends(mKan, mShi, dKan, dShi) {
   var KAN10md = ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
   var SHI12md = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
-  var meishikis = (typeof getFriendMeishiki === 'function') ? withBorderAlt(getFriendMeishiki()) : [];
+  var meishikis = (typeof getFriendMeishiki === 'function') ? dayPillarRows() : [];
   function collect(key, kanIdx, shiIdx) {
     var names = [];
     var hits23 = [];
@@ -18769,7 +18769,7 @@ function showMonthDayKanshiFriends(mKan, mShi, dKan, dShi) {
       var fd = FRIEND_DATA.find(function(d){ return d.name === m.name; });
       if (fd && fd.hidden) return;
       var p = m[key];
-      if (p && p.kan === kanIdx && p.shi === shiIdx) { names.push(m.name); if (key === 'day_p') { if (!m.isAlt) hits23.push(m.name); } }
+      if (p && p.kan === kanIdx && p.shi === shiIdx) { names.push(m.name); if (key === 'day_p') { if (m.is23) hits23.push(m.name); } }
     });
     names = uniqueNames(names);
     if (key === 'day_p') noteBorderPref(names, hits23);
@@ -18916,6 +18916,23 @@ function withBorderAlt(list) {
   }
   return out;
 }
+/* 日柱の絞り込み用：23時台生まれは0時/23時の2通り、時刻不明の人も0時/23時の2通りを返す（is23=23時側の命式） */
+function dayPillarRows() {
+  var base = getFriendMeishiki(false), m23 = getFriendMeishiki(true), out = [];
+  for (var i = 0; i < base.length; i++) {
+    var r = base[i];
+    var fd = null;
+    for (var j = 0; j < FRIEND_DATA.length; j++) { if (FRIEND_DATA[j].name === r.name) { fd = FRIEND_DATA[j]; break; } }
+    r.is23 = !!r.border;
+    out.push(r);
+    if (r.alt) { r.alt.is23 = false; out.push(r.alt); }
+    else if (fd && (!fd.time || fd.timeUnknown) && m23[i] && m23[i].name === r.name) {
+      var c = { name: r.name, year_p: m23[i].year_p, month_p: m23[i].month_p, day_p: m23[i].day_p, hour_p: m23[i].hour_p, isAlt: true, is23: true };
+      out.push(c);
+    }
+  }
+  return out;
+}
 function isBorderFriend(name) {
   var list = getFriendMeishiki();
   for (var i = 0; i < list.length; i++) { if (list[i].name === name) return !!list[i].border; }
@@ -18929,7 +18946,7 @@ function uniqueNames(names) {
 window._borderPref = {};
 function noteBorderPref(names, hits23) {
   for (var i = 0; i < names.length; i++) {
-    if (isBorderFriend(names[i])) window._borderPref[names[i]] = hits23.indexOf(names[i]) >= 0;
+    window._borderPref[names[i]] = hits23.indexOf(names[i]) >= 0;
   }
 }
 
@@ -19564,6 +19581,7 @@ function buildFriendBadgeHTML(names, showUnknown, colIdx) {
     var lbl = n + (showUnknown && isUnknown ? '⚠️' : '') + borderMark(n);
     var openArg = isUnknown;
     if(isBorderFriend(n)) { openArg = (window._borderPref[n] !== false); delete window._borderPref[n]; }
+    else if(isUnknown && window._borderPref[n] !== undefined) { openArg = window._borderPref[n]; delete window._borderPref[n]; }
     var safeName = n.replace(/"/g,'&quot;');
     // 有名人は金色バッジ、月干(1)・日干(2)の場合は季節カラーバッジ
     var style = isCaleb
@@ -25021,7 +25039,7 @@ var CUSTOMLABEL = (function () {
   var COLORS = ['#e8c96a', '#ff8fb1', '#7fd6ff', '#9be39b', '#c9a6ff', '#ffb347', '#ff6b6b', '#8fa8ff'];
   var BIND_NAME = { kan: '日干ごと（甲〜癸）', hensei: '通変星ごと（比肩〜印綬）', nicchu: '日柱ごと（60干支）', person: '人ごと（生年月日）' };
   var HENSEI = ['比肩', '劫財', '食神', '傷官', '偏財', '正財', '偏官', '正官', '偏印', '印綬'];
-  var state = { data: { v: 1, labels: [], extras: {}, chips: {}, colors: {} }, updatedAt: null };
+  var state = { data: { v: 1, labels: [], extras: {}, chips: {}, colors: {}, hidden: {} }, updatedAt: null };
 
   /* ---------- 小道具 ---------- */
   function esc(s) {
@@ -25039,12 +25057,13 @@ var CUSTOMLABEL = (function () {
   function lsGet() { try { var s = localStorage.getItem(LS); return s ? JSON.parse(s) : null; } catch (e) { return null; } }
   function lsSet() { try { localStorage.setItem(LS, JSON.stringify(state)); } catch (e) {} }
   function normalize(d) {
-    var o = { v: 1, labels: [], extras: {}, chips: {}, colors: {} };
+    var o = { v: 1, labels: [], extras: {}, chips: {}, colors: {}, hidden: {} };
     if (d && typeof d === 'object') {
       if (d.labels && d.labels.length) o.labels = d.labels;
       if (d.extras && typeof d.extras === 'object') o.extras = d.extras;
       if (d.chips && typeof d.chips === 'object') o.chips = d.chips;
       if (d.colors && typeof d.colors === 'object') o.colors = d.colors;
+      if (d.hidden && typeof d.hidden === 'object') o.hidden = d.hidden;
     }
     return o;
   }
@@ -25180,7 +25199,14 @@ var CUSTOMLABEL = (function () {
       + '<div id="cl-pedit" style="display:none;"><textarea id="cl-pta" style="' + INPUT + 'min-height:160px;line-height:1.7;"></textarea></div>'
       + '<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap;">'
       + '<button id="cl-pedit-btn" style="flex:1;min-width:120px;' + BTN_GOLD + '">✏️ ' + (txt ? '文章を直す' : '文章を書く') + '</button>'
+      + '<button id="cl-pdel" style="flex:1;min-width:90px;' + BTN_RED + '">🗑 このラベルを削除</button>'
       + '<button id="cl-pclose" style="flex:1;min-width:90px;' + BTN + '">閉じる</button></div>');
+    document.getElementById('cl-pdel').onclick = function () {
+      if (!window.confirm('ラベル「' + L.name + '」を、書いた文章ごと全部削除します。よろしいですか？')) return;
+      mutate(function (d) {
+        d.labels = d.labels.filter(function (x) { return x.id !== lid; });
+      }, '削除しました').then(function (ok) { if (ok) { closeWin('cl-panel'); refreshBlocks(); } });
+    };
     document.getElementById('cl-pclose').onclick = function () { closeWin('cl-panel'); };
     var editing = false;
     document.getElementById('cl-pedit-btn').onclick = function () {
@@ -25425,6 +25451,8 @@ var CUSTOMLABEL = (function () {
     for (i = 0; i < kids.length; i++) {
       var c = kids[i];
       if (c.className.indexOf('cl-chipadd') >= 0 || c.className.indexOf('hj-chip') < 0) continue;
+      if (state.data.hidden && state.data.hidden[chipColorKey(ck, c)]) { if (c.className.indexOf('cl-hid') < 0) c.className += ' cl-hid'; }
+      else if (c.className.indexOf('cl-hid') >= 0) c.className = c.className.replace(/\s*cl-hid/g, '');
       var idx = colors[chipColorKey(ck, c)];
       if (idx == null || !COLORS[idx]) {
         var b0 = c.getAttribute('data-basestyle');
@@ -25445,21 +25473,22 @@ var CUSTOMLABEL = (function () {
     for (i = 0; i < g.children.length; i++) {
       var c = g.children[i];
       if (c.className.indexOf('cl-chipadd') >= 0 || c.className.indexOf('hj-chip') < 0) continue;
-      rows.push({ key: chipColorKey(ck, c), text: c.textContent.replace(/\s+/g, ' ').trim() });
+      rows.push({ key: chipColorKey(ck, c), text: c.textContent.replace(/\s+/g, ' ').trim(), cid: c.getAttribute('data-cid') });
     }
-    var h = '<div style="font-size:14px;font-weight:700;color:#e8c96a;margin-bottom:6px;">🎨 チップの色を変える</div>'
-      + '<div style="font-size:11px;color:#9a93b8;margin-bottom:8px;">チップごとに、色をタップして選びます。「元」は、もとの色に戻します。</div><div id="cl-colrows"></div>'
+    var h = '<div style="font-size:14px;font-weight:700;color:#e8c96a;margin-bottom:6px;">🎨 チップの色を変える・削除する</div>'
+      + '<div style="font-size:11px;color:#9a93b8;margin-bottom:8px;">チップごとに、色をタップして選びます。「元」は、もとの色に戻します。「削除」でチップを消します（元からあるチップは「戻す」でもとに戻せます）。</div><div id="cl-colrows"></div>'
       + '<div style="margin-top:10px;"><button id="cl-colclose" style="width:100%;' + BTN + '">閉じる</button></div>';
     openWin('cl-colwin', h);
     function draw() {
       var box = document.getElementById('cl-colrows'), colors = state.data.colors || {}, out = '', r, k;
       for (r = 0; r < rows.length; r++) {
         var cur = colors[rows[r].key];
-        out += '<div style="padding:8px 0;border-top:1px solid rgba(255,255,255,.08);"><div style="margin-bottom:6px;"><span class="hj-chip" style="' + (cur != null ? chipColorStyle(cur) : '') + '">' + esc(rows[r].text) + '</span></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">';
+        out += '<div style="padding:8px 0;border-top:1px solid rgba(255,255,255,.08);"><div style="margin-bottom:6px;"><span class="hj-chip" style="' + (cur != null ? chipColorStyle(cur) : '') + ((!rows[r].cid && state.data.hidden && state.data.hidden[rows[r].key]) ? 'opacity:.35;text-decoration:line-through;' : '') + '">' + esc(rows[r].text) + '</span></div><div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">';
         for (k = 0; k < COLORS.length; k++) {
           out += '<span data-r="' + r + '" data-c="' + k + '" style="width:30px;height:30px;border-radius:50%;background:' + COLORS[k] + ';cursor:pointer;border:3px solid ' + (cur === k ? '#fff' : 'transparent') + ';box-sizing:border-box;"></span>';
         }
-        out += '<span data-r="' + r + '" data-c="-1" style="padding:5px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.4);font-size:11px;cursor:pointer;color:#ddd;' + (cur == null ? 'background:rgba(255,255,255,.15);' : '') + '">元</span></div></div>';
+        out += '<span data-r="' + r + '" data-c="-1" style="padding:5px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.4);font-size:11px;cursor:pointer;color:#ddd;' + (cur == null ? 'background:rgba(255,255,255,.15);' : '') + '">元</span>'
+          + '<span data-r="' + r + '" data-del="1" style="margin-left:auto;padding:5px 12px;border-radius:12px;border:1px solid rgba(255,120,120,.6);font-size:11px;cursor:pointer;color:#f99;">' + ((!rows[r].cid && state.data.hidden && state.data.hidden[rows[r].key]) ? '戻す' : '🗑 削除') + '</span></div></div>';
       }
       box.innerHTML = out;
     }
@@ -25468,7 +25497,20 @@ var CUSTOMLABEL = (function () {
     document.getElementById('cl-colrows').onclick = function (ev) {
       var t = ev.target;
       if (!t || !t.getAttribute || t.getAttribute('data-r') == null) return;
-      var key = rows[parseInt(t.getAttribute('data-r'), 10)].key, ci = parseInt(t.getAttribute('data-c'), 10);
+      var row = rows[parseInt(t.getAttribute('data-r'), 10)], key = row.key, ci = parseInt(t.getAttribute('data-c'), 10);
+      if (t.getAttribute('data-del')) {
+        var wasHidden = !row.cid && state.data.hidden && state.data.hidden[key];
+        if (!wasHidden && !window.confirm('「' + row.text + '」を削除します。よろしいですか？')) return;
+        mutate(function (dd) {
+          if (!dd.hidden) dd.hidden = {};
+          if (row.cid) {
+            dd.chips[ck] = (dd.chips[ck] || []).filter(function (x) { return x.id !== row.cid; });
+            if (!dd.chips[ck].length) delete dd.chips[ck];
+            if (dd.colors) delete dd.colors[key];
+          } else if (dd.hidden[key]) delete dd.hidden[key]; else dd.hidden[key] = 1;
+        }, wasHidden ? '元に戻しました' : '削除しました').then(function (ok) { if (ok) { decorateChips(); closeWin('cl-colwin'); openColorEditor(ck); } });
+        return;
+      }
       mutate(function (dd) {
         if (!dd.colors) dd.colors = {};
         if (ci < 0) delete dd.colors[key]; else dd.colors[key] = ci;
@@ -25580,7 +25622,7 @@ var CUSTOMLABEL = (function () {
     var style = document.createElement('style');
     style.textContent = '.cl-block{margin:8px 0;}.cl-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}'
       + '.cl-t{font-size:11px;color:var(--muted,#9a93b8);}'
-      + '.cl-chip{font-size:11px;padding:4px 10px;border-radius:14px;border:1px solid;background:transparent;cursor:pointer;}'
+      + '#hjDesc .hj-chip.cl-hid{display:none !important;}.cl-chip{font-size:11px;padding:4px 10px;border-radius:14px;border:1px solid;background:transparent;cursor:pointer;}'
       + '.cl-add{display:none;}body.te-on .cl-add{display:inline-block;}body.te-on .cl-addbtn{display:block;width:100%;margin:6px 0 4px;padding:9px;border-radius:10px;border:1px dashed rgba(232,201,106,.7);background:transparent;color:#e8c96a;font-size:12px;}'
       + '.cl-tonebtn{padding:7px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.35);color:#ddd;font-size:12px;cursor:pointer;}.cl-tonebtn.on{background:rgba(255,255,255,.18);font-weight:700;box-shadow:0 0 0 2px rgba(255,255,255,.5);}'
       + '.cl-tonebtn.cl-tone-pos{color:#a8eebb;border-color:#6fd68f;}.cl-tonebtn.cl-tone-neg{color:#ffa8a0;border-color:#ff7a70;}.cl-tonebtn.cl-tone-neu{color:#c4cde8;border-color:#8c9ac4;}'
