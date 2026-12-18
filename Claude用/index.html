@@ -1933,7 +1933,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-19 人の切り替え（共有・命式カード内）</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-19 人の切り替え（共有・カテゴリー一括）</span>
   </footer>
 </div>
 
@@ -6122,7 +6122,18 @@ function showFriendSearchPopup(target) {
   }
 
   function render(cat) {
-    descEl.innerHTML = buildTabs(cat) + '<div id="fsp-list">' + buildList(cat) + '</div>';
+    var _catAll = '';
+    if(target === 'switch' && cat !== 'すべて'){
+      var _cn = FRIEND_DATA.filter(function(f){ return !f.hidden && f.date && f.category === cat; }).length;
+      if(_cn > 0) _catAll = '<button type="button" id="fsp-add-cat" style="width:100%;margin:0 0 10px;padding:8px 12px;border-radius:12px;border:1px solid rgba(232,201,106,.7);background:rgba(232,201,106,.16);color:#f1dc8f;font-size:12px;font-weight:700;cursor:pointer;">👥 「' + cat + '」の' + _cn + '人を全員、切り替えリストに入れる</button>';
+    }
+    descEl.innerHTML = buildTabs(cat) + _catAll + '<div id="fsp-list">' + buildList(cat) + '</div>';
+    var _acb = document.getElementById('fsp-add-cat');
+    if(_acb) _acb.addEventListener('click', function(){
+      document.getElementById('hjPanel').classList.remove('open');
+      document.getElementById('hjOverlay').classList.remove('open');
+      if(window.personSwitch) personSwitch.addCategory(cat);
+    });
     // カテゴリータブのクリック
     descEl.querySelectorAll('.fsp-cat-btn').forEach(function(btn){
       btn.addEventListener('click', function(){
@@ -18789,7 +18800,7 @@ var personSwitch = (function(){
     if(fm) fm.style.display = st.form ? 'block' : 'none';
     var eb = document.getElementById('psw-edit-btn');
     if(eb) eb.textContent = st.edit ? '完了' : '整理';
-    if(info) info.textContent = st.msg || '';
+    if(info){ info.textContent = st.msg || ''; info.style.color = st.msgOk ? '#34d399' : '#f87171'; }
   }
 
   /* 画面全体を、いまの「あなた」の欄で鑑定し直す */
@@ -18808,7 +18819,7 @@ var personSwitch = (function(){
     t.value = textOf(item);
     window._searchedFriendNameMe = (item.id === 'self') ? '' : (item.name || '');
     if(typeof syncBirthdate === 'function') syncBirthdate();
-    st.active = item.id; st.msg = '';
+    st.active = item.id; st.msg = ''; st.msgOk = false;
     save(); render();
     return true;
   }
@@ -18854,6 +18865,25 @@ var personSwitch = (function(){
         esc(it.name) + (it.src === 'friend' && it.unknown ? '⚠️' : '') + '</button>';
     }
     return h + '</div>';
+  }
+
+  /* 友達データ帳のカテゴリーを選んで、その全員を一度に足す（IDで重複を除く。リストは100人まで） */
+  function addCategory(cat){
+    var i, added = 0, skipped = 0, full = false;
+    if(typeof FRIEND_DATA === 'undefined') return;
+    for(i = 0; i < FRIEND_DATA.length; i++){
+      var f = FRIEND_DATA[i];
+      if(f.hidden || !f.date || f.category !== cat) continue;
+      var j, dup = false;
+      for(j = 0; j < st.list.length; j++){ if(st.list[j].src === 'friend' && st.list[j].fid === f.id){ dup = true; break; } }
+      if(dup){ skipped++; continue; }
+      if(st.list.length >= 100){ full = true; continue; }
+      mutate({ t: 'add', item: { id: newId(), src: 'friend', fid: f.id || '', name: f.name || '', date: f.date, time: f.time || '', place: f.place || '' } });
+      added++;
+    }
+    st.msgOk = !full;
+    st.msg = '「' + cat + '」から ' + added + '人を追加しました' + (skipped ? '（すでにいる ' + skipped + '人は除く）' : '') + (full ? '。リストは100人までなので、入りきらない分は入れていません' : '');
+    render();
   }
 
   function toggleForm(){ st.form = !st.form; st.msg = ''; render(); }
@@ -18917,7 +18947,7 @@ var personSwitch = (function(){
   return {
     go: go, remove: remove, addFriendPicked: addFriendPicked, toggleForm: toggleForm,
     toggleEdit: toggleEdit, openFriendPicker: openFriendPicker, addManual: addManual,
-    refreshActive: refreshActive, render: render, sync: sync, cardBarHTML: cardBarHTML
+    refreshActive: refreshActive, render: render, sync: sync, cardBarHTML: cardBarHTML, addCategory: addCategory
   };
 })();
 /* ======= 人物の切り替え END ======= */
