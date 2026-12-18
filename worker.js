@@ -289,6 +289,22 @@ async function readBody(request) {
   }
 }
 
+// カテゴリーの並び順（友達データ帳と統合アプリで共有）。人のデータとは別のキーに保存する。
+const ORDER_KEY = 'category-order';
+
+function sanitizeOrder(v) {
+  if (!Array.isArray(v)) throw new BadRequest('並び順は配列（JSON array）で送ってください');
+  if (v.length > 200) throw new BadRequest('カテゴリーが多すぎます');
+  const out = [];
+  for (const x of v) {
+    if (typeof x !== 'string') throw new BadRequest('カテゴリー名は文字列にしてください');
+    const t = x.trim();
+    if (!t || t.length > 40) throw new BadRequest('カテゴリー名が空、または長すぎます');
+    if (!out.includes(t)) out.push(t);
+  }
+  return out;
+}
+
 async function handleApi(request, env, url) {
   const path = url.pathname;
   const method = request.method;
@@ -313,6 +329,17 @@ async function handleApi(request, env, url) {
   if (path === '/api/delete' && method === 'POST') {
     const r = await deleteItems(env, await readBody(request));
     return json({ ok: true, count: r.data.length, removed: r.removed, data: r.data });
+  }
+  if (path === '/api/category-order' && method === 'GET') {
+    let order = [];
+    try { order = sanitizeOrder(JSON.parse((await env.FRIEND_KV.get(ORDER_KEY)) || '[]')); } catch (e) { order = []; }
+    return json({ ok: true, order });
+  }
+  if (path === '/api/category-order' && method === 'POST') {
+    const body = await readBody(request);
+    const order = sanitizeOrder(body && !Array.isArray(body) ? body.order : body);
+    await env.FRIEND_KV.put(ORDER_KEY, JSON.stringify(order));
+    return json({ ok: true, order });
   }
   if (path === '/api/backups' && method === 'GET') {
     return json({ ok: true, backups: await listBackups(env) });

@@ -252,6 +252,12 @@
       <div class="status" id="import-status"></div>
     </div>
     <div class="cat-filter" id="cat-filter"></div>
+    <div style="margin:-4px 0 12px;"><button class="btn-ghost" id="cat-order-toggle" style="width:auto;padding:6px 14px;font-size:12px;">↕ カテゴリーの並び順を変更</button></div>
+    <div id="cat-order-panel" style="display:none;margin-bottom:14px;padding:12px;border:1px solid var(--gold);border-radius:10px;">
+      <div style="font-size:12px;color:var(--gold-soft);margin-bottom:8px;">▲▼で順番を変えると、すぐ保存されます（統合アプリの検索にも反映）。</div>
+      <div id="cat-order-list"></div>
+      <div id="cat-order-msg" style="font-size:12px;margin-top:6px;"></div>
+    </div>
     <div id="cat-export-bar" style="display:none;margin-bottom:12px;">
       <button class="btn-ghost" id="export-category-btn"></button>
     </div>
@@ -550,13 +556,85 @@ function loadCustomCategories(){
 function saveCustomCategories(arr){
   try{ localStorage.setItem(CAT_STORE_KEY, JSON.stringify(arr)); }catch(e){}
 }
+let categoryOrder = [];   // サーバーに保存された並び順（空なら標準の並び）
 function getAllCategories(){
   const out = DEFAULT_CATEGORIES.slice();
   const add = c => { if(c && !out.includes(c)) out.push(c); };
-  friends.forEach(f => add(f.category));
+  friends.forEach(f => add(f.category || '未分類'));
   loadCustomCategories().forEach(add);
-  return out;
+  return sortByOrder(out);
 }
+// 保存された並び順にあるものを先頭に、残りは元の並びのまま後ろに付ける
+function sortByOrder(list){
+  const head = categoryOrder.filter(c => list.includes(c));
+  return head.concat(list.filter(c => !head.includes(c)));
+}
+async function loadCategoryOrder(){
+  try{
+    const r = await fetch('/api/category-order', { cache: 'no-store' });
+    const d = await r.json();
+    if(d && Array.isArray(d.order)){ categoryOrder = d.order; render(); }
+  }catch(e){}
+}
+async function saveCategoryOrder(order){
+  const msg = document.getElementById('cat-order-msg');
+  const prev = categoryOrder;
+  categoryOrder = order;
+  render(); renderOrderPanel();
+  try{
+    const r = await fetch('/api/category-order', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ order }) });
+    const d = await r.json();
+    if(!r.ok || !d.ok) throw new Error(d && d.error || ('HTTP ' + r.status));
+    msg.style.color = '#7bd88f'; msg.textContent = '保存しました';
+  }catch(e){
+    categoryOrder = prev; render(); renderOrderPanel();
+    msg.style.color = '#ff8a8a'; msg.textContent = '保存できませんでした：' + e.message;
+  }
+}
+function chipCategories(){
+  // 絞り込みボタンに出るカテゴリー（人がいるもの＋この端末で追加したもの）を、いま表示している順番で返す
+  const cats = Array.from(new Set(friends.map(f => f.category || '未分類').concat(loadCustomCategories())));
+  cats.sort((a,b) => {
+    if(a === '本人') return 1;
+    if(b === '本人') return -1;
+    if(a === '未分類') return 1;
+    if(b === '未分類') return -1;
+    return a.localeCompare(b, 'ja');
+  });
+  return sortByOrder(cats);
+}
+function currentCategoryList(){ return chipCategories(); }
+function renderOrderPanel(){
+  const list = document.getElementById('cat-order-list');
+  const cats = currentCategoryList();
+  list.innerHTML = cats.map((c, i) => {
+    const n = friends.filter(f => (f.category || '未分類') === c).length;
+    return `<div style="display:flex;align-items:center;gap:8px;padding:4px 0;">
+      <span style="flex:1;">${escapeHtml(c)} <span style="opacity:.6;font-size:11px;">${n}人</span></span>
+      <button class="btn-ghost co-up" data-i="${i}" style="width:auto;padding:4px 12px;"${i===0?' disabled':''}>▲</button>
+      <button class="btn-ghost co-down" data-i="${i}" style="width:auto;padding:4px 12px;"${i===cats.length-1?' disabled':''}>▼</button>
+    </div>`;
+  }).join('');
+  list.querySelectorAll('.co-up,.co-down').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const i = parseInt(btn.getAttribute('data-i'), 10);
+      const j = btn.classList.contains('co-up') ? i - 1 : i + 1;
+      const arr = currentCategoryList();
+      if(j < 0 || j >= arr.length) return;
+      const t = arr[i]; arr[i] = arr[j]; arr[j] = t;
+      // 画面に出ていないカテゴリーの順番も崩さないよう、全体の並びに組み込んで保存する
+      const rest = getAllCategories().filter(c => !arr.includes(c));
+      saveCategoryOrder(arr.concat(rest));
+    });
+  });
+}
+document.getElementById('cat-order-toggle').addEventListener('click', () => {
+  const p = document.getElementById('cat-order-panel');
+  const open = p.style.display === 'none';
+  p.style.display = open ? 'block' : 'none';
+  document.getElementById('cat-order-msg').textContent = '';
+  if(open) renderOrderPanel();
+});
 function rebuildCategorySelect(selected){
   const sel = document.getElementById('f-category');
   const cur = selected != null ? selected : (sel.value || '未分類');
@@ -610,15 +688,8 @@ document.getElementById('cat-add-cancel').addEventListener('click', () => {
 });
 
 function renderCategoryFilter(){
-  const cats = Array.from(new Set(friends.map(f => f.category || '未分類').concat(loadCustomCategories())));
+  const cats = chipCategories();
   rebuildCategorySelect();
-  cats.sort((a,b) => {
-    if(a === '本人') return 1;
-    if(b === '本人') return -1;
-    if(a === '未分類') return 1;
-    if(b === '未分類') return -1;
-    return a.localeCompare(b, 'ja');
-  });
 
   const filterEl = document.getElementById('cat-filter');
   const all = ['すべて', ...cats];
@@ -844,6 +915,7 @@ document.getElementById('import-merge-btn').addEventListener('click', async () =
    ============================================================ */
 render();
 loadFromServer();
+loadCategoryOrder();
 </script>
 </body>
 </html>
