@@ -1823,7 +1823,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <!-- 人物の切り替え（複数人の命式を名前タブで切り替える） -->
   <div class="card" id="psw-wrap" style="padding:10px 12px;margin-bottom:12px;">
     <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px;">
-      <span style="font-size:12px;font-weight:700;color:#e8c96a;letter-spacing:.05em;">👤 人を切り替える</span>
+      <span style="font-size:12px;font-weight:700;color:#e8c96a;letter-spacing:.05em;">👤 人を切り替える <span id="psw-sync" style="font-size:9px;font-weight:400;color:var(--muted);letter-spacing:0;"></span></span>
       <span style="display:flex;gap:6px;">
         <button type="button" onclick="personSwitch.openFriendPicker()" style="padding:3px 12px;border-radius:12px;border:1px solid rgba(168,154,255,.6);background:rgba(168,154,255,.12);color:#b8a8ff;font-size:10px;font-weight:700;cursor:pointer;">＋ 友達データ帳</button>
         <button type="button" onclick="personSwitch.toggleForm()" style="padding:3px 12px;border-radius:12px;border:1px solid rgba(201,168,76,.5);background:rgba(201,168,76,.1);color:#c9a84c;font-size:10px;font-weight:700;cursor:pointer;">＋ 入力</button>
@@ -1933,7 +1933,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-19 人の切り替えつき</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-19 人の切り替え（共有・命式カード内）</span>
   </footer>
 </div>
 
@@ -10271,7 +10271,10 @@ function buildShichuuCardHTML(birthdate, optTime, optCityData, isPartner, hideTa
     var _clBlock = '';
     try { if (typeof CUSTOMLABEL !== 'undefined') _clBlock = CUSTOMLABEL.blockHTML(birthdate, day_p, [year_p, month_p, hour_p]); } catch(e) {}
     var _sekkiNote = sekkiNoteHTML(birthdate, unknownTime ? '' : (String(hourVal < 10 ? '0' : '') + hourVal + ':' + (minVal < 10 ? '0' : '') + minVal));
-    return _sekkiNote + _resultHTML + _clBlock + '<div id="' + _daunWrapId + '">' + buildDaunSectionHTML(_daunWrapId) + '</div>';
+    /* 切り替えリストに2人以上いるときは、「あなた」のカードの一番上にも名前タブを出す */
+    var _pswBar = '';
+    try { if(!isPartner && window.personSwitch && personSwitch.cardBarHTML) _pswBar = personSwitch.cardBarHTML(); } catch(e) {}
+    return _pswBar + _sekkiNote + _resultHTML + _clBlock + '<div id="' + _daunWrapId + '">' + buildDaunSectionHTML(_daunWrapId) + '</div>';
   } catch(e){ 
     console.error('buildShichuuCardHTML error:', e);
     return '<p style="color:#ff8080;padding:10px;">命式の計算中にエラーが発生しました：' + e.message + '</p>'; 
@@ -18610,24 +18613,28 @@ function syncFriendDataFromServer(manual){
    - 切り替えると「あなた」の入力欄に、その人の生年月日・時刻・出生地を入れて、画面全体を鑑定し直す
    - 「あなた／相手」の相性の仕組みは、そのまま（相手の欄は触らない）
    - 友達データ帳の人はIDで持つ（名前では照合しない）。切り替えるたびに最新のFRIEND_DATAから読む
-   - 保存先は、この端末の localStorage（キー tougouban-people-switch）
+   - 保存先は、Cloudflare KV（/api/people）で、スマホとPCで共有。この端末の localStorage（キー tougouban-people-switch）にも控えを持つ
+   - 共有のしくみ: 「足す」「外す」の操作を覚えておき、サーバーの最新を読み直して、その上に操作を重ねて書く。
+     別の端末が先に更新していたら（409）読み直してやり直す。つながらないときは端末に保存して、次につながったときに送る
+   - 「いま誰を表示しているか」は端末ごと（共有しない）
    - グローバル名は、✏️編集モード（大文字の名前を走査する）に拾われないよう、小文字始まりにしている */
 var personSwitch = (function(){
   var KEY = 'tougouban-people-switch';
-  var st = { list: [], active: '', edit: false, form: false, msg: '' };
+  var st = { list: [], active: '', edit: false, form: false, msg: '', pending: [], base: null, busy: false, again: false, syncText: '', lastPull: 0 };
+  var API = '/api/people';
 
   function esc(s){
     return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   }
   function save(){
-    try { localStorage.setItem(KEY, JSON.stringify({ list: st.list, active: st.active })); } catch(e) {}
+    try { localStorage.setItem(KEY, JSON.stringify({ list: st.list, active: st.active, pending: st.pending, base: st.base })); } catch(e) {}
   }
   function load(){
     try {
       var raw = localStorage.getItem(KEY);
       if(raw){
         var o = JSON.parse(raw);
-        if(o && o.list && o.list.length !== undefined){ st.list = o.list; st.active = o.active || ''; return; }
+        if(o && o.list && o.list.length !== undefined){ st.list = o.list; st.active = o.active || ''; st.pending = o.pending || []; st.base = o.base || null; return; }
       }
     } catch(e) {}
     var t = document.getElementById('bd-text');
@@ -18661,6 +18668,93 @@ var personSwitch = (function(){
     return item.text || '';
   }
   function norm(s){ return String(s || '').replace(/\s+/g, ''); }
+
+  /* ---------- サーバー（Cloudflare KV）との共有 ---------- */
+  function xhr(method, url, body, cb){
+    var done = false, x;
+    try { x = new XMLHttpRequest(); } catch(e) { cb(0, null); return; }
+    x.open(method, url, true);
+    x.timeout = 12000;
+    if(body) x.setRequestHeader('Content-Type', 'application/json');
+    function fin(){
+      if(done) return; done = true;
+      var j = null;
+      try { j = JSON.parse(x.responseText); } catch(e) {}
+      cb(x.status, j);
+    }
+    x.onload = fin; x.onerror = fin; x.ontimeout = fin;
+    try { x.send(body ? JSON.stringify(body) : null); } catch(e) { fin(); }
+  }
+  function applyOp(list, op){
+    var out = [], i, hit = false;
+    if(op.t === 'rm'){
+      for(i = 0; i < list.length; i++){ if(list[i].id !== op.id) out.push(list[i]); }
+      return out;
+    }
+    for(i = 0; i < list.length; i++){
+      if(list[i].id === op.item.id || (op.item.src === 'friend' && op.item.fid && list[i].src === 'friend' && list[i].fid === op.item.fid)){
+        if(!hit){ out.push(op.item); hit = true; }
+      } else { out.push(list[i]); }
+    }
+    if(!hit) out.push(op.item);
+    return out;
+  }
+  function applyAll(list, ops){
+    var i, r = list;
+    for(i = 0; i < ops.length; i++) r = applyOp(r, ops[i]);
+    return r;
+  }
+  function setSync(t){
+    st.syncText = t;
+    var el = document.getElementById('psw-sync');
+    if(el) el.textContent = t;
+  }
+  /* サーバーの最新を読み、まだ送れていない操作を重ねて、書き戻す。
+     tries は 409（別の端末が先に更新）のやり直し回数の上限 */
+  function sync(tries){
+    if(st.busy){ st.again = true; return; }
+    st.busy = true;
+    var sent = st.pending.length;
+    xhr('GET', API, null, function(code, j){
+      if(code !== 200 || !j){
+        st.busy = false;
+        setSync(st.pending.length ? '⚠ 共有できていません（この端末に保存）' : '');
+        return;
+      }
+      var server = (j.data && j.data.list) ? j.data.list : null;
+      var base = j.updatedAt || null;
+      var merged;
+      if(server === null){
+        merged = st.list.slice(0);           /* サーバーが空 → この端末のリストを最初の内容にする */
+      } else {
+        merged = applyAll(server, st.pending.slice(0, sent));
+      }
+      var same = (server !== null && JSON.stringify(merged) === JSON.stringify(server));
+      var finish = function(newBase){
+        st.pending = st.pending.slice(sent);
+        st.base = newBase;
+        var keepList = applyAll(merged, st.pending);   /* 送っている間に足された操作を重ねる */
+        st.list = keepList;
+        st.busy = false;
+        save(); setSync('☁ 共有済み'); render();
+        if(st.again || st.pending.length){ st.again = false; sync(3); }
+      };
+      if(same){ finish(base); return; }
+      xhr('POST', API + '/set', { list: merged, base: base }, function(c2, j2){
+        if(c2 === 200 && j2 && j2.ok){ finish(j2.updatedAt || null); return; }
+        st.busy = false;
+        if(c2 === 409 && tries > 0){ sync(tries - 1); return; }
+        setSync('⚠ 共有できていません（この端末に保存）');
+      });
+    });
+  }
+  /* リストを変える操作は、必ずここを通す（端末に反映して、あとから共有） */
+  function mutate(op){
+    st.list = applyOp(st.list, op);
+    st.pending.push(op);
+    save(); render();
+    sync(3);
+  }
 
   function refreshActive(){
     var t = document.getElementById('bd-text');
@@ -18729,9 +18823,8 @@ var personSwitch = (function(){
     var it = st.list[i];
     if(!it) return;
     if(!confirm(it.name + ' を切り替えリストから外しますか？\n（友達データ帳の人は、データ帳からは消えません）')) return;
-    st.list.splice(i, 1);
     if(st.active === it.id) st.active = '';
-    save(); render();
+    mutate({ t: 'rm', id: it.id });
   }
 
   /* 友達データ帳から選んだ人を足す（IDで重複を見る）。足したら、その人に切り替える */
@@ -18742,9 +18835,25 @@ var personSwitch = (function(){
     }
     if(!it){
       it = { id: newId(), src: 'friend', fid: fid || '', name: name || '', date: date || '', time: time || '', place: place || '' };
-      st.list.push(it);
+      mutate({ t: 'add', item: it });
     }
     if(apply(it)) run();
+  }
+
+  /* 命式カードの一番上に出す名前タブ（2人以上いるときだけ）。押すと、上のタブと同じ切り替え */
+  function cardBarHTML(){
+    if(st.list.length < 2) return '';
+    var h = '<div style="display:flex;align-items:center;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 0 10px;padding-bottom:2px;"><span style="flex:0 0 auto;font-size:11px;color:#e8c96a;font-weight:700;">👤</span>';
+    var i;
+    for(i = 0; i < st.list.length; i++){
+      var it = st.list[i];
+      textOf(it);
+      var on = (it.id === st.active);
+      h += '<button type="button" onclick="personSwitch.go(' + i + ')" style="flex:0 0 auto;padding:4px 11px;border-radius:12px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;' +
+        (on ? 'border:1px solid rgba(232,201,106,.9);background:rgba(232,201,106,.22);color:#f1dc8f;' : 'border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:var(--text);') + '">' +
+        esc(it.name) + (it.src === 'friend' && it.unknown ? '⚠️' : '') + '</button>';
+    }
+    return h + '</div>';
   }
 
   function toggleForm(){ st.form = !st.form; st.msg = ''; render(); }
@@ -18780,7 +18889,7 @@ var personSwitch = (function(){
     }
     if(!it){
       it = { id: newId(), src: 'manual', name: name, text: bd };
-      st.list.push(it);
+      mutate({ t: 'add', item: it });
     }
     nEl.value = ''; bEl.value = '';
     st.form = false;
@@ -18791,6 +18900,14 @@ var personSwitch = (function(){
     load();
     render();
     refreshActive();
+    st.lastPull = new Date().getTime();
+    sync(3);
+    document.addEventListener('visibilitychange', function(){
+      if(document.visibilityState === 'visible'){
+        var n = new Date().getTime();
+        if(n - st.lastPull > 120000){ st.lastPull = n; sync(3); }
+      }
+    });
     var t = document.getElementById('bd-text');
     if(t && t.addEventListener) t.addEventListener('input', function(){ refreshActive(); });
   }
@@ -18800,7 +18917,7 @@ var personSwitch = (function(){
   return {
     go: go, remove: remove, addFriendPicked: addFriendPicked, toggleForm: toggleForm,
     toggleEdit: toggleEdit, openFriendPicker: openFriendPicker, addManual: addManual,
-    refreshActive: refreshActive, render: render
+    refreshActive: refreshActive, render: render, sync: sync, cardBarHTML: cardBarHTML
   };
 })();
 /* ======= 人物の切り替え END ======= */

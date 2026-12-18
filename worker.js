@@ -34,6 +34,12 @@
 //  POST /api/labels/set     … body: { data, base }。base は直前に読んだ updatedAt。
 //                             別の端末が先に更新していたら 409（古い内容での上書き事故を防ぐ）
 //  書き込みの直前の内容は、日時つきのバックアップに残す（直近20件）
+//
+// 【人の切り替えリスト】（統合アプリの「👤 人を切り替える」のタブ。1つのキーに全部入れる）
+//  GET  /api/people         … { data: { list: [...] }, updatedAt }（まだ無ければ data は null）
+//  POST /api/people/set     … body: { list, base }。base は直前に読んだ updatedAt。
+//                             別の端末が先に更新していたら 409（クライアントが読み直して、自分の操作をやり直す）
+//  書き込みの直前の内容は、日時つきのバックアップに残す（直近20件）
 
 const KV_KEY = 'tougouban-text-overrides';
 const BACKUP_PREFIX = 'tougouban-text-overrides-backup-';
@@ -48,6 +54,11 @@ const LABELS_KEY = 'tougouban-custom-labels';
 const LABELS_BACKUP_PREFIX = 'tougouban-custom-labels-backup-';
 const MAX_LABEL_BACKUPS = 20;
 const LABEL_BINDS = ['kan', 'hensei', 'nicchu', 'person'];
+
+const PEOPLE_KEY = 'tougouban-people-switch';
+const PEOPLE_BACKUP_PREFIX = 'tougouban-people-switch-backup-';
+const MAX_PEOPLE_BACKUPS = 20;
+const MAX_PEOPLE = 100;
 
 const CORS_HEADERS = {
   'Access-Control-Allow-Origin': '*',
@@ -231,6 +242,32 @@ function validateLabelsData(d) {
   return { v: 1, labels: d.labels, extras: ex, chips: ch, colors: co, hidden: hd };
 }
 
+function validatePeopleList(list) {
+  if (!Array.isArray(list)) throw new BadRequest('list は配列で送ってください');
+  if (list.length > MAX_PEOPLE) throw new BadRequest('切り替えリストは ' + MAX_PEOPLE + ' 人までです');
+  const ids = {};
+  const str = function (v, max, what) {
+    if (v == null) return '';
+    if (typeof v !== 'string' || v.length > max) throw new BadRequest(what + 'が不正です');
+    return v;
+  };
+  return list.map(function (p) {
+    if (!p || typeof p !== 'object') throw new BadRequest('人の形が不正です');
+    if (typeof p.id !== 'string' || !/^[A-Za-z0-9_-]{1,40}$/.test(p.id) || ids[p.id]) throw new BadRequest('人のIDが不正です');
+    ids[p.id] = 1;
+    if (p.src !== 'friend' && p.src !== 'manual') throw new BadRequest('人の種類が不正です');
+    return {
+      id: p.id, src: p.src,
+      name: str(p.name, 60, '名前'),
+      fid: str(p.fid, 60, '友達ID'),
+      date: str(p.date, 20, '生年月日'),
+      time: str(p.time, 10, '時刻'),
+      place: str(p.place, 60, '出生地'),
+      text: str(p.text, 100, '入力'),
+    };
+  });
+}
+
 /* ---------- ルーティング ---------- */
 
 async function handleApi(request, env, url) {
@@ -324,6 +361,37 @@ async function handleApi(request, env, url) {
     }
     const updatedAt = new Date().toISOString();
     await env.TEXT_KV.put(LABELS_KEY, JSON.stringify({ data, updatedAt }));
+    return json({ ok: true, updatedAt });
+  }
+
+  if (path === '/api/people' && method === 'GET') {
+    const raw = await env.TEXT_KV.get(PEOPLE_KEY);
+    if (!raw) return json({ data: null, updatedAt: null });
+    const obj = JSON.parse(raw);
+    return json({ data: { list: obj.list || [] }, updatedAt: obj.updatedAt || null });
+  }
+
+  if (path === '/api/people/set' && method === 'POST') {
+    const body = await readBody(request);
+    const list = validatePeopleList(body.list);
+    const raw = await env.TEXT_KV.get(PEOPLE_KEY);
+    if (raw) {
+      const cur = JSON.parse(raw);
+      if ((body.base || null) !== (cur.updatedAt || null)) {
+        return json({ error: 'conflict', updatedAt: cur.updatedAt || null }, 409);
+      }
+      const existing = await listKeys(env, PEOPLE_BACKUP_PREFIX);
+      const name = PEOPLE_BACKUP_PREFIX + new Date().toISOString().replace(/[:.]/g, '-');
+      await env.TEXT_KV.put(name, raw);
+      const excess = existing.length + 1 - MAX_PEOPLE_BACKUPS;
+      for (let i = 0; i < excess; i++) {
+        await env.TEXT_KV.delete(existing[i].name);
+      }
+    } else if (body.base) {
+      return json({ error: 'conflict', updatedAt: null }, 409);
+    }
+    const updatedAt = new Date().toISOString();
+    await env.TEXT_KV.put(PEOPLE_KEY, JSON.stringify({ list, updatedAt }));
     return json({ ok: true, updatedAt });
   }
 
