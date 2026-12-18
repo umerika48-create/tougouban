@@ -1820,23 +1820,45 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
     </div>
   </header>
 
-  <!-- 人物の切り替え（複数人の命式を名前タブで切り替える） -->
-  <div class="card" id="psw-wrap" style="padding:10px 12px;margin-bottom:12px;">
-    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px;">
-      <span style="font-size:12px;font-weight:700;color:#e8c96a;letter-spacing:.05em;">👤 人を切り替える <span id="psw-sync" style="font-size:9px;font-weight:400;color:var(--muted);letter-spacing:0;"></span></span>
-      <span style="display:flex;gap:6px;">
-        <button type="button" onclick="personSwitch.openFriendPicker()" style="padding:3px 12px;border-radius:12px;border:1px solid rgba(168,154,255,.6);background:rgba(168,154,255,.12);color:#b8a8ff;font-size:10px;font-weight:700;cursor:pointer;">＋ 友達データ帳</button>
-        <button type="button" onclick="personSwitch.toggleForm()" style="padding:3px 12px;border-radius:12px;border:1px solid rgba(201,168,76,.5);background:rgba(201,168,76,.1);color:#c9a84c;font-size:10px;font-weight:700;cursor:pointer;">＋ 入力</button>
-        <button type="button" id="psw-edit-btn" onclick="personSwitch.toggleEdit()" style="padding:3px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:transparent;color:var(--muted);font-size:10px;font-weight:700;cursor:pointer;">整理</button>
-      </span>
+  <!-- 人物の切り替え（複数人の命式を名前タブで切り替える）。普段は小さなボタンだけ、押すと開く -->
+  <style>
+    #psw-toggle{display:inline-flex;align-items:center;gap:8px;padding:7px 16px 7px 12px;border-radius:20px;border:1px solid rgba(232,201,106,.45);background:linear-gradient(135deg,rgba(232,201,106,.16),rgba(168,154,255,.12));color:#f1dc8f;font-size:12px;font-weight:700;letter-spacing:.06em;cursor:pointer;box-shadow:0 2px 14px rgba(232,201,106,.12);transition:box-shadow .25s,border-color .25s;}
+    #psw-toggle:active{box-shadow:0 0 0 rgba(0,0,0,0);}
+    #psw-toggle .psw-count{min-width:18px;height:18px;line-height:18px;border-radius:9px;background:rgba(232,201,106,.9);color:#1b1630;font-size:10px;font-weight:800;text-align:center;padding:0 5px;}
+    #psw-toggle .psw-arrow{font-size:10px;opacity:.8;transition:transform .3s;}
+    #psw-wrap.open #psw-toggle{border-color:rgba(232,201,106,.85);box-shadow:0 4px 20px rgba(232,201,106,.22);}
+    #psw-wrap.open #psw-toggle .psw-arrow{transform:rotate(180deg);}
+    #psw-panel{max-height:0;opacity:0;overflow:hidden;transition:max-height .4s ease,opacity .3s ease,margin .3s ease;margin-top:0;}
+    #psw-wrap.open #psw-panel{max-height:900px;opacity:1;margin-top:10px;}
+    #psw-inner{position:relative;padding:14px 14px 10px;border-radius:20px;border:1px solid rgba(232,201,106,.35);background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(168,154,255,.06) 60%,rgba(232,201,106,.05));box-shadow:0 8px 30px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.08);}
+    .psw-chip{display:inline-flex;align-items:center;gap:7px;padding:4px 13px 4px 4px;border-radius:20px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:var(--text);transition:transform .15s,background .2s,border-color .2s;}
+    .psw-chip:active{transform:scale(.96);}
+    .psw-chip .psw-av{width:24px;height:24px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;background:rgba(255,255,255,.12);color:#e8dcc0;}
+    .psw-chip.on{border-color:rgba(232,201,106,.95);background:linear-gradient(135deg,rgba(232,201,106,.3),rgba(232,201,106,.12));color:#fbeaa8;box-shadow:0 2px 12px rgba(232,201,106,.25);}
+    .psw-chip.on .psw-av{background:linear-gradient(135deg,#f1dc8f,#c9a84c);color:#1b1630;}
+    .psw-mini{padding:4px 12px;border-radius:12px;font-size:10px;font-weight:700;letter-spacing:.04em;cursor:pointer;}
+  </style>
+  <div id="psw-wrap" style="margin-bottom:12px;text-align:center;">
+    <button type="button" id="psw-toggle" onclick="personSwitch.togglePanel()" aria-expanded="false"><span>👥 複数人で切り替え</span><span class="psw-count" id="psw-count">0</span><span class="psw-arrow">▾</span></button>
+    <div id="psw-panel">
+      <div id="psw-inner" style="text-align:left;">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:10px;flex-wrap:wrap;">
+          <span style="font-size:11px;color:var(--muted);letter-spacing:.08em;">人を選ぶと、画面全体がその人の鑑定になります <span id="psw-sync" style="font-size:9px;margin-left:4px;"></span></span>
+          <span style="display:flex;gap:6px;">
+            <button type="button" class="psw-mini" onclick="personSwitch.openFriendPicker()" style="border:1px solid rgba(168,154,255,.6);background:rgba(168,154,255,.12);color:#b8a8ff;">＋ 友達データ帳</button>
+            <button type="button" class="psw-mini" onclick="personSwitch.toggleForm()" style="border:1px solid rgba(201,168,76,.5);background:rgba(201,168,76,.1);color:#c9a84c;">＋ 入力</button>
+            <button type="button" class="psw-mini" id="psw-edit-btn" onclick="personSwitch.toggleEdit()" style="border:1px solid rgba(255,255,255,.25);background:transparent;color:var(--muted);">整理</button>
+          </span>
+        </div>
+        <div id="psw-tabs" style="display:flex;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:2px 0 6px;"></div>
+        <div id="psw-form" style="display:none;margin-top:8px;">
+          <input type="text" id="psw-in-name" placeholder="名前（例: ゆきさん）" style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);color:var(--text);font-size:16px;margin-bottom:6px;">
+          <input type="text" id="psw-in-bd" placeholder="例: 19950820 または 199508201430福岡" style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);color:var(--text);font-size:16px;margin-bottom:6px;">
+          <button type="button" onclick="personSwitch.addManual()" style="padding:7px 18px;border-radius:14px;border:1px solid rgba(232,201,106,.7);background:rgba(232,201,106,.18);color:#f1dc8f;font-size:12px;font-weight:700;cursor:pointer;">リストに追加して切り替える</button>
+        </div>
+        <div id="psw-msg" style="font-size:11px;color:#f87171;min-height:14px;margin-top:4px;"></div>
+      </div>
     </div>
-    <div id="psw-tabs" style="display:flex;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px;"></div>
-    <div id="psw-form" style="display:none;margin-top:8px;">
-      <input type="text" id="psw-in-name" placeholder="名前（例: ゆきさん）" style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);color:var(--text);font-size:16px;margin-bottom:6px;">
-      <input type="text" id="psw-in-bd" placeholder="例: 19950820 または 199508201430福岡" style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);color:var(--text);font-size:16px;margin-bottom:6px;">
-      <button type="button" onclick="personSwitch.addManual()" style="padding:6px 18px;border-radius:12px;border:1px solid rgba(232,201,106,.7);background:rgba(232,201,106,.18);color:#f1dc8f;font-size:12px;font-weight:700;cursor:pointer;">リストに追加して切り替える</button>
-    </div>
-    <div id="psw-msg" style="font-size:11px;color:#f87171;min-height:14px;margin-top:4px;"></div>
   </div>
 
   <!-- 入力フォーム -->
@@ -1933,7 +1955,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-19 人の切り替え（共有・カテゴリー一括）</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-19 人の切り替え（開閉式）</span>
   </footer>
 </div>
 
@@ -18678,6 +18700,7 @@ var personSwitch = (function(){
     }
     return item.text || '';
   }
+  function initial(n){ var t = String(n || '').replace(/^\s+/, ''); return t ? t.charAt(0) : '・'; }
   function norm(s){ return String(s || '').replace(/\s+/g, ''); }
 
   /* ---------- サーバー（Cloudflare KV）との共有 ---------- */
@@ -18788,14 +18811,15 @@ var personSwitch = (function(){
       textOf(it);
       var on = (it.id === st.active);
       h += '<span style="display:inline-flex;align-items:center;flex:0 0 auto;margin-right:6px;">' +
-        '<button type="button" onclick="personSwitch.go(' + i + ')" style="padding:6px 13px;border-radius:14px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;' +
-        (on ? 'border:1px solid rgba(232,201,106,.9);background:rgba(232,201,106,.22);color:#f1dc8f;' : 'border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:var(--text);') + '">' +
+        '<button type="button" class="psw-chip' + (on ? ' on' : '') + '" onclick="personSwitch.go(' + i + ')"><span class="psw-av">' + esc(initial(it.name)) + '</span>' +
         esc(it.name) + (it.src === 'friend' && it.unknown ? '⚠️' : '') + '</button>' +
-        (st.edit ? '<button type="button" onclick="personSwitch.remove(' + i + ')" aria-label="外す" style="margin-left:2px;width:22px;height:22px;border-radius:11px;border:1px solid #f87171;background:rgba(248,113,113,.15);color:#f87171;font-size:11px;font-weight:700;cursor:pointer;line-height:1;">✕</button>' : '') +
+        (st.edit ? '<button type="button" onclick="personSwitch.remove(' + i + ')" aria-label="外す" style="margin-left:3px;width:22px;height:22px;border-radius:11px;border:1px solid #f87171;background:rgba(248,113,113,.15);color:#f87171;font-size:11px;font-weight:700;cursor:pointer;line-height:1;">✕</button>' : '') +
         '</span>';
     }
     if(!st.list.length) h = '<span style="font-size:11px;color:var(--muted);">まだ誰もいません。「＋追加」から入れてください</span>';
     tabs.innerHTML = h;
+    var cn = document.getElementById('psw-count');
+    if(cn) cn.textContent = st.list.length;
     var fm = document.getElementById('psw-form');
     if(fm) fm.style.display = st.form ? 'block' : 'none';
     var eb = document.getElementById('psw-edit-btn');
@@ -18860,8 +18884,7 @@ var personSwitch = (function(){
       var it = st.list[i];
       textOf(it);
       var on = (it.id === st.active);
-      h += '<button type="button" onclick="personSwitch.go(' + i + ')" style="flex:0 0 auto;padding:4px 11px;border-radius:12px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;' +
-        (on ? 'border:1px solid rgba(232,201,106,.9);background:rgba(232,201,106,.22);color:#f1dc8f;' : 'border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:var(--text);') + '">' +
+      h += '<button type="button" class="psw-chip' + (on ? ' on' : '') + '" onclick="personSwitch.go(' + i + ')" style="flex:0 0 auto;font-size:11px;"><span class="psw-av">' + esc(initial(it.name)) + '</span>' +
         esc(it.name) + (it.src === 'friend' && it.unknown ? '⚠️' : '') + '</button>';
     }
     return h + '</div>';
@@ -18881,9 +18904,23 @@ var personSwitch = (function(){
       mutate({ t: 'add', item: { id: newId(), src: 'friend', fid: f.id || '', name: f.name || '', date: f.date, time: f.time || '', place: f.place || '' } });
       added++;
     }
+    openPanel();
     st.msgOk = !full;
     st.msg = '「' + cat + '」から ' + added + '人を追加しました' + (skipped ? '（すでにいる ' + skipped + '人は除く）' : '') + (full ? '。リストは100人までなので、入りきらない分は入れていません' : '');
     render();
+  }
+
+  function togglePanel(){
+    var w = document.getElementById('psw-wrap');
+    if(!w) return;
+    var open = (' ' + w.className + ' ').indexOf(' open ') < 0;
+    w.className = open ? 'open' : '';
+    var b = document.getElementById('psw-toggle');
+    if(b) b.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  function openPanel(){
+    var w = document.getElementById('psw-wrap');
+    if(w && (' ' + w.className + ' ').indexOf(' open ') < 0) togglePanel();
   }
 
   function toggleForm(){ st.form = !st.form; st.msg = ''; render(); }
@@ -18947,7 +18984,7 @@ var personSwitch = (function(){
   return {
     go: go, remove: remove, addFriendPicked: addFriendPicked, toggleForm: toggleForm,
     toggleEdit: toggleEdit, openFriendPicker: openFriendPicker, addManual: addManual,
-    refreshActive: refreshActive, render: render, sync: sync, cardBarHTML: cardBarHTML, addCategory: addCategory
+    refreshActive: refreshActive, render: render, sync: sync, cardBarHTML: cardBarHTML, addCategory: addCategory, togglePanel: togglePanel, openPanel: openPanel
   };
 })();
 /* ======= 人物の切り替え END ======= */
