@@ -212,23 +212,13 @@
     </div>
     <div class="field">
       <label for="f-category">カテゴリー</label>
-      <select id="f-category">
-        <option value="未分類">未分類</option>
-        <option value="本人">本人</option>
-        <option value="友達">友達</option>
-        <option value="友達（♂）">友達（♂）</option>
-        <option value="親しい友人">親しい友人</option>
-        <option value="友達の子供">友達の子供</option>
-        <option value="身内">身内</option>
-        <option value="先生">先生</option>
-        <option value="お客様">お客様</option>
-        <option value="仕事関係">仕事関係</option>
-        <option value="その他">その他</option>
-        <option value="有名人">有名人</option>
-        <option value="海外">海外</option>
-        <option value="先祖">先祖</option>
-        <option value="ヒカル界隈">ヒカル界隈</option>
-      </select>
+      <select id="f-category"></select>
+      <div id="cat-add-row" style="display:none;margin-top:8px;gap:8px;align-items:center;flex-wrap:wrap;">
+        <input id="cat-add-input" type="text" maxlength="20" placeholder="新しいカテゴリー名" style="flex:1;min-width:140px;">
+        <button type="button" class="btn-primary" id="cat-add-ok" style="width:auto;padding:8px 16px;">追加</button>
+        <button type="button" class="btn-ghost" id="cat-add-cancel" style="width:auto;padding:8px 14px;">やめる</button>
+      </div>
+      <div id="cat-add-msg" style="font-size:12px;margin-top:4px;color:#8b6bd6;"></div>
     </div>
     <div class="field">
       <label for="f-place">出生地</label>
@@ -517,7 +507,9 @@ function render(){
       document.getElementById('f-date').value = f.date ? f.date.replace(/^(\d{4})-(\d{2})-(\d{2})$/, (_,y,m,d)=>`${y}/${parseInt(m)}/${parseInt(d)}`) : '';
       document.getElementById('f-time').value = f.time || '';
       document.getElementById('f-time-unknown').checked = !!f.timeUnknown;
-      document.getElementById('f-category').value = f.category || '未分類';
+      rebuildCategorySelect(f.category || '未分類');
+      lastCategoryValue = f.category || '未分類';
+      showCatAdd(false);
       document.getElementById('f-place').value = f.place || '';
       document.getElementById('f-memo').value = f.memo || '';
       document.getElementById('add-btn').textContent = '更新する';
@@ -539,8 +531,87 @@ function render(){
   });
 }
 
+
+/* ============================================================
+   カテゴリー（自分で追加できる）
+   - 標準のカテゴリー + 友達データに使われているカテゴリー + この端末で追加したカテゴリー
+   - 追加しただけでは人が0人なので、この端末にだけ残る。その人を登録すると全端末で共有される
+   ============================================================ */
+const DEFAULT_CATEGORIES = ['未分類','本人','友達','友達（♂）','親しい友人','友達の子供','身内','先生','お客様','仕事関係','その他','有名人','海外','先祖','ヒカル界隈'];
+const CAT_STORE_KEY = 'friend-data-custom-categories';
+const CAT_ADD_VALUE = '__add_new__';
+
+function loadCustomCategories(){
+  try{
+    const a = JSON.parse(localStorage.getItem(CAT_STORE_KEY) || '[]');
+    return Array.isArray(a) ? a.filter(x => typeof x === 'string' && x) : [];
+  }catch(e){ return []; }
+}
+function saveCustomCategories(arr){
+  try{ localStorage.setItem(CAT_STORE_KEY, JSON.stringify(arr)); }catch(e){}
+}
+function getAllCategories(){
+  const out = DEFAULT_CATEGORIES.slice();
+  const add = c => { if(c && !out.includes(c)) out.push(c); };
+  friends.forEach(f => add(f.category));
+  loadCustomCategories().forEach(add);
+  return out;
+}
+function rebuildCategorySelect(selected){
+  const sel = document.getElementById('f-category');
+  const cur = selected != null ? selected : (sel.value || '未分類');
+  const cats = getAllCategories();
+  if(cur !== CAT_ADD_VALUE && !cats.includes(cur)) cats.push(cur);
+  sel.innerHTML = cats.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('')
+    + `<option value="${CAT_ADD_VALUE}">＋ 新しいカテゴリーを追加…</option>`;
+  sel.value = cur;
+}
+function showCatAdd(show){
+  const row = document.getElementById('cat-add-row');
+  row.style.display = show ? 'flex' : 'none';
+  document.getElementById('cat-add-msg').textContent = '';
+  if(show){ const i = document.getElementById('cat-add-input'); i.value = ''; i.focus(); }
+}
+let lastCategoryValue = '未分類';
+document.getElementById('f-category').addEventListener('change', function(){
+  if(this.value === CAT_ADD_VALUE){
+    showCatAdd(true);
+  } else {
+    lastCategoryValue = this.value;
+    showCatAdd(false);
+  }
+});
+function commitNewCategory(){
+  const input = document.getElementById('cat-add-input');
+  const msg = document.getElementById('cat-add-msg');
+  const name = input.value.replace(/\s+/g,' ').trim();
+  if(!name){ msg.textContent = 'カテゴリー名を入力してください。'; return; }
+  if(name === 'すべて' || name === CAT_ADD_VALUE){ msg.textContent = 'その名前は使えません。'; return; }
+  if(/['"`<>\\&]/.test(name)){ msg.textContent = '「 \' " ` < > & \\ 」の記号は使えません。'; return; }
+  const exists = getAllCategories().includes(name);
+  if(!exists){
+    const arr = loadCustomCategories(); arr.push(name); saveCustomCategories(arr);
+  }
+  rebuildCategorySelect(name);
+  lastCategoryValue = name;
+  showCatAdd(false);
+  document.getElementById('cat-add-msg').textContent = exists
+    ? `「${name}」はすでにあるので、選びました。`
+    : `「${name}」を追加しました。この人を登録すると、カテゴリーが保存されます。`;
+  renderCategoryFilter();
+}
+document.getElementById('cat-add-ok').addEventListener('click', commitNewCategory);
+document.getElementById('cat-add-input').addEventListener('keydown', e => {
+  if(e.key === 'Enter'){ e.preventDefault(); commitNewCategory(); }
+});
+document.getElementById('cat-add-cancel').addEventListener('click', () => {
+  rebuildCategorySelect(lastCategoryValue);
+  showCatAdd(false);
+});
+
 function renderCategoryFilter(){
-  const cats = Array.from(new Set(friends.map(f => f.category || '未分類')));
+  const cats = Array.from(new Set(friends.map(f => f.category || '未分類').concat(loadCustomCategories())));
+  rebuildCategorySelect();
   cats.sort((a,b) => {
     if(a === '本人') return 1;
     if(b === '本人') return -1;
@@ -617,7 +688,9 @@ function resetForm(){
   document.getElementById('f-date').value = '';
   document.getElementById('f-time').value = '';
   document.getElementById('f-time-unknown').checked = false;
-  document.getElementById('f-category').value = '未分類';
+  rebuildCategorySelect('未分類');
+  lastCategoryValue = '未分類';
+  showCatAdd(false);
   document.getElementById('f-place').value = '';
   document.getElementById('f-memo').value = '';
   editingId = null;
@@ -632,6 +705,10 @@ document.getElementById('add-btn').addEventListener('click', async () => {
   const timeRaw = document.getElementById('f-time').value;
   const timeUnknown = document.getElementById('f-time-unknown').checked;
   const category = document.getElementById('f-category').value || '未分類';
+  if(category === CAT_ADD_VALUE){
+    document.getElementById('add-status').textContent = '新しいカテゴリー名を入力して「追加」を押してください。';
+    return;
+  }
   const place = document.getElementById('f-place').value.trim();
   const memo = document.getElementById('f-memo').value.trim();
   const statusEl = document.getElementById('add-status');
