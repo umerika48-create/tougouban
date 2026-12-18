@@ -1820,6 +1820,25 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
     </div>
   </header>
 
+  <!-- 人物の切り替え（複数人の命式を名前タブで切り替える） -->
+  <div class="card" id="psw-wrap" style="padding:10px 12px;margin-bottom:12px;">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px;">
+      <span style="font-size:12px;font-weight:700;color:#e8c96a;letter-spacing:.05em;">👤 人を切り替える</span>
+      <span style="display:flex;gap:6px;">
+        <button type="button" onclick="personSwitch.openFriendPicker()" style="padding:3px 12px;border-radius:12px;border:1px solid rgba(168,154,255,.6);background:rgba(168,154,255,.12);color:#b8a8ff;font-size:10px;font-weight:700;cursor:pointer;">＋ 友達データ帳</button>
+        <button type="button" onclick="personSwitch.toggleForm()" style="padding:3px 12px;border-radius:12px;border:1px solid rgba(201,168,76,.5);background:rgba(201,168,76,.1);color:#c9a84c;font-size:10px;font-weight:700;cursor:pointer;">＋ 入力</button>
+        <button type="button" id="psw-edit-btn" onclick="personSwitch.toggleEdit()" style="padding:3px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:transparent;color:var(--muted);font-size:10px;font-weight:700;cursor:pointer;">整理</button>
+      </span>
+    </div>
+    <div id="psw-tabs" style="display:flex;overflow-x:auto;-webkit-overflow-scrolling:touch;padding-bottom:4px;"></div>
+    <div id="psw-form" style="display:none;margin-top:8px;">
+      <input type="text" id="psw-in-name" placeholder="名前（例: ゆきさん）" style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);color:var(--text);font-size:16px;margin-bottom:6px;">
+      <input type="text" id="psw-in-bd" placeholder="例: 19950820 または 199508201430福岡" style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);color:var(--text);font-size:16px;margin-bottom:6px;">
+      <button type="button" onclick="personSwitch.addManual()" style="padding:6px 18px;border-radius:12px;border:1px solid rgba(232,201,106,.7);background:rgba(232,201,106,.18);color:#f1dc8f;font-size:12px;font-weight:700;cursor:pointer;">リストに追加して切り替える</button>
+    </div>
+    <div id="psw-msg" style="font-size:11px;color:#f87171;min-height:14px;margin-top:4px;"></div>
+  </div>
+
   <!-- 入力フォーム -->
   <div class="card">
     <label style="margin-bottom:4px;">Date of Birth</label>
@@ -1914,7 +1933,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-11-23 年運の総合点：4占術ブレンド</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-19 人の切り替えつき</span>
   </footer>
 </div>
 
@@ -6030,7 +6049,7 @@ function showFriendSearchPopup(target) {
   var ctxEl = document.getElementById('hjContext');
   if(!titleEl || !descEl) return;
 
-  titleEl.textContent = target === 'me' ? 'あなたの生年月日を選択' : '相手の生年月日を選択';
+  titleEl.textContent = target === 'me' ? 'あなたの生年月日を選択' : (target === 'switch' ? '切り替えリストに入れる人を選択' : '相手の生年月日を選択');
   document.getElementById('hjYomi').textContent = '';
   document.getElementById('hjBadge').textContent = '';
 
@@ -6080,7 +6099,7 @@ function showFriendSearchPopup(target) {
       var colorStyle = sc ? 'color:' + sc.color + ';' : 'color:var(--text);';
       var displayDate = f.date + (f.time ? ' ' + f.time : '（時刻不明）') + (f.place ? '　' + f.place : '');
       var fsUnknown = !f.time || f.timeUnknown;
-      html += '<div class="fsp-friend-item" data-target="' + target + '" data-date="' + f.date + '" data-time="' + (f.time||'') + '" data-place="' + (f.place||'').replace(/"/g,'&quot;') + '" data-name="' + f.name.replace(/"/g,'&quot;') + '" style="padding:8px 12px;margin-bottom:5px;border-radius:10px;' + bgStyle + 'cursor:pointer;">' +
+      html += '<div class="fsp-friend-item" data-target="' + target + '" data-date="' + f.date + '" data-time="' + (f.time||'') + '" data-place="' + (f.place||'').replace(/"/g,'&quot;') + '" data-name="' + f.name.replace(/"/g,'&quot;') + '" data-id="' + String(f.id||'').replace(/"/g,'&quot;') + '" style="padding:8px 12px;margin-bottom:5px;border-radius:10px;' + bgStyle + 'cursor:pointer;">' +
         '<div style="font-size:13px;font-weight:700;' + colorStyle + '">' + f.name + (fsUnknown ? '⚠️' : '') + '</div>' +
         '<div style="font-size:10px;color:var(--muted);margin-top:2px;">' + displayDate + '</div>' +
         '</div>';
@@ -6118,7 +6137,8 @@ function showFriendSearchPopup(target) {
           this.getAttribute('data-date'),
           this.getAttribute('data-time'),
           this.getAttribute('data-place'),
-          this.getAttribute('data-name')
+          this.getAttribute('data-name'),
+          this.getAttribute('data-id')
         );
       });
     });
@@ -6131,7 +6151,14 @@ function showFriendSearchPopup(target) {
 }
 
 
-function selectFriendForInput(target, date, time, place, name) {
+function selectFriendForInput(target, date, time, place, name, fid) {
+  /* 「人を切り替える」のリストに足す（あなた／相手の欄は触らない） */
+  if(target === 'switch') {
+    document.getElementById('hjPanel').classList.remove('open');
+    document.getElementById('hjOverlay').classList.remove('open');
+    if(window.personSwitch) personSwitch.addFriendPicked(fid, date, time, place, name);
+    return;
+  }
   // 入力値を作成
   var dateStr = date.replace(/-/g, '');
   var timeStr = time ? time.replace(':', '') : '';
@@ -6143,6 +6170,7 @@ function selectFriendForInput(target, date, time, place, name) {
       bdText.value = inputVal;
       window._searchedFriendNameMe = name || '';
       if(typeof syncBirthdate === 'function') syncBirthdate();
+      if(window.personSwitch) personSwitch.refreshActive();
     }
   } else {
     var compatText = document.getElementById('compat-bd-text');
@@ -9780,6 +9808,7 @@ function resetMyBirthdate() {
   if (bdHidden) bdHidden.value = '';
   if (bdError) bdError.textContent = '';
   clearResultCards();
+  if (window.personSwitch) personSwitch.refreshActive();
 }
 
 /* Year/Month（占いたい年月）を今日時点の気学年月に戻す */
@@ -18576,6 +18605,206 @@ function syncFriendDataFromServer(manual){
   });
 })();
 /* ======= 友達データ帳サーバーとの自動同期 END ======= */
+
+/* ======= 人物の切り替え（複数人の命式を名前タブで切り替える） =======
+   - 切り替えると「あなた」の入力欄に、その人の生年月日・時刻・出生地を入れて、画面全体を鑑定し直す
+   - 「あなた／相手」の相性の仕組みは、そのまま（相手の欄は触らない）
+   - 友達データ帳の人はIDで持つ（名前では照合しない）。切り替えるたびに最新のFRIEND_DATAから読む
+   - 保存先は、この端末の localStorage（キー tougouban-people-switch）
+   - グローバル名は、✏️編集モード（大文字の名前を走査する）に拾われないよう、小文字始まりにしている */
+var personSwitch = (function(){
+  var KEY = 'tougouban-people-switch';
+  var st = { list: [], active: '', edit: false, form: false, msg: '' };
+
+  function esc(s){
+    return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+  function save(){
+    try { localStorage.setItem(KEY, JSON.stringify({ list: st.list, active: st.active })); } catch(e) {}
+  }
+  function load(){
+    try {
+      var raw = localStorage.getItem(KEY);
+      if(raw){
+        var o = JSON.parse(raw);
+        if(o && o.list && o.list.length !== undefined){ st.list = o.list; st.active = o.active || ''; return; }
+      }
+    } catch(e) {}
+    var t = document.getElementById('bd-text');
+    st.list = [{ id: 'self', name: '自分', src: 'manual', text: (t && t.value) ? t.value : '' }];
+    st.active = 'self';
+  }
+  function newId(){ return 'p' + new Date().getTime().toString(36) + Math.floor(Math.random() * 1296).toString(36); }
+
+  function findFriend(fid){
+    var i;
+    if(typeof FRIEND_DATA === 'undefined') return null;
+    for(i = 0; i < FRIEND_DATA.length; i++){ if(FRIEND_DATA[i].id === fid) return FRIEND_DATA[i]; }
+    return null;
+  }
+  function composeFriend(date, time, place){
+    var d = String(date || '').replace(/-/g, '');
+    var t = time ? String(time).replace(':', '') : '';
+    return d + t + (place ? place : '');
+  }
+  /* その人の入力文字列。友達データ帳の人は、最新の友達データから作る（無ければ控えを使う） */
+  function textOf(item){
+    if(item.src === 'friend'){
+      var f = findFriend(item.fid);
+      if(f && f.date){
+        item.name = f.name || item.name;
+        item.date = f.date; item.time = f.time || ''; item.place = f.place || '';
+        item.unknown = !f.time || !!f.timeUnknown;
+      }
+      return composeFriend(item.date, item.time, item.place);
+    }
+    return item.text || '';
+  }
+  function norm(s){ return String(s || '').replace(/\s+/g, ''); }
+
+  function refreshActive(){
+    var t = document.getElementById('bd-text');
+    var cur = t ? norm(t.value) : '';
+    var found = '', i;
+    for(i = 0; i < st.list.length; i++){
+      if(cur && norm(textOf(st.list[i])) === cur){ found = st.list[i].id; break; }
+    }
+    if(found !== st.active){ st.active = found; save(); }
+    render();
+  }
+
+  function render(){
+    var tabs = document.getElementById('psw-tabs');
+    var info = document.getElementById('psw-msg');
+    if(!tabs) return;
+    var h = '', i;
+    for(i = 0; i < st.list.length; i++){
+      var it = st.list[i];
+      textOf(it);
+      var on = (it.id === st.active);
+      h += '<span style="display:inline-flex;align-items:center;flex:0 0 auto;margin-right:6px;">' +
+        '<button type="button" onclick="personSwitch.go(' + i + ')" style="padding:6px 13px;border-radius:14px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;' +
+        (on ? 'border:1px solid rgba(232,201,106,.9);background:rgba(232,201,106,.22);color:#f1dc8f;' : 'border:1px solid rgba(255,255,255,.18);background:rgba(255,255,255,.05);color:var(--text);') + '">' +
+        esc(it.name) + (it.src === 'friend' && it.unknown ? '⚠️' : '') + '</button>' +
+        (st.edit ? '<button type="button" onclick="personSwitch.remove(' + i + ')" aria-label="外す" style="margin-left:2px;width:22px;height:22px;border-radius:11px;border:1px solid #f87171;background:rgba(248,113,113,.15);color:#f87171;font-size:11px;font-weight:700;cursor:pointer;line-height:1;">✕</button>' : '') +
+        '</span>';
+    }
+    if(!st.list.length) h = '<span style="font-size:11px;color:var(--muted);">まだ誰もいません。「＋追加」から入れてください</span>';
+    tabs.innerHTML = h;
+    var fm = document.getElementById('psw-form');
+    if(fm) fm.style.display = st.form ? 'block' : 'none';
+    var eb = document.getElementById('psw-edit-btn');
+    if(eb) eb.textContent = st.edit ? '完了' : '整理';
+    if(info) info.textContent = st.msg || '';
+  }
+
+  /* 画面全体を、いまの「あなた」の欄で鑑定し直す */
+  function run(){
+    try {
+      var res = document.getElementById('result');
+      var shown = res && res.style.display !== 'none' && res.innerHTML.replace(/\s+/g, '') !== '';
+      if(shown && typeof yakodokiRefreshAll === 'function') yakodokiRefreshAll();
+      else if(typeof autoCalculate === 'function') autoCalculate();
+    } catch(e) { console.error('personSwitch run error:', e); }
+  }
+
+  function apply(item){
+    var t = document.getElementById('bd-text');
+    if(!t) return false;
+    t.value = textOf(item);
+    window._searchedFriendNameMe = (item.id === 'self') ? '' : (item.name || '');
+    if(typeof syncBirthdate === 'function') syncBirthdate();
+    st.active = item.id; st.msg = '';
+    save(); render();
+    return true;
+  }
+
+  function go(i){
+    var it = st.list[i];
+    if(!it) return;
+    if(apply(it)) run();
+  }
+
+  function remove(i){
+    var it = st.list[i];
+    if(!it) return;
+    if(!confirm(it.name + ' を切り替えリストから外しますか？\n（友達データ帳の人は、データ帳からは消えません）')) return;
+    st.list.splice(i, 1);
+    if(st.active === it.id) st.active = '';
+    save(); render();
+  }
+
+  /* 友達データ帳から選んだ人を足す（IDで重複を見る）。足したら、その人に切り替える */
+  function addFriendPicked(fid, date, time, place, name){
+    var i, it = null;
+    if(fid){
+      for(i = 0; i < st.list.length; i++){ if(st.list[i].src === 'friend' && st.list[i].fid === fid){ it = st.list[i]; break; } }
+    }
+    if(!it){
+      it = { id: newId(), src: 'friend', fid: fid || '', name: name || '', date: date || '', time: time || '', place: place || '' };
+      st.list.push(it);
+    }
+    if(apply(it)) run();
+  }
+
+  function toggleForm(){ st.form = !st.form; st.msg = ''; render(); }
+  function toggleEdit(){ st.edit = !st.edit; render(); }
+  function openFriendPicker(){
+    if(typeof showFriendSearchPopup === 'function') showFriendSearchPopup('switch');
+  }
+
+  /* その場で入力した人を足す。入力の形は「あなた」の欄と同じ（例: 19950820 / 199508201430福岡） */
+  function addManual(){
+    var nEl = document.getElementById('psw-in-name');
+    var bEl = document.getElementById('psw-in-bd');
+    var tEl = document.getElementById('bd-text');
+    if(!nEl || !bEl || !tEl) return;
+    var bd = bEl.value.replace(/^\s+|\s+$/g, '');
+    if(!bd){ st.msg = '生年月日を入れてください'; render(); return; }
+    var prev = tEl.value, prevName = window._searchedFriendNameMe;
+    tEl.value = bd;
+    if(typeof syncBirthdate === 'function') syncBirthdate();
+    var hid = document.getElementById('birthdate');
+    var err = document.getElementById('bd-error');
+    if(!hid || !hid.value){
+      var m = (err && err.textContent) ? err.textContent : '生年月日の形が正しくありません';
+      tEl.value = prev; window._searchedFriendNameMe = prevName;
+      if(typeof syncBirthdate === 'function') syncBirthdate();
+      st.msg = m; render();
+      return;
+    }
+    var name = nEl.value.replace(/^\s+|\s+$/g, '') || hid.value;
+    var i, it = null;
+    for(i = 0; i < st.list.length; i++){
+      if(st.list[i].src === 'manual' && norm(st.list[i].text) === norm(bd) && st.list[i].name === name){ it = st.list[i]; break; }
+    }
+    if(!it){
+      it = { id: newId(), src: 'manual', name: name, text: bd };
+      st.list.push(it);
+    }
+    nEl.value = ''; bEl.value = '';
+    st.form = false;
+    if(apply(it)) run();
+  }
+
+  function init(){
+    load();
+    render();
+    refreshActive();
+    var t = document.getElementById('bd-text');
+    if(t && t.addEventListener) t.addEventListener('input', function(){ refreshActive(); });
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+
+  return {
+    go: go, remove: remove, addFriendPicked: addFriendPicked, toggleForm: toggleForm,
+    toggleEdit: toggleEdit, openFriendPicker: openFriendPicker, addManual: addManual,
+    refreshActive: refreshActive, render: render
+  };
+})();
+/* ======= 人物の切り替え END ======= */
+
 
 
 /* 友達データ管理モーダルを開く */
