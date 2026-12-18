@@ -6036,6 +6036,15 @@ function showFriendSearchPopup(target) {
 
   // カテゴリー一覧
   var cats = ['すべて','本人','親しい友人','友達','友達（♂）','身内','先祖','先生','仕事関係','お客様','有名人','ヒカル界隈','友達の子供','海外','その他'];
+  /* 友達データ帳で追加したカテゴリーも出す。並び順は友達データ帳で決めた順番（無ければ上の並び） */
+  (function(){
+    var k;
+    for(k = 0; k < FRIEND_DATA.length; k++){
+      var _c = FRIEND_DATA[k].category || '未分類';
+      if(cats.indexOf(_c) === -1) cats.push(_c);
+    }
+    cats = _friendApplyCatOrder(cats, 1);
+  })();
   var currentCat = 'すべて';
 
   function buildList(filterCat) {
@@ -18385,6 +18394,36 @@ var FRIEND_SERVER_URL = 'https://cloudflare-friend-data-pages.umerika48.workers.
 window._friendSync = { state: 'idle', at: 0, count: 0, added: [], updated: [], removed: [], skipped: 0, error: '' };
 var _friendSyncBusy = false;
 
+/* カテゴリーの並び順（友達データ帳で変えた順番をサーバーから取得。通信できないときは前回の順番を使う） */
+var FRIEND_CATEGORY_ORDER_URL = 'https://cloudflare-friend-data-pages.umerika48.workers.dev/api/category-order';
+window._friendCatOrder = [];
+try { var _fco = JSON.parse(localStorage.getItem('friendCatOrder') || '[]'); if(_fco instanceof Array) window._friendCatOrder = _fco; } catch(_e1) {}
+/* list の先頭 fixedHead 個（「全員」「すべて」）は動かさず、残りを保存された順番に並べる */
+function _friendApplyCatOrder(list, fixedHead){
+  var head = list.slice(0, fixedHead), body = list.slice(fixedHead), out = [], i;
+  var order = window._friendCatOrder || [];
+  for(i = 0; i < order.length; i++){ if(body.indexOf(order[i]) !== -1 && out.indexOf(order[i]) === -1) out.push(order[i]); }
+  for(i = 0; i < body.length; i++){ if(out.indexOf(body[i]) === -1) out.push(body[i]); }
+  return head.concat(out);
+}
+function loadFriendCategoryOrder(){
+  try {
+    var x = new XMLHttpRequest();
+    x.open('GET', FRIEND_CATEGORY_ORDER_URL + '?t=' + new Date().getTime(), true);
+    x.timeout = 12000;
+    x.onload = function(){
+      if(x.status !== 200) return;
+      var d; try { d = JSON.parse(x.responseText); } catch(e) { return; }
+      if(!d || !(d.order instanceof Array)) return;
+      window._friendCatOrder = d.order;
+      try { localStorage.setItem('friendCatOrder', JSON.stringify(d.order)); } catch(e2) {}
+      var fe = document.getElementById('friend-category-filter');
+      if(fe && typeof buildCategoryFilterHTML === 'function') fe.innerHTML = buildCategoryFilterHTML(FRIEND_DATA);
+    };
+    x.send();
+  } catch(e3) {}
+}
+
 function _friendSyncIsValid(f){
   return !!(f && typeof f.id === 'string' && f.id && typeof f.name === 'string' && f.name &&
             typeof f.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(f.date));
@@ -18486,6 +18525,7 @@ function _friendSyncApply(list){
 }
 
 function syncFriendDataFromServer(manual){
+  loadFriendCategoryOrder();
   if(_friendSyncBusy) return;
   _friendSyncBusy = true;
   window._friendSync.state = 'loading';
@@ -18962,6 +19002,7 @@ function buildCategoryFilterHTML(list) {
     var cat = f.category || '未分類';
     if(!seen[cat]){ seen[cat]=true; cats.push(cat); }
   });
+  cats = _friendApplyCatOrder(cats, 1);
   return cats.map(function(cat){
     var isActive = (window._friendCategoryFilter || '全員') === cat;
     return '<button onclick="filterFriendsByCategory(\'' + cat + '\')" style="padding:3px 10px;border-radius:12px;font-size:10px;cursor:pointer;border:1px solid rgba(184,150,46,' + (isActive?'0.8':'0.3') + ');background:rgba(184,150,46,' + (isActive?'0.2':'0.05') + ');color:' + (isActive?'var(--sk-gold-light)':'var(--muted)') + ';font-weight:' + (isActive?'700':'400') + ';">' + cat + '</button>';
