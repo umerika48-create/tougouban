@@ -1955,7 +1955,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-19 人の切り替え（空でも名前で鑑定）</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-19 年柱：初対面の印象</span>
   </footer>
 </div>
 
@@ -23804,6 +23804,19 @@ function hjTab(btn, idx) {
 })();
 /* ======= 共通部品 END ======= */
 
+/* 年柱の通変星をタップしたときに出す「初対面の印象」（キーワード＋初対面で見られやすい雰囲気・特徴）。
+   比肩・劫財は、表が届き次第ここに足す（無いあいだは、その星では出さない）。✏️編集モードで直せる */
+var NENCHU_SHOTAIMEN = {
+  '正財': { kw: '誠実・安心感', text: '穏やかで現実的。堅実そうで、一緒にいて落ち着く印象を与える' },
+  '正官': { kw: '礼儀正しい・上品', text: 'きちんとしていて真面目。規律やマナーがしっかりしていそうに見える' },
+  '傷官': { kw: '繊細・洗練されている', text: '美意識が高くシャープ。センスが良く、少しクールで近寄りがたい雰囲気を持つことも' },
+  '偏財': { kw: '社交的・気さく', text: '明るくノリが良い。誰とでも打ち解けやすく、サービス精神旺盛な印象' },
+  '偏官': { kw: '頼りがい・行動派', text: 'テキパキしていてエネルギッシュ。裏表がなさそうで、姉御肌・兄貴肌に見られやすい' },
+  '印綬': { kw: '知的・落ち着き', text: '穏やかで思慮深い。上品で聞き上手、安心感のある優等生タイプに見える' },
+  '食神': { kw: 'おおらか・親しみやすい', text: '笑顔が似合い、柔らかい空気感を持つ。警戒心を抱かせにくい愛されキャラの印象' },
+  '偏印': { kw: 'ミステリアス・個性的', text: '独特の世界観や雰囲気がある。発想がユニークそうで、少し不思議ちゃんに見られることも' }
+};
+
 function openHenseiPanel(name, context){
   var d = HENSEI_DESC[name];
   if(!d) return;
@@ -23838,6 +23851,12 @@ function openHenseiPanel(name, context){
   if(charaText) featHTML += hjSec('👥 人からどう見えるか', hjP(charaText));
   if(d.kakuni && d.kakuni.length){
     featHTML += hjSec('💬 「確かに！」となる言葉', hjChips(d.kakuni.map(function(k){ return '「' + k + '」'; })));
+  }
+
+  /* 年柱の通変星のときは、「初対面の印象」を一番上に出す */
+  if(context && context.indexOf('年柱') !== -1 && typeof NENCHU_SHOTAIMEN !== 'undefined' && NENCHU_SHOTAIMEN[name]){
+    var _sm = NENCHU_SHOTAIMEN[name];
+    featHTML = hjSec('👀 初対面の印象', hjChips([_sm.kw]) + hjP(_sm.text)) + featHTML;
   }
 
   /* ---- タブ②「良い点・注意点」 ---- */
