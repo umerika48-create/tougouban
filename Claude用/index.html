@@ -1903,7 +1903,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
       <div id="compat-bd-error" style="color:#f87171;font-size:12px;min-height:16px;margin-top:4px;"></div>
     </div>
 
-    <button id="btn-fortune" class="btn" onclick="autoCalculate()" style="margin-top:4px;">Read My Fortune</button>
+    <button id="btn-fortune" class="btn" onclick="personSwitch.readOrPick()" style="margin-top:4px;">Read My Fortune</button>
 
     <div style="margin-top:10px;"></div>
     <div class="row">
@@ -1955,7 +1955,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-19 人の切り替え（開閉式）</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-19 人の切り替え（空でも名前で鑑定）</span>
   </footer>
 </div>
 
@@ -18923,6 +18923,36 @@ var personSwitch = (function(){
     if(w && (' ' + w.className + ' ').indexOf(' open ') < 0) togglePanel();
   }
 
+  /* Read My Fortune: 「あなた」の欄が空で、リストに人がいるときは、名前を選ばせてからその人で鑑定する */
+  function closePicker(){
+    var o = document.getElementById('psw-picker');
+    if(o && o.parentNode) o.parentNode.removeChild(o);
+  }
+  function pick(i){ closePicker(); go(i); }
+  function readOrPick(){
+    var t = document.getElementById('bd-text');
+    var empty = !t || !String(t.value).replace(/\s+/g, '');
+    if(!empty || !st.list.length){ if(typeof autoCalculate === 'function') autoCalculate(); return; }
+    closePicker();
+    var h = '<div style="width:100%;max-width:380px;max-height:80vh;overflow-y:auto;border-radius:22px;border:1px solid rgba(232,201,106,.45);background:linear-gradient(160deg,#1d1a3a,#15122b);box-shadow:0 12px 40px rgba(0,0,0,.5);padding:18px 16px 14px;">' +
+      '<div style="text-align:center;font-size:14px;font-weight:700;color:#f1dc8f;letter-spacing:.06em;">👤 誰を鑑定しますか？</div>' +
+      '<div style="text-align:center;font-size:11px;color:var(--muted);margin:4px 0 12px;">生年月日が空なので、リストから選んでください</div>' +
+      '<div style="display:flex;flex-wrap:wrap;gap:8px;justify-content:center;">';
+    var i;
+    for(i = 0; i < st.list.length; i++){
+      var it = st.list[i];
+      textOf(it);
+      h += '<button type="button" class="psw-chip" onclick="personSwitch.pick(' + i + ')" style="font-size:13px;padding:6px 16px 6px 6px;"><span class="psw-av" style="width:28px;height:28px;border-radius:14px;font-size:13px;">' + esc(initial(it.name)) + '</span>' + esc(it.name) + (it.src === 'friend' && it.unknown ? '⚠️' : '') + '</button>';
+    }
+    h += '</div><div style="text-align:center;margin-top:14px;"><button type="button" onclick="personSwitch.closePicker()" style="padding:5px 20px;border-radius:14px;border:1px solid rgba(255,255,255,.25);background:transparent;color:var(--muted);font-size:11px;cursor:pointer;">やめる</button></div></div>';
+    var o = document.createElement('div');
+    o.id = 'psw-picker';
+    o.setAttribute('style', 'position:fixed;left:0;top:0;right:0;bottom:0;z-index:100000;background:rgba(5,4,16,.72);display:flex;align-items:center;justify-content:center;padding:20px;');
+    o.innerHTML = h;
+    o.onclick = function(e){ if(e.target === o) closePicker(); };
+    document.body.appendChild(o);
+  }
+
   function toggleForm(){ st.form = !st.form; st.msg = ''; render(); }
   function toggleEdit(){ st.edit = !st.edit; render(); }
   function openFriendPicker(){
@@ -18984,7 +19014,7 @@ var personSwitch = (function(){
   return {
     go: go, remove: remove, addFriendPicked: addFriendPicked, toggleForm: toggleForm,
     toggleEdit: toggleEdit, openFriendPicker: openFriendPicker, addManual: addManual,
-    refreshActive: refreshActive, render: render, sync: sync, cardBarHTML: cardBarHTML, addCategory: addCategory, togglePanel: togglePanel, openPanel: openPanel
+    refreshActive: refreshActive, render: render, sync: sync, cardBarHTML: cardBarHTML, addCategory: addCategory, togglePanel: togglePanel, openPanel: openPanel, readOrPick: readOrPick, pick: pick, closePicker: closePicker
   };
 })();
 /* ======= 人物の切り替え END ======= */
