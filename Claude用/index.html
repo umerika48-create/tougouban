@@ -1956,7 +1956,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-19 天干：合う干</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-19 相性：合う干</span>
   </footer>
 </div>
 
@@ -17462,6 +17462,9 @@ function buildShichuuCompatHTML(bdA, bdB, ov) {
   if(nisshiRel.length > 0) score = Math.round((score + nisshiRel[0].score) / 2);
   // 月支五行スコア
   if(getsshiRel) score = Math.round((score + getsshiRel.score) / 2);
+  /* 日干どうしの関係（合う干）：干合は＋、剋し合いは－ */
+  var kanAdj = kanAishoScoreAdj(nikA, nikB);
+  score = score + kanAdj;
   score = Math.max(1, Math.min(5, score));
   var stars = '★'.repeat(score) + '☆'.repeat(5-score);
 
@@ -17549,6 +17552,9 @@ function buildShichuuCompatHTML(bdA, bdB, ov) {
     html += '</div>';
   })();
 
+  // 日干の「合う干」セクション
+  html += kanAishoCompatHTML(nikA, nikB);
+
   // 日支セクション
   html += '<div style="margin-bottom:12px;padding:10px 12px;background:rgba(255,255,255,0.03);border-radius:10px;border:1px solid rgba(255,255,255,0.08);">';
   html += '<div style="font-size:11px;color:var(--sk-gold-light);font-weight:700;margin-bottom:8px;padding-left:6px;border-left:2px solid var(--sk-gold-light);">日支の関係（内面・素顔の相性）</div>';
@@ -17591,6 +17597,7 @@ function buildShichuuCompatHTML(bdA, bdB, ov) {
   html += '<div style="font-size:24px;color:var(--sk-gold-light);letter-spacing:4px;">' + stars + '</div>';
   var scoreLabels = {1:'要注意の関係', 2:'刺激的な関係', 3:'中立の関係', 4:'相性の良い関係', 5:'最良の相性'};
   html += '<div style="font-size:12px;color:var(--sk-gold-light);font-weight:700;margin-top:4px;">' + (scoreLabels[score]||'') + '</div>';
+  if(kanAdj) html += '<div style="font-size:10px;color:var(--muted);margin-top:6px;">日干の関係（' + (kanAdj > 0 ? '干合' : '剋し合い') + '）で、点数を ' + (kanAdj > 0 ? '＋' : '－') + Math.abs(kanAdj) + ' しています</div>';
   html += '</div>';
 
   /* ── 出生時間が不明な人がいて、時間しだいで命式が変わる場合は、別パターンを切り替えて見られるようにする ──
@@ -24108,6 +24115,64 @@ var KAN_AISHO_TXT = {
   chui1: 'この五行の干からは、プレッシャーを受けやすい関係。刺激にはなりますが、無理は禁物です。',
   chui2: 'この五行の干には、つい強く出てしまいやすい関係。思いやりを足すとうまくいきます。'
 };
+/* 相性カード用：2人の日干の関係（合う干）。説明文は ✏️編集モードで直せる（KAN_AISHO_COMPAT_TXT）。{me}＝見る側、{you}＝見られる側 */
+var KAN_AISHO_COMPAT_TXT = {
+  nakama: '{me}と{you}は同じ五行どうし。考え方や空気感が似ていて、話さなくても通じやすい関係です。',
+  tasuke: '{you}は{me}を育てて、支えてくれる存在。そばにいると力が湧いて、安心して頑張れます。',
+  hakki: '{me}は{you}にエネルギーを注げる関係。頼られたり、才能を活かしたりしやすい組み合わせです。',
+  kango: '干合（かんごう）。強く惹かれ合う、特別な縁。出会うと一気に距離が縮まりやすい組み合わせです。',
+  chui1: '{you}の気から、{me}はプレッシャーを受けやすい関係。刺激にはなりますが、無理は禁物です。',
+  chui2: '{me}は{you}に、つい強く出てしまいやすい関係。思いやりを足すとうまくいきます。'
+};
+/* 日干どうしの関係を総合相性の点数に足し引きする量（干合＝特別な縁は＋1、剋し合いは－1、助け合い・同じ五行は0） */
+var KAN_SCORE_ADJ = { kango: 1, koku: -1, sei: 0, hiwa: 0 };
+/* x から見た y の関係。戻り値 {key:'nakama|tasuke|hakki|kango|chui1|chui2', label, color} */
+function kanAishoRel(x, y){
+  var KAN = ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
+  var GOGYO = ['木','木','火','火','土','土','金','金','水','水'];
+  var ORDER = ['木','火','土','金','水'];
+  var KOKU = { '木':'土', '土':'水', '水':'火', '火':'金', '金':'木' };
+  var KANGO = { '甲':'己','己':'甲','乙':'庚','庚':'乙','丙':'辛','辛':'丙','丁':'壬','壬':'丁','戊':'癸','癸':'戊' };
+  var xi = KAN.indexOf(x), yi = KAN.indexOf(y);
+  if(xi === -1 || yi === -1) return null;
+  var gx = GOGYO[xi], gy = GOGYO[yi];
+  if(KANGO[x] === y) return { key:'kango', label:'💞 干合（特別な縁）', color:'#ff6b9d' };
+  if(gx === gy) return { key:'nakama', label:'🤝 同じ五行の仲間', color:'#ffd700' };
+  var gxi = ORDER.indexOf(gx);
+  if(ORDER[(gxi + 4) % 5] === gy) return { key:'tasuke', label:'🌱 助けてくれる干', color:'#66bb6a' };
+  if(ORDER[(gxi + 1) % 5] === gy) return { key:'hakki', label:'✨ 力を発揮できる先', color:'#66bb6a' };
+  if(KOKU[gy] === gx) return { key:'chui1', label:'⚠️ 注意：プレッシャーを受けやすい', color:'#ff7043' };
+  return { key:'chui2', label:'⚠️ 注意：強く出てしまいやすい', color:'#ff7043' };
+}
+/* 日干どうしの関係が、総合相性の点数に与える増減（干合は＋、剋し合いは－） */
+function kanAishoScoreAdj(a, b){
+  var r = kanAishoRel(a, b);
+  if(!r) return 0;
+  var A = (typeof KAN_SCORE_ADJ !== 'undefined') ? KAN_SCORE_ADJ : {};
+  if(r.key === 'kango') return A.kango || 0;
+  if(r.key === 'chui1' || r.key === 'chui2') return A.koku || 0;
+  if(r.key === 'tasuke' || r.key === 'hakki') return A.sei || 0;
+  return A.hiwa || 0;
+}
+/* 相性カード用「合う干」セクションのHTML */
+function kanAishoCompatHTML(nikA, nikB){
+  var rAB = kanAishoRel(nikA, nikB), rBA = kanAishoRel(nikB, nikA);
+  if(!rAB || !rBA) return '';
+  var T = (typeof KAN_AISHO_COMPAT_TXT !== 'undefined') ? KAN_AISHO_COMPAT_TXT : {};
+  function say(r, me, you){ return String(T[r.key] || '').split('{me}').join(me).split('{you}').join(you); }
+  function row(r, me, meK, you, youK, first){
+    return '<div style="' + (first ? '' : 'border-top:1px solid rgba(255,255,255,0.06);padding-top:8px;margin-top:8px;') + '">'
+      + '<div style="font-size:11px;color:var(--muted);margin-bottom:3px;">' + me + '（' + meK + '）から見た' + you + '（' + youK + '）</div>'
+      + '<span style="display:inline-block;padding:3px 10px;border-radius:12px;font-size:12px;font-weight:700;background:rgba(255,255,255,0.06);color:' + r.color + ';border:1px solid ' + r.color + '40;">' + r.label + '</span>'
+      + '<div style="font-size:11px;color:var(--muted);margin-top:4px;line-height:1.6;">' + say(r, me, you) + '</div></div>';
+  }
+  var h = '<div style="margin-bottom:12px;padding:10px 12px;background:rgba(255,255,255,0.03);border-radius:10px;border:1px solid rgba(255,255,255,0.08);">';
+  h += '<div style="font-size:11px;color:var(--sk-gold-light);font-weight:700;margin-bottom:8px;padding-left:6px;border-left:2px solid var(--sk-gold-light);">日干の「合う干」（お互いの日干の相性）</div>';
+  h += row(rAB, 'あなた', nikA, '相手', nikB, true);
+  h += row(rBA, '相手', nikB, 'あなた', nikA, false);
+  h += '</div>';
+  return h;
+}
 function buildKanAishoHTML(kanName){
   var KAN = ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
   var GOGYO = ['木','木','火','火','土','土','金','金','水','水'];
