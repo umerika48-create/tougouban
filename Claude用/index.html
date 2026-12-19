@@ -18853,6 +18853,25 @@ var personSwitch = (function(){
     render();
   }
 
+  /* 選んでいる人の名前タブを、横スクロールの真ん中に持ってくる */
+  function centerChip(box, smooth){
+    if(!box) return;
+    var chip = box.querySelector('.psw-chip.on');
+    if(!chip) return;
+    var br = box.getBoundingClientRect();
+    if(!br.width) return;
+    var cr = chip.getBoundingClientRect();
+    var delta = (cr.left + cr.width / 2) - (br.left + br.width / 2);
+    if(Math.abs(delta) < 1) return;
+    var target = Math.max(0, box.scrollLeft + delta);
+    if(smooth && box.scrollTo){ try { box.scrollTo({ left: target, behavior: 'smooth' }); return; } catch(e) {} }
+    box.scrollLeft = target;
+  }
+  function centerAll(smooth){
+    centerChip(document.getElementById('psw-tabs'), smooth);
+    var bars = document.querySelectorAll('.psw-cardbar'), k;
+    for(k = 0; k < bars.length; k++){ centerChip(bars[k], false); }
+  }
   function render(){
     var tabs = document.getElementById('psw-tabs');
     var info = document.getElementById('psw-msg');
@@ -18869,7 +18888,10 @@ var personSwitch = (function(){
         '</span>';
     }
     if(!st.list.length) h = '<span style="font-size:11px;color:var(--muted);">まだ誰もいません。「＋追加」から入れてください</span>';
+    var _prevLeft = tabs.scrollLeft;
     tabs.innerHTML = h;
+    tabs.scrollLeft = _prevLeft;
+    centerChip(tabs, true);
     var cn = document.getElementById('psw-count');
     if(cn) cn.textContent = st.list.length;
     var fm = document.getElementById('psw-form');
@@ -18942,7 +18964,7 @@ var personSwitch = (function(){
   /* 命式カードの一番上に出す名前タブ（2人以上いるときだけ）。押すと、上のタブと同じ切り替え */
   function cardBarHTML(){
     if(st.list.length < 2) return '';
-    var h = '<div style="display:flex;align-items:center;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 0 10px;padding-bottom:2px;"><span style="flex:0 0 auto;font-size:11px;color:#e8c96a;font-weight:700;">👤</span>';
+    var h = '<div class=\"psw-cardbar\" style="display:flex;align-items:center;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 0 10px;padding-bottom:2px;"><span style="flex:0 0 auto;font-size:11px;color:#e8c96a;font-weight:700;">👤</span>';
     var i;
     for(i = 0; i < st.list.length; i++){
       var it = st.list[i];
@@ -18981,6 +19003,7 @@ var personSwitch = (function(){
     w.className = open ? 'open' : '';
     var b = document.getElementById('psw-toggle');
     if(b) b.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if(open){ setTimeout(function(){ centerAll(false); }, 60); setTimeout(function(){ centerAll(false); }, 450); }
   }
   function openPanel(){
     var w = document.getElementById('psw-wrap');
@@ -19071,6 +19094,21 @@ var personSwitch = (function(){
     });
     var t = document.getElementById('bd-text');
     if(t && t.addEventListener) t.addEventListener('input', function(){ refreshActive(); });
+    /* 命式カードの中の名前タブは、カードが描かれたあとに現れるので、現れたときに中央へ寄せる */
+    try {
+      if(window.MutationObserver){
+        var _cbTimer = null;
+        new MutationObserver(function(){
+          if(_cbTimer) return;
+          _cbTimer = setTimeout(function(){
+            _cbTimer = null;
+            var bars = document.querySelectorAll('.psw-cardbar:not([data-c])'), k;
+            for(k = 0; k < bars.length; k++){ bars[k].setAttribute('data-c', '1'); centerChip(bars[k], false); }
+          }, 80);
+        }).observe(document.body, { childList: true, subtree: true });
+      }
+    } catch(e) {}
+    window.addEventListener('resize', function(){ centerAll(false); });
   }
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
@@ -19078,7 +19116,7 @@ var personSwitch = (function(){
   return {
     go: go, remove: remove, resetAll: resetAll, addFriendPicked: addFriendPicked, toggleForm: toggleForm,
     toggleEdit: toggleEdit, openFriendPicker: openFriendPicker, addManual: addManual,
-    refreshActive: refreshActive, render: render, sync: sync, cardBarHTML: cardBarHTML, addCategory: addCategory, togglePanel: togglePanel, openPanel: openPanel, readOrPick: readOrPick, pick: pick, closePicker: closePicker
+    refreshActive: refreshActive, centerAll: centerAll, render: render, sync: sync, cardBarHTML: cardBarHTML, addCategory: addCategory, togglePanel: togglePanel, openPanel: openPanel, readOrPick: readOrPick, pick: pick, closePicker: closePicker
   };
 })();
 /* ======= 人物の切り替え END ======= */
