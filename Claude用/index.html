@@ -1851,6 +1851,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
           </span>
         </div>
         <div id="psw-tabs" style="display:flex;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:2px 0 6px;"></div>
+        <div id="psw-reset-row" style="display:none;margin-top:6px;text-align:right;"><button type="button" class="psw-mini" onclick="personSwitch.resetAll()" style="border:1px solid #f87171;background:rgba(248,113,113,.12);color:#fca5a5;">🗑 全員をリセット（全部消す）</button></div>
         <div id="psw-form" style="display:none;margin-top:8px;">
           <input type="text" id="psw-in-name" placeholder="名前（例: ゆきさん）" style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);color:var(--text);font-size:16px;margin-bottom:6px;">
           <input type="text" id="psw-in-bd" placeholder="例: 19950820 または 199508201430福岡" style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);color:var(--text);font-size:16px;margin-bottom:6px;">
@@ -18721,6 +18722,7 @@ var personSwitch = (function(){
   }
   function applyOp(list, op){
     var out = [], i, hit = false;
+    if(op.t === 'clear') return [];
     if(op.t === 'rm'){
       for(i = 0; i < list.length; i++){ if(list[i].id !== op.id) out.push(list[i]); }
       return out;
@@ -18824,6 +18826,8 @@ var personSwitch = (function(){
     if(fm) fm.style.display = st.form ? 'block' : 'none';
     var eb = document.getElementById('psw-edit-btn');
     if(eb) eb.textContent = st.edit ? '完了' : '整理';
+    var rr = document.getElementById('psw-reset-row');
+    if(rr) rr.style.display = (st.edit && st.list.length) ? 'block' : 'none';
     if(info){ info.textContent = st.msg || ''; info.style.color = st.msgOk ? '#34d399' : '#f87171'; }
   }
 
@@ -18860,6 +18864,16 @@ var personSwitch = (function(){
     if(!confirm(it.name + ' を切り替えリストから外しますか？\n（友達データ帳の人は、データ帳からは消えません）')) return;
     if(st.active === it.id) st.active = '';
     mutate({ t: 'rm', id: it.id });
+  }
+
+  /* 切り替えリストの全員を外す（リセット）。友達データ帳のデータは消えない。共有しているので、スマホとPCの両方が空になる */
+  function resetAll(){
+    var n = st.list.length;
+    if(!n) return;
+    if(!confirm('切り替えリストの ' + n + ' 人を、全員外します。\n（「自分」も外れます。友達データ帳のデータは消えません）\n\nスマホ・PCなど、共有している全部の端末で空になります。よろしいですか？')) return;
+    st.active = '';
+    st.edit = false;
+    mutate({ t: 'clear' });
   }
 
   /* 友達データ帳から選んだ人を足す（IDで重複を見る）。足したら、その人に切り替える */
@@ -19012,7 +19026,7 @@ var personSwitch = (function(){
   else init();
 
   return {
-    go: go, remove: remove, addFriendPicked: addFriendPicked, toggleForm: toggleForm,
+    go: go, remove: remove, resetAll: resetAll, addFriendPicked: addFriendPicked, toggleForm: toggleForm,
     toggleEdit: toggleEdit, openFriendPicker: openFriendPicker, addManual: addManual,
     refreshActive: refreshActive, render: render, sync: sync, cardBarHTML: cardBarHTML, addCategory: addCategory, togglePanel: togglePanel, openPanel: openPanel, readOrPick: readOrPick, pick: pick, closePicker: closePicker
   };
