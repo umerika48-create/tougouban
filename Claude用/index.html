@@ -1956,7 +1956,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-19 年柱：初対面の印象</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-19 天干：合う干</span>
   </footer>
 </div>
 
@@ -24098,6 +24098,48 @@ function closeHjPanel(){
 }
 
 // 天干タップ → 中央ポップアップ
+/* 天干パネルの「合う干」タブ。五行の関係（相生・相剋）と干合から、合う性質を出す。
+   説明の文は ✏️編集モードで直せる（KAN_AISHO_TXT） */
+var KAN_AISHO_TXT = {
+  nakama: '同じ五行どうし。考え方や空気感が似ていて、話さなくても通じやすい相手です。',
+  tasuke: 'あなたを育てて、支えてくれる相手。そばにいると力が湧いて、安心して頑張れます。',
+  hakki: 'あなたのエネルギーを注げる相手。頼られたり、才能を活かしたりしやすい関係です。',
+  kango: '強く惹かれ合う、特別な縁。出会うと一気に距離が縮まりやすい組み合わせです。',
+  chui1: 'この五行の干からは、プレッシャーを受けやすい関係。刺激にはなりますが、無理は禁物です。',
+  chui2: 'この五行の干には、つい強く出てしまいやすい関係。思いやりを足すとうまくいきます。'
+};
+function buildKanAishoHTML(kanName){
+  var KAN = ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
+  var GOGYO = ['木','木','火','火','土','土','金','金','水','水'];
+  var INYO = ['陽','陰','陽','陰','陽','陰','陽','陰','陽','陰'];
+  var ORDER = ['木','火','土','金','水'];              /* 生む順（木→火→土→金→水→木） */
+  var KOKU = { '木':'土', '土':'水', '水':'火', '火':'金', '金':'木' };   /* 剋す先 */
+  var KANGO = { '甲':'己','己':'甲','乙':'庚','庚':'乙','丙':'辛','辛':'丙','丁':'壬','壬':'丁','戊':'癸','癸':'戊' };
+  var ki = KAN.indexOf(kanName);
+  if(ki === -1) return '';
+  var g = GOGYO[ki];
+  var gi = ORDER.indexOf(g);
+  var mother = ORDER[(gi + 4) % 5];                    /* 自分を生む五行 */
+  var child = ORDER[(gi + 1) % 5];                     /* 自分が生む五行 */
+  var attacker = '', victim = KOKU[g], i;
+  for(i = 0; i < 5; i++){ if(KOKU[ORDER[i]] === g) attacker = ORDER[i]; }   /* 自分を剋す五行 */
+  function label(k){ var x = KAN.indexOf(k); return k + '（' + GOGYO[x] + '・' + INYO[x] + '）'; }
+  function ofGogyo(go){ var r = [], j; for(j = 0; j < 10; j++){ if(GOGYO[j] === go) r.push(label(KAN[j])); } return r; }
+  function box(title, chips, strong, txt){
+    return '<div class="hj-box"><div class="hj-bt">' + title + '</div>' + hjChips(chips, strong) + hjP(txt) + '</div>';
+  }
+  var T = (typeof KAN_AISHO_TXT !== 'undefined') ? KAN_AISHO_TXT : {};
+  var h = '<div class="hj-p" style="margin-bottom:8px;font-weight:700;">' + label(kanName) + ' と合う干</div>';
+  h += box('🤝 同じ五行の仲間', ofGogyo(g), [label(kanName)], T.nakama);
+  h += box('🌱 助けてくれる干（' + mother + '）', ofGogyo(mother), null, T.tasuke);
+  h += box('✨ 力を発揮できる先（' + child + '）', ofGogyo(child), null, T.hakki);
+  h += box('💞 干合（特別な縁）', [label(KANGO[kanName])], [label(KANGO[kanName])], T.kango);
+  h += '<div class="hj-box"><div class="hj-bt">⚠️ 注意が要る干</div>' +
+    '<div class="hj-p" style="font-weight:700;margin-bottom:2px;">あなたを剋す（' + attacker + '）</div>' + hjChips(ofGogyo(attacker)) + hjP(T.chui1) +
+    '<div class="hj-p" style="font-weight:700;margin:8px 0 2px;">あなたが剋す（' + victim + '）</div>' + hjChips(ofGogyo(victim)) + hjP(T.chui2) + '</div>';
+  return h;
+}
+
 function openKanPanel(kanName, colIdx, monthShi, ownShi){
   // ownShi: その柱自身の地支（CHOKO_SERIF参照用）
   // monthShi: 月支（MOON_KAN_DESC参照用）
@@ -24245,6 +24287,7 @@ function openKanPanel(kanName, colIdx, monthShi, ownShi){
     heroLabel: 'この柱の才能',
     tabs: [
       { t: '特徴', html: kanLabelHTML },
+      { t: '合う干', html: buildKanAishoHTML(kanName) },
       { t: '季節（干×月支）', html: kanSeasonHTML },
       { t: '詳細・解説', html: kanDetailTab }
     ]
