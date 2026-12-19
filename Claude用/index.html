@@ -9886,7 +9886,7 @@ function syncBirthdate() {
   if(!raw){ hidden.value=''; err.textContent=''; window._normalBirthTime=null; window._normalBirthPlace=null; window._normalCityData=null; return; }
 
   var y,m,d;
-  var m1=raw.match(/^(\d{4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})$/);
+  var m1=raw.match(/^(\d{4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})(?:\s*[^\d\s].*)?$/);
   var m2=raw.match(/^(\d{4})(\d{2})(\d{2})$/);
   /* 拡張形式: 198604301317福岡 または 19860430 1317 福岡 → 生年月日+時刻(4桁)+出生地 */
   var rawCompact=raw.replace(/\s+/g,'');
@@ -9919,6 +9919,9 @@ function syncBirthdate() {
           err.textContent='⚠ 出生地が見つかりません（都道府県名や主要都市、海外の主要都市に対応）。日付のみで計算します';
         }
       }
+    } else {
+      /* 24時や60分などは時刻として読めない。黙って時間不明にせず、知らせる */
+      err.textContent='⚠ 時刻は 0000〜2359 で入力してください（0時は 0000、23時台は 2300〜2359）。時刻なし（時間不明）として計算します';
     }
   }
   else if(m4){
@@ -10530,15 +10533,27 @@ function syncCompatBirthdate() {
   var hidden = document.getElementById('compat-birthdate');
   if (!raw) { hidden.value=''; err.textContent=''; window._compatBirthTime=null; window._compatBirthPlace=null; window._compatCityData=null; return; }
   var y,mo,d;
-  var m1 = raw.match(/^(\d{4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})$/);
+  var m1 = raw.match(/^(\d{4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})(?:\s*[^\d\s].*)?$/);
   var m2 = raw.match(/^(\d{4})(\d{2})(\d{2})$/);
-  /* 拡張形式: 198604301317福岡 → 生年月日+時刻(4桁)+出生地 */
-  var m3 = raw.match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(.*)$/);
+  /* 拡張形式: 198604301317福岡 または 19860430 1317 福岡 → 生年月日+時刻(4桁)+出生地（「あなた」欄と同じ書き方ができるようにそろえた） */
+  var rawCompact = raw.replace(/\s+/g,'');
+  var m3 = rawCompact.match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(.*)$/);
+  /* m4: 日付8桁+出生地のみ（時刻なし）例: 19860430福岡 */
+  var m4 = rawCompact.match(/^(\d{4})(\d{2})(\d{2})([^\d].*)$/);
 
   window._compatBirthTime=null; window._compatBirthPlace=null; window._compatCityData=null;
   err.textContent='';
 
-  if (m1) { y=parseInt(m1[1]); mo=parseInt(m1[2]); d=parseInt(m1[3]); }
+  if (m1) {
+    y=parseInt(m1[1]); mo=parseInt(m1[2]); d=parseInt(m1[3]);
+    /* m1の後ろに出生地があれば取得（例: 1986-04-30 福岡） */
+    var m1rest = raw.replace(/^\d{4}[\/\-\.]\d{1,2}[\/\-\.]\d{1,2}/, '').trim();
+    if (m1rest) {
+      window._compatBirthPlace = m1rest;
+      window._compatCityData = lookupCity(m1rest);
+      if (!window._compatCityData) { err.textContent='⚠ 出生地が見つかりません。日付のみで計算します'; }
+    }
+  }
   else if (m2) { y=parseInt(m2[1]); mo=parseInt(m2[2]); d=parseInt(m2[3]); }
   else if (m3) {
     y=parseInt(m3[1]); mo=parseInt(m3[2]); d=parseInt(m3[3]);
@@ -10552,6 +10567,18 @@ function syncCompatBirthdate() {
           err.textContent='⚠ 出生地が見つかりません（都道府県名や主要都市、海外の主要都市に対応）。日付のみで計算します';
         }
       }
+    } else {
+      /* 24時や60分などは時刻として読めない。黙って時間不明にせず、知らせる */
+      err.textContent='⚠ 時刻は 0000〜2359 で入力してください（0時は 0000、23時台は 2300〜2359）。時刻なし（時間不明）として計算します';
+    }
+  }
+  else if (m4) {
+    y=parseInt(m4[1]); mo=parseInt(m4[2]); d=parseInt(m4[3]);
+    var place4 = m4[4].trim();
+    if (place4) {
+      window._compatBirthPlace = place4;
+      window._compatCityData = lookupCity(place4);
+      if (!window._compatCityData) { err.textContent='⚠ 出生地が見つかりません。日付のみで計算します'; }
     }
   }
   else { hidden.value=''; if (raw.length>4) err.textContent='形式が正しくありません（例：19950820 または 1995/8/20 または 198604301317福岡）'; return; }
@@ -17617,7 +17644,7 @@ function buildShichuuCompatHTML(bdA, bdB, ov) {
     var _unkA = mA.unknown, _unkB = mB.unknown;
     var _alts = [];
     if (_unkA || _unkB) {
-      var _cands = [['00:30','午前の早い時刻に生まれた場合'],['22:30','夕方〜22時台に生まれた場合'],['23:30','23時以降に生まれた場合（翌日の日柱）']];
+      var _cands = [['12:00','正午に生まれた場合'],['00:30','午前の早い時刻に生まれた場合'],['22:30','夕方〜22時台に生まれた場合'],['23:30','23時以降に生まれた場合（翌日の日柱）']];
       var _sig = function(m) { return m.year_p.kan+','+m.year_p.shi+'/'+m.month_p.kan+','+m.month_p.shi+'/'+m.day_p.kan+','+m.day_p.shi; };
       var _seenA = {}, _seenB = {};
       _seenA[_sig(mA)] = 1; _seenB[_sig(mB)] = 1;
@@ -17636,7 +17663,14 @@ function buildShichuuCompatHTML(bdA, bdB, ov) {
       var _gid = 'scAlt' + Math.floor(Math.random() * 1e9);
       var who = (_unkA && _unkB) ? 'あなたと相手' : (_unkA ? 'あなた' : '相手');
       var wrap = '<div id="' + _gid + '-0">' + html + '</div>';
-      var btns = '<button type="button" id="' + _gid + '-b0" onclick="event.stopPropagation();scAltShow(\'' + _gid + '\',0)" style="padding:4px 10px;margin:2px 4px 2px 0;border-radius:14px;border:1px solid var(--accent);background:var(--accent);color:#fff;font-size:11px;cursor:pointer;">正午で計算（いまの表示）</button>';
+      /* いまの表示が「正午（0時扱い）」か「23時以降」かは、命式カードで選んだ0時/23時に従う */
+      var _curParts = [];
+      if (_unkA) _curParts.push(mA.yak ? '23時以降' : '正午');
+      if (_unkB) _curParts.push(mB.yak ? '23時以降' : '正午');
+      var _curLbl;
+      if (_curParts.length === 2 && _curParts[0] !== _curParts[1]) _curLbl = 'あなた：' + _curParts[0] + '／相手：' + _curParts[1] + 'で計算（いまの表示）';
+      else _curLbl = _curParts[0] + 'で計算（いまの表示）';
+      var btns = '<button type="button" id="' + _gid + '-b0" onclick="event.stopPropagation();scAltShow(\'' + _gid + '\',0)" style="padding:4px 10px;margin:2px 4px 2px 0;border-radius:14px;border:1px solid var(--accent);background:var(--accent);color:#fff;font-size:11px;cursor:pointer;">' + _curLbl + '</button>';
       _alts.forEach(function(a, idx) {
         var n = idx + 1;
         wrap += '<div id="' + _gid + '-' + n + '" style="display:none;">' + buildShichuuCompatHTML(bdA, bdB, a.ov) + '</div>';
@@ -23775,7 +23809,20 @@ function hjRender(o) {
       return t;
     });
   }
+  /* 年柱の「初対面の印象」の枠は、友達の欄のすぐ下（一番上のほう）に出す */
+  var _shRe = /<div class="hj-box"><div class="hj-bt">👀 初対面の印象<\/div><div class="hj-chips">[\s\S]*?<\/div><div class="hj-p">[\s\S]*?<\/div><\/div>/;
+  var _sho = '';
+  if (o.tabs) {
+    o.tabs = o.tabs.map(function (t) {
+      if (t && t.html && !_sho) {
+        var m2 = t.html.match(_shRe);
+        if (m2) { _sho = m2[0]; return { t: t.t, html: t.html.replace(m2[0], '') }; }
+      }
+      return t;
+    });
+  }
   if (o.friends) h += o.friends;
+  if (_sho) h += _sho;
   if (_lbl) h += _lbl;
   if (o.hero) {
     if (o.fold) {
