@@ -17489,7 +17489,16 @@ function buildShichuuCompatHTML(bdA, bdB, ov) {
   /* 真太陽時で23時以降の人がいるときは、0時/23時のどちらで計算するか選べるようにする */
   var _aIs23 = !!(mA.solar && mA.solar.getHours() >= 23);
   var _bIs23 = !!(mB.solar && mB.solar.getHours() >= 23);
-  if (_aIs23 || _bIs23) {
+  if (ov && (ov.A || ov.B)) {
+    /* 時間不明の人を、仮の時刻で計算し直した別パターンの表示。ここは「仮に23時以降／別の時刻だったら」の見本なので、
+       0時/23時の切り替えボタンは出さない（押しても、この表示は元の表示に戻ってしまい、設定にならないため） */
+    var _ovWho = (ov.A && ov.B) ? 'あなたと相手' : (ov.A ? 'あなた' : '相手');
+    var _ovT = ov.A || ov.B;
+    html += '<div style="margin-bottom:12px;padding:8px 12px;background:rgba(184,150,46,0.08);border-radius:10px;border:1px solid rgba(184,150,46,0.25);">';
+    html += '<div style="font-size:11px;color:var(--sk-gold-light);font-weight:700;margin-bottom:4px;">⏰ 仮の時刻で計算した表示</div>';
+    html += '<div style="font-size:11px;color:var(--muted);line-height:1.8;">・' + _ovWho + 'の出生時間が不明なため、' + _ovT + 'に生まれたと仮定して計算しています。0時／23時の選択は、出生時間がわかる人だけに出ます。</div>';
+    html += '</div>';
+  } else if (_aIs23 || _bIs23) {
     html += '<div style="margin-bottom:12px;padding:8px 12px;background:rgba(184,150,46,0.08);border-radius:10px;border:1px solid rgba(184,150,46,0.25);">';
     html += '<div style="font-size:11px;color:var(--sk-gold-light);font-weight:700;margin-bottom:4px;">⏰ 夜子時（真太陽時で23時以降）の扱い</div>';
     if (_aIs23) html += _yakNote('あなた', 'me', mA);
