@@ -18821,6 +18821,15 @@ var personSwitch = (function(){
   }
   /* 丸いアイコンの中身：選んだマーク（☀️🌙❓）があればそれ、なければ名前の頭文字 */
   var MARKS = ['\u2600\uFE0F', '\uD83C\uDF19', '\u2753'];
+  /* マークがある人は、時刻がわからないときの既定を変える：🌙＝23時モード、☀️・❓＝0時モード。
+     （画面の「0時／23時」ボタンで、あとから切り替えることもできる。マークが無い人は、いまの設定のまま） */
+  function applyMarkMode(it){
+    if(!it || !it.mark) return;
+    var moon = (it.mark === MARKS[1]);
+    if(!moon && it.mark !== MARKS[0] && it.mark !== MARKS[2]) return;
+    window._yakodoki = moon;
+    try { if(window._yakChoice) delete window._yakChoice.me; } catch(e) { window._yakChoice.me = undefined; }
+  }
   function avatarOf(it){ return (it && it.mark && MARKS.indexOf(it.mark) !== -1) ? it.mark : initial(it && it.name); }
   function norm(s){ return String(s || '').replace(/\s+/g, ''); }
 
@@ -19065,6 +19074,7 @@ var personSwitch = (function(){
     if(!t) return false;
     t.value = textOf(item);
     window._searchedFriendNameMe = (item.id === 'self') ? '' : (item.name || '');
+    applyMarkMode(item);
     if(typeof syncBirthdate === 'function') syncBirthdate();
     st.active = item.id; st.msg = ''; st.msgOk = false;
     save(); render();
@@ -19093,6 +19103,25 @@ var personSwitch = (function(){
     var k = it.mark ? MARKS.indexOf(it.mark) : -1;
     var next = (k + 1 < MARKS.length) ? MARKS[k + 1] : '';
     mutate({ t: 'mark', id: it.id, mark: next });
+    if(it.id === st.active){
+      var cur = null, q;
+      for(q = 0; q < st.list.length; q++){ if(st.list[q].id === it.id) cur = st.list[q]; }
+      if(cur && cur.mark){ applyMarkMode(cur); run(); }
+    }
+  }
+
+  /* 命式カードの中から、選んでいる人のアイコンを変える（k=0〜2：☀️🌙❓、-1：頭文字に戻す） */
+  function setMark(id, k){
+    var q, cur = null;
+    for(q = 0; q < st.list.length; q++){ if(st.list[q].id === id) cur = st.list[q]; }
+    if(!cur) return;
+    var next = (k >= 0 && k < MARKS.length) ? MARKS[k] : '';
+    if((cur.mark || '') === next) return;
+    mutate({ t: 'mark', id: id, mark: next });
+    for(q = 0; q < st.list.length; q++){ if(st.list[q].id === id) cur = st.list[q]; }
+    if(st.active === id && cur && cur.mark) applyMarkMode(cur);
+    if(st.active === id) run();
+    else if(typeof refreshCardBars === 'function') refreshCardBars();
   }
 
   /* 切り替えリストの全員を外す（リセット）。友達データ帳のデータは消えない。共有しているので、スマホとPCの両方が空になる */
@@ -19130,6 +19159,16 @@ var personSwitch = (function(){
       '<button type="button" onclick="personSwitch.toggleCollapse()" aria-label="複数人のタグを' + (st.collapsed ? 'ひらく' : 'たたむ') + '" style="flex:0 0 auto;padding:2px 10px;border-radius:10px;border:1px solid rgba(232,201,106,.4);background:transparent;color:#e8c96a;font-size:10px;cursor:pointer;">' + (st.collapsed ? '▼ ひらく' : '▲ たたむ') + '</button>' +
       '</div>';
     if(!st.collapsed) h += rowsHTML(true);
+    /* いま選んでいる人の丸アイコン（☀️🌙❓／頭文字）を、ここでも変えられる */
+    if(!st.collapsed && act){
+      var mb = '', k;
+      var btnStyle = function(on){ return 'padding:1px 9px;border-radius:10px;font-size:12px;line-height:1.6;cursor:pointer;border:1px solid ' + (on ? '#e8c96a' : 'rgba(255,255,255,.2)') + ';background:' + (on ? 'rgba(232,201,106,.22)' : 'transparent') + ';color:' + (on ? '#f1dc8f' : 'var(--muted)') + ';'; };
+      for(k = 0; k < MARKS.length; k++){
+        mb += '<button type="button" onclick="personSwitch.setMark(\'' + act.id + '\',' + k + ')" aria-label="アイコンを変える" style="' + btnStyle(act.mark === MARKS[k]) + '">' + MARKS[k] + '</button>';
+      }
+      mb += '<button type="button" onclick="personSwitch.setMark(\'' + act.id + '\',-1)" aria-label="アイコンを頭文字にする" style="' + btnStyle(!act.mark) + 'font-size:10px;">頭文字</button>';
+      h += '<div style="display:flex;align-items:center;gap:5px;margin:0 0 0 4px;flex-wrap:wrap;"><span style="font-size:10px;color:var(--muted);">' + esc(act.name) + ' のアイコン</span>' + mb + '</div>';
+    }
     return h + '</div>';
   }
 
@@ -19418,7 +19457,7 @@ var personSwitch = (function(){
   else init();
 
   return {
-    go: go, remove: remove, resetAll: resetAll, cycleMark: cycleMark, addFriendPicked: addFriendPicked, toggleForm: toggleForm,
+    go: go, remove: remove, resetAll: resetAll, cycleMark: cycleMark, setMark: setMark, addFriendPicked: addFriendPicked, toggleForm: toggleForm,
     toggleEdit: toggleEdit, toggleCollapse: toggleCollapse, renameRow: renameRow, openFriendPicker: openFriendPicker, addManual: addManual,
     refreshActive: refreshActive, centerAll: centerAll, render: render, sync: sync, cardBarHTML: cardBarHTML, addCategory: addCategory, togglePanel: togglePanel, openPanel: openPanel, readOrPick: readOrPick, pick: pick, closePicker: closePicker
   };
