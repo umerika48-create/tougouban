@@ -266,6 +266,7 @@ function validatePeopleList(list) {
       place: str(p.place, 60, '出生地'),
       text: str(p.text, 100, '入力'),
       row: (p.row === 1) ? 1 : 0,
+      mark: (p.mark === '\u2600\uFE0F' || p.mark === '\uD83C\uDF19' || p.mark === '\u2753') ? p.mark : '',
     };
   });
 }

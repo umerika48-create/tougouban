@@ -1852,7 +1852,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
           </span>
         </div>
         <div id="psw-tabs" style="padding:2px 0 6px;"></div>
-        <div id="psw-reset-row" style="display:none;margin-top:6px;text-align:right;"><button type="button" class="psw-mini" onclick="personSwitch.resetAll()" style="border:1px solid #f87171;background:rgba(248,113,113,.12);color:#fca5a5;">🗑 全員をリセット（全部消す）</button></div>
+        <div id="psw-reset-row" style="display:none;margin-top:6px;text-align:right;"><div style="font-size:10px;color:var(--muted);text-align:left;margin-bottom:6px;">名前の横の丸を押すと、アイコンが ☀️ → 🌙 → ❓ → 頭文字 の順に変わります</div><button type="button" class="psw-mini" onclick="personSwitch.resetAll()" style="border:1px solid #f87171;background:rgba(248,113,113,.12);color:#fca5a5;">🗑 全員をリセット（全部消す）</button></div>
         <div id="psw-form" style="display:none;margin-top:8px;">
           <input type="text" id="psw-in-name" placeholder="名前（例: ゆきさん）" style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);color:var(--text);font-size:16px;margin-bottom:6px;">
           <input type="text" id="psw-in-bd" placeholder="例: 19950820 または 199508201430福岡" style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);color:var(--text);font-size:16px;margin-bottom:6px;">
@@ -18811,7 +18811,17 @@ var personSwitch = (function(){
     }
     return item.text || '';
   }
-  function initial(n){ var t = String(n || '').replace(/^\s+/, ''); return t ? t.charAt(0) : '・'; }
+  function initial(n){
+    var t = String(n || '').replace(/^\s+/, '');
+    if(!t) return '・';
+    var c = t.charAt(0);
+    if(/[\uD800-\uDBFF]/.test(c) && t.length > 1) c = t.substr(0, 2);   /* 🌙など2文字ぶんの絵文字 */
+    if(t.charAt(c.length) === '\uFE0F') c += '\uFE0F';                    /* ☀️ の見た目指定 */
+    return c;
+  }
+  /* 丸いアイコンの中身：選んだマーク（☀️🌙❓）があればそれ、なければ名前の頭文字 */
+  var MARKS = ['\u2600\uFE0F', '\uD83C\uDF19', '\u2753'];
+  function avatarOf(it){ return (it && it.mark && MARKS.indexOf(it.mark) !== -1) ? it.mark : initial(it && it.name); }
   function norm(s){ return String(s || '').replace(/\s+/g, ''); }
 
   /* ---------- サーバー（Cloudflare KV）との共有 ---------- */
@@ -18834,6 +18844,18 @@ var personSwitch = (function(){
     var out = [], i, hit = false;
     if(op.t === 'cfg') return list;
     if(op.t === 'clear') return [];
+    if(op.t === 'mark'){
+      /* 元のデータは書き換えず、コピーを作って変える（「サーバーと同じ」と見間違えないため） */
+      for(i = 0; i < list.length; i++){
+        if(list[i].id === op.id){
+          var cp = {}, key;
+          for(key in list[i]){ if(Object.prototype.hasOwnProperty.call(list[i], key)) cp[key] = list[i][key]; }
+          cp.mark = op.mark || '';
+          out.push(cp);
+        } else out.push(list[i]);
+      }
+      return out;
+    }
     if(op.t === 'mv'){
       /* 人を動かす：段(row)を変えて、anchor（基準の人）の前（after なら後ろ）に入れる */
       var mvIt = null, rest = [];
@@ -18960,8 +18982,9 @@ var personSwitch = (function(){
     textOf(it);
     var on = (it.id === st.active);
     return '<span class="psw-chipwrap" style="display:inline-flex;align-items:center;flex:0 0 auto;margin-right:6px;">' +
-      '<button type="button" class="psw-chip' + (on ? ' on' : '') + '" data-i="' + i + '" onclick="personSwitch.go(' + i + ')"' + (compact ? ' style="font-size:11px;"' : '') + '><span class="psw-av">' + esc(initial(it.name)) + '</span>' +
+      '<button type="button" class="psw-chip' + (on ? ' on' : '') + '" data-i="' + i + '" onclick="personSwitch.go(' + i + ')"' + (compact ? ' style="font-size:11px;"' : '') + '><span class="psw-av">' + esc(avatarOf(it)) + '</span>' +
       esc(it.name) + (it.src === 'friend' && it.unknown ? '⚠️' : '') + '</button>' +
+      ((!compact && st.edit) ? '<button type="button" onclick="personSwitch.cycleMark(' + i + ')" aria-label="マークを変える" style="margin-left:3px;width:24px;height:24px;border-radius:12px;border:1px solid rgba(232,201,106,.7);background:rgba(232,201,106,.12);color:#f1dc8f;font-size:12px;cursor:pointer;line-height:1;padding:0;">' + (it.mark && MARKS.indexOf(it.mark) !== -1 ? esc(it.mark) : '\u25EF') + '</button>' : '') +
       ((!compact && st.edit) ? '<button type="button" onclick="personSwitch.remove(' + i + ')" aria-label="外す" style="margin-left:3px;width:22px;height:22px;border-radius:11px;border:1px solid #f87171;background:rgba(248,113,113,.15);color:#f87171;font-size:11px;font-weight:700;cursor:pointer;line-height:1;">✕</button>' : '') +
       '</span>';
   }
@@ -19061,6 +19084,15 @@ var personSwitch = (function(){
     if(!confirm(it.name + ' を切り替えリストから外しますか？\n（友達データ帳の人は、データ帳からは消えません）')) return;
     if(st.active === it.id) st.active = '';
     mutate({ t: 'rm', id: it.id });
+  }
+
+  /* 丸いアイコンのマークを、なし → ☀️ → 🌙 → ❓ → なし の順に変える */
+  function cycleMark(i){
+    var it = st.list[i];
+    if(!it) return;
+    var k = it.mark ? MARKS.indexOf(it.mark) : -1;
+    var next = (k + 1 < MARKS.length) ? MARKS[k + 1] : '';
+    mutate({ t: 'mark', id: it.id, mark: next });
   }
 
   /* 切り替えリストの全員を外す（リセット）。友達データ帳のデータは消えない。共有しているので、スマホとPCの両方が空になる */
@@ -19299,7 +19331,7 @@ var personSwitch = (function(){
     for(i = 0; i < st.list.length; i++){
       var it = st.list[i];
       textOf(it);
-      h += '<button type="button" class="psw-chip" onclick="personSwitch.pick(' + i + ')" style="font-size:13px;padding:6px 16px 6px 6px;"><span class="psw-av" style="width:28px;height:28px;border-radius:14px;font-size:13px;">' + esc(initial(it.name)) + '</span>' + esc(it.name) + (it.src === 'friend' && it.unknown ? '⚠️' : '') + '</button>';
+      h += '<button type="button" class="psw-chip" onclick="personSwitch.pick(' + i + ')" style="font-size:13px;padding:6px 16px 6px 6px;"><span class="psw-av" style="width:28px;height:28px;border-radius:14px;font-size:13px;">' + esc(avatarOf(it)) + '</span>' + esc(it.name) + (it.src === 'friend' && it.unknown ? '⚠️' : '') + '</button>';
     }
     h += '</div><div style="text-align:center;margin-top:14px;"><button type="button" onclick="personSwitch.closePicker()" style="padding:5px 20px;border-radius:14px;border:1px solid rgba(255,255,255,.25);background:transparent;color:var(--muted);font-size:11px;cursor:pointer;">やめる</button></div></div>';
     var o = document.createElement('div');
@@ -19386,7 +19418,7 @@ var personSwitch = (function(){
   else init();
 
   return {
-    go: go, remove: remove, resetAll: resetAll, addFriendPicked: addFriendPicked, toggleForm: toggleForm,
+    go: go, remove: remove, resetAll: resetAll, cycleMark: cycleMark, addFriendPicked: addFriendPicked, toggleForm: toggleForm,
     toggleEdit: toggleEdit, toggleCollapse: toggleCollapse, renameRow: renameRow, openFriendPicker: openFriendPicker, addManual: addManual,
     refreshActive: refreshActive, centerAll: centerAll, render: render, sync: sync, cardBarHTML: cardBarHTML, addCategory: addCategory, togglePanel: togglePanel, openPanel: openPanel, readOrPick: readOrPick, pick: pick, closePicker: closePicker
   };
