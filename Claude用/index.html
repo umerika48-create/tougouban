@@ -1956,7 +1956,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-20 柱ごとのキーワード・解説文</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-20 🔯の画面：編集モード後も仮の文が出る</span>
   </footer>
 </div>
 
@@ -19444,6 +19444,18 @@ function kanshiPillarTxtHTML(label, which) {
 }
 
 /* 🔯ボタン：月柱（月干＋月支）が同じ友達と、日柱（日干＋日支）が同じ友達を同時に表示 */
+/* 🔯の画面を開いたまま✏️編集モードに入った／文章を書き換えたときに、画面を作り直す
+   （仮の文は、作るときの編集モードの状態で出し分けているため） */
+function mdkRefresh() {
+  try {
+    var ov = document.getElementById('global-modal-overlay');
+    var ct = document.getElementById('global-modal-content');
+    if (!ov || !ct || ov.style.display === 'none' || !ct.querySelector('[data-mdk]') || !window._mdkArgs) return;
+    var sc = ct.scrollTop, a = window._mdkArgs;
+    showMonthDayKanshiFriends(a[0], a[1], a[2], a[3]);
+    ct.scrollTop = sc;
+  } catch (e) {}
+}
 function showMonthDayKanshiFriends(mKan, mShi, dKan, dShi) {
   var KAN10md = ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
   var SHI12md = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
@@ -19475,7 +19487,8 @@ function showMonthDayKanshiFriends(mKan, mShi, dKan, dShi) {
     }
     return h;
   }
-  var html = block('月柱・月支', 'month_p', mKan, mShi);
+  window._mdkArgs = [mKan, mShi, dKan, dShi];
+  var html = '<span data-mdk="1" style="display:none"></span>' + block('月柱・月支', 'month_p', mKan, mShi);
   var dayHtml = block('日柱・日支', 'day_p', dKan, dShi);
   if (html && dayHtml) {
     html += '<div style="height:1px;background:rgba(255,255,255,0.12);margin:16px 0;"></div>';
@@ -25673,6 +25686,7 @@ var TEXTEDIT = (function () {
   function toggle(force) {
     active = (typeof force === 'boolean') ? force : !active;
     document.body.classList.toggle('te-on', active);
+    if (typeof mdkRefresh === 'function') mdkRefresh();
     var fab = document.getElementById('te-fab');
     if (fab) fab.style.opacity = active ? '1' : '0.85';
     if (active) toast('編集モードです。直したい文章をタップしてください');
@@ -25782,6 +25796,7 @@ var TEXTEDIT = (function () {
     lsSet(LS_CACHE, cache);
     replaceOnScreen(oldText, newText);
     closeEditor();
+    if (typeof mdkRefresh === 'function') mdkRefresh();
     api('POST', '/set', { items: items }).then(function () {
       toast('保存しました');
     }).catch(function () {
@@ -25804,6 +25819,7 @@ var TEXTEDIT = (function () {
     lsSet(LS_CACHE, cache);
     replaceOnScreen(oldText, newText);
     closeEditor();
+    if (typeof mdkRefresh === 'function') mdkRefresh();
     if (!resetKeys.length) return;
     api('POST', '/reset', { keys: resetKeys }).then(function () {
       toast('元の文章に戻しました');
