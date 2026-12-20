@@ -17708,6 +17708,49 @@ function buildShichuuCompatHTML(bdA, bdB, ov) {
   if (!ov) {
     var _unkA = mA.unknown, _unkB = mB.unknown;
     var _alts = [];
+    if (_unkA && _unkB) {
+      /* 2人とも時間が不明：あなた／相手を別々に選べるようにする（片方だけ23時以降、などの組み合わせも見られる） */
+      var _candsP = [['12:00','正午'],['00:30','午前の早い時刻'],['22:30','夕方〜22時台'],['23:30','23時以降（翌日の日柱）']];
+      var _sigP = function(m) { return m.year_p.kan+','+m.year_p.shi+'/'+m.month_p.kan+','+m.month_p.shi+'/'+m.day_p.kan+','+m.day_p.shi; };
+      var _mkOpts = function(bd, m0) {
+        var o = [{ t: null, label: (m0.unkLabel || (m0.yak ? '23時以降' : '正午')) + '（いまの表示）' }], seen = {};
+        seen[_sigP(m0)] = 1;
+        _candsP.forEach(function(c) {
+          var mm = getMeishiki(bd, c[0], null);
+          if (!mm || !mm.day_p) return;
+          var k = _sigP(mm);
+          if (seen[k]) return;
+          seen[k] = 1;
+          o.push({ t: c[0], label: c[1] });
+        });
+        return o;
+      };
+      var _oA = _mkOpts(bdA, mA), _oB = _mkOpts(bdB, mB);
+      if (_oA.length > 1 || _oB.length > 1) {
+        var _g2 = 'scAlt' + Math.floor(Math.random() * 1e9);
+        var _w2 = '<div id="' + _g2 + '-0-0" data-a="0" data-b="0">' + html + '</div>';
+        var ia, ib;
+        for (ia = 0; ia < _oA.length; ia++) {
+          for (ib = 0; ib < _oB.length; ib++) {
+            if (ia === 0 && ib === 0) continue;
+            _w2 += '<div id="' + _g2 + '-' + ia + '-' + ib + '" style="display:none;">' + buildShichuuCompatHTML(bdA, bdB, { A: _oA[ia].t, B: _oB[ib].t }) + '</div>';
+          }
+        }
+        var _row = function(who, key, opts) {
+          var r = '<div style="margin:4px 0 2px;font-size:11px;color:#c8bcff;font-weight:700;">' + who + '</div><div>';
+          opts.forEach(function(o, k) {
+            var on = (k === 0);
+            r += '<button type="button" id="' + _g2 + '-' + key + k + '" onclick="event.stopPropagation();scAltPick(\'' + _g2 + '\',\'' + key + '\',' + k + ')" style="padding:4px 10px;margin:2px 4px 2px 0;border-radius:14px;border:1px solid ' + (on ? 'var(--accent)' : 'rgba(168,154,255,.4)') + ';background:' + (on ? 'var(--accent)' : 'transparent') + ';color:' + (on ? '#fff' : 'rgba(168,154,255,.9)') + ';font-size:11px;cursor:pointer;">' + o.label + '</button>';
+          });
+          return r + '</div>';
+        };
+        var _note2 = '<div style="margin-bottom:10px;padding:8px 12px;background:rgba(168,154,255,.08);border-radius:10px;border:1px solid rgba(168,154,255,.25);">'
+          + '<div style="font-size:11px;color:#c8bcff;font-weight:700;margin-bottom:4px;">⏱ あなたと相手の出生時間が不明です</div>'
+          + '<div style="font-size:11px;color:var(--muted);line-height:1.6;margin-bottom:6px;">時間によって、日柱や月柱が変わる可能性があります。あなたと相手を、それぞれ別々に選んで見比べられます。（相性カードが使うのは日柱と月柱です）</div>'
+          + _row('あなた', 'a', _oA) + _row('相手', 'b', _oB) + '</div>';
+        return _note2 + _w2;
+      }
+    }
     if (_unkA || _unkB) {
       var _cands = [['12:00','正午に生まれた場合'],['00:30','午前の早い時刻に生まれた場合'],['22:30','夕方〜22時台に生まれた場合'],['23:30','23時以降に生まれた場合（翌日の日柱）']];
       var _sig = function(m) { return m.year_p.kan+','+m.year_p.shi+'/'+m.month_p.kan+','+m.month_p.shi+'/'+m.day_p.kan+','+m.day_p.shi; };
@@ -17750,6 +17793,31 @@ function buildShichuuCompatHTML(bdA, bdB, ov) {
   }
 
   return html;
+}
+
+/* 2人とも時間不明のとき：あなた／相手を別々に選ぶ（key は 'a' か 'b'、k は選んだ番号） */
+function scAltPick(gid, key, k) {
+  var cur = null, i, j, d;
+  for (i = 0; i < 6 && !cur; i++) { for (j = 0; j < 6 && !cur; j++) { d = document.getElementById(gid + '-' + i + '-' + j); if (d && d.style.display !== 'none') cur = { a: i, b: j }; } }
+  if (!cur) cur = { a: 0, b: 0 };
+  if (key === 'a') cur.a = k; else cur.b = k;
+  for (i = 0; i < 6; i++) {
+    for (j = 0; j < 6; j++) {
+      d = document.getElementById(gid + '-' + i + '-' + j);
+      if (d) d.style.display = (i === cur.a && j === cur.b) ? '' : 'none';
+    }
+  }
+  var ks = ['a', 'b'], q, b, on;
+  for (q = 0; q < 2; q++) {
+    for (i = 0; i < 6; i++) {
+      b = document.getElementById(gid + '-' + ks[q] + i);
+      if (!b) break;
+      on = (i === (q === 0 ? cur.a : cur.b));
+      b.style.background = on ? 'var(--accent)' : 'transparent';
+      b.style.color = on ? '#fff' : 'rgba(168,154,255,.9)';
+      b.style.borderColor = on ? 'var(--accent)' : 'rgba(168,154,255,.4)';
+    }
+  }
 }
 
 /* 時間不明の別パターンの切り替え */
