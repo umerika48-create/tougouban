@@ -1956,7 +1956,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-20 節入り日の3パターン</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-20 柱ごとの解説文</span>
   </footer>
 </div>
 
@@ -19397,6 +19397,30 @@ function showMonthPillarKanshiFriends(kanIdx, shiIdx) {
   showModal(html);
 }
 
+/* 🔯の画面（同じ月柱・日柱の友達が並ぶ画面）に出す「柱ごとの解説文」。干支60個ぶん、月柱用と日柱用。
+   まだ書いていないものは「（〇〇・月柱の解説をここに書く）」という仮の文が入っていて、
+   ✏️編集モードのときだけ画面に出る。その仮の文をタップして書き換えると、ふだんの画面にも出る */
+var KANSHI_PILLAR_TXT = (function () {
+  var K = ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
+  var S = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+  var t = {};
+  for (var i = 0; i < 60; i++) {
+    var lb = K[i % 10] + S[i % 12];
+    t[lb] = { month: '（' + lb + '・月柱の解説をここに書く）', day: '（' + lb + '・日柱の解説をここに書く）' };
+  }
+  return t;
+})();
+function kanshiPillarTxtHTML(label, which) {
+  var e = (typeof KANSHI_PILLAR_TXT !== 'undefined') ? KANSHI_PILLAR_TXT[label] : null;
+  var tx = e ? e[which] : '';
+  if (!tx) return '';
+  var isPh = /^（.{2}・[月日]柱の解説をここに書く）$/.test(tx);
+  var editing = document.body.classList.contains('te-on');
+  if (isPh && !editing) return '';
+  var safe = String(tx).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/\n/g, '<br>');
+  return '<div style="font-size:13px;line-height:1.8;color:' + (isPh ? 'var(--muted)' : 'var(--text,#eee)') + ';margin:0 0 12px;">' + safe + '</div>';
+}
+
 /* 🔯ボタン：月柱（月干＋月支）が同じ友達と、日柱（日干＋日支）が同じ友達を同時に表示 */
 function showMonthDayKanshiFriends(mKan, mShi, dKan, dShi) {
   var KAN10md = ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
@@ -19426,6 +19450,7 @@ function showMonthDayKanshiFriends(mKan, mShi, dKan, dShi) {
     } else {
       h += '<div style="margin-bottom:10px;"></div>';
     }
+    h += kanshiPillarTxtHTML(label, key === 'month_p' ? 'month' : 'day');
     if (names.length === 0) {
       h += '<div style="font-size:13px;color:var(--muted);">該当する友達データが見つかりませんでした。</div>';
     } else {
