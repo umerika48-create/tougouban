@@ -1956,7 +1956,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-19 相性：合う干</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-20 節入り日の3パターン</span>
   </footer>
 </div>
 
@@ -5307,6 +5307,56 @@ function getSolarTimeInfo(yr, mo, da, hourVal, minVal, cityData) {
   };
 }
 
+/* ---- 時刻不明のとき、節入り日は3つの時間帯に分けて見られる ----
+   0時(false)＝正午／23時(true)＝23:30で翌日の日柱／'alt'＝もう1つの時間帯（節入りをはさんで反対側）。
+   節入りの日でなければ 'alt' は使わず、従来どおり0時・23時の2つ */
+function sekkiTimeOn(yr, mo, da) {
+  try {
+    var data = SEKKI[yr];
+    if (!data) return null;
+    for (var i = 0; i < data.length; i++) {
+      var d = data[i];
+      if (d && d[0] === mo && d[1] === da) return [d[2], d[3]];
+    }
+  } catch (e) {}
+  return null;
+}
+function yakFmtHM(h, m) { return h + ':' + (m < 10 ? '0' : '') + m; }
+/* mode(false/true/'alt')に対する、年柱・月柱用の時刻dtと日柱用の日時nic */
+function yakUnkTimes(yr, mo, da, mode) {
+  if (mode === true) {
+    return { dt: new Date(yr, mo - 1, da, 23, 30, 0, 0), nic: new Date(yr, mo - 1, da + 1, 0, 30, 0, 0), mode: true };
+  }
+  if (mode === 'alt') {
+    var T = sekkiTimeOn(yr, mo, da);
+    if (T) {
+      var tm = T[0] * 60 + T[1], xm, nicNext = false;
+      if (tm <= 720) { xm = (tm > 30) ? 30 : Math.max(tm - 1, 0); }          /* 節入りより前（当日の早い時刻） */
+      else if (tm < 1380) { xm = tm; }                                          /* 節入りの後（当日の夕方まで） */
+      else if (tm > 1410) { xm = 1439; nicNext = true; }                        /* 23時台で節入りの後 */
+      else { xm = Math.min(1380, tm - 1); nicNext = true; }                     /* 23時台で節入りの前 */
+      var xd = new Date(yr, mo - 1, da, Math.floor(xm / 60), xm % 60, 0, 0);
+      return { dt: xd, nic: nicNext ? new Date(yr, mo - 1, da + 1, 0, 30, 0, 0) : xd, mode: 'alt' };
+    }
+  }
+  var noon = new Date(yr, mo - 1, da, 12, 0, 0, 0);
+  return { dt: noon, nic: noon, mode: false };
+}
+/* 節入り日の時間帯の並び（早い順）。節入り日でなければ null。[{mode,label}] */
+function yakSegments(yr, mo, da) {
+  var T = sekkiTimeOn(yr, mo, da);
+  if (!T) return null;
+  var tm = T[0] * 60 + T[1], P = yakFmtHM(T[0], T[1]);
+  if (tm <= 720) return [{ mode: 'alt', label: P + '前' }, { mode: false, label: P + '〜22:59' }, { mode: true, label: '23時以降' }];
+  if (tm < 1380) return [{ mode: false, label: P + '前' }, { mode: 'alt', label: (tm >= 1379 ? P : P + '〜22:59') }, { mode: true, label: '23時以降' }];
+  if (tm <= 1410) return [{ mode: false, label: '23時前' }, { mode: 'alt', label: '23:00〜' + P + '前' }, { mode: true, label: P + '以降' }];
+  return [{ mode: false, label: '23時前' }, { mode: true, label: '23:00〜' + P + '前' }, { mode: 'alt', label: P + '以降' }];
+}
+function yakModeLabel(yr, mo, da, mode) {
+  var sg = yakSegments(yr, mo, da);
+  if (sg) { for (var i = 0; i < sg.length; i++) { if (sg[i].mode === mode) return sg[i].label; } }
+  return mode === true ? '23時以降' : '正午';
+}
 function getNatalPillars(birthdate, timeStr, cityData, yakMode) {
   var parts = (birthdate || '').split('-');
   var yr = parseInt(parts[0], 10), mo = parseInt(parts[1], 10), da = parseInt(parts[2], 10);
@@ -5318,17 +5368,19 @@ function getNatalPillars(birthdate, timeStr, cityData, yakMode) {
     minVal = parseInt(t4.slice(2, 4), 10);
     if (hourVal > 23 || minVal > 59) { unknown = true; hourVal = 0; minVal = 0; }
   }
-  var year_p, month_p, day_p, hour_p = null, yak = false, solar = null, deltaMin = 0, jstDate = null;
+  var year_p, month_p, day_p, hour_p = null, yak = false, solar = null, deltaMin = 0, jstDate = null, unkMode = null;
   if (unknown) {
     /* 時刻不明：0時モード＝正午で計算。23時モード（yakMode===true）＝23:30として、年柱・月柱は23:30時点、日柱は翌日。
        命式カード・友達リストと同じ扱い（時刻不明のときの既定は0時モード） */
     var yakU = (yakMode === true);
-    var noon = new Date(yr, mo - 1, da, yakU ? 23 : 12, yakU ? 30 : 0, 0, 0);
+    var _ut = yakUnkTimes(yr, mo, da, yakMode);
+    var noon = _ut.dt;
     jstDate = noon;
     year_p = calcNenchu(noon);
     month_p = calcGetschu(noon, year_p.kan);
-    day_p = calcNicchu(yakU ? new Date(yr, mo - 1, da + 1, 0, 30, 0, 0) : noon);
+    day_p = calcNicchu(_ut.nic);
     yak = yakU;
+    unkMode = _ut.mode;
   } else {
     var si = getSolarTimeInfo(yr, mo, da, hourVal, minVal, cityData);
     solar = si.solar; deltaMin = si.deltaMin; jstDate = si.jst;
@@ -5340,7 +5392,7 @@ function getNatalPillars(birthdate, timeStr, cityData, yakMode) {
     hour_p = calcJicchu(solar.getHours(), solar.getMinutes(), day_p.kan);
   }
   return { year_p: year_p, month_p: month_p, day_p: day_p, hour_p: hour_p, yak: yak, unknown: unknown,
-           hourVal: hourVal, minVal: minVal, solar: solar, deltaMin: deltaMin, jst: jstDate };
+           hourVal: hourVal, minVal: minVal, solar: solar, deltaMin: deltaMin, jst: jstDate, unkMode: unkMode, unkLabel: (unkMode === null ? '' : yakModeLabel(yr, mo, da, unkMode)) };
 }
 
 /* 生年月日（文字列）しか渡されない関数のために、画面上の「あなた／相手」のどちらの時刻かを探す */
@@ -5348,7 +5400,7 @@ function getNatalPillars(birthdate, timeStr, cityData, yakMode) {
 window._yakChoice = {};
 function setYakChoice(who, bd, time, val) {
   if (!window._yakChoice) window._yakChoice = {};
-  window._yakChoice[who] = { bd: bd || '', time: (time || '').replace(/[^0-9]/g, ''), val: !!val };
+  window._yakChoice[who] = { bd: bd || '', time: (time || '').replace(/[^0-9]/g, ''), val: (val === 'alt' ? 'alt' : !!val) };
 }
 function getYakChoice(who, bd, time) {
   var c = window._yakChoice && window._yakChoice[who];
@@ -10215,17 +10267,19 @@ function buildShichuuCardHTML(birthdate, optTime, optCityData, isPartner, hideTa
     var _cityData=optCityData!==undefined?optCityData:window._normalCityData;
     var _si = unknownTime ? null : getSolarTimeInfo(yr,mo,da,hourVal,minVal,_cityData);
     // 夜子時対応（_yakodokiの設定に従う）。判定は真太陽時が23時以降かどうか
-    var _yak = (typeof window._yakodoki !== 'undefined') ? window._yakodoki : true;
-    /* 時刻不明：0時モード＝正午、23時モード＝23:30として年柱・月柱を判定（getNatalPillars・友達リストと同じ） */
-    var birthDT = unknownTime ? new Date(yr,mo-1,da,_yak?23:12,_yak?30:0,0,0) : _si.jst;   // 年柱・月柱用
+    var _yakRaw = (typeof window._yakodoki !== 'undefined') ? window._yakodoki : true;
+    var _yak = (_yakRaw === true);   /* 'alt'（節入り日のもう1つの時間帯）は23時扱いにしない */
+    /* 時刻不明：0時モード＝正午、23時モード＝23:30、'alt'＝節入りの反対側の時間帯として年柱・月柱を判定（getNatalPillars・友達リストと同じ） */
+    var _unkT = unknownTime ? yakUnkTimes(yr,mo,da,_yakRaw) : null;
+    var birthDT = unknownTime ? _unkT.dt : _si.jst;   // 年柱・月柱用
     var solarDT = unknownTime ? birthDT : _si.solar;                          // 日柱・時柱用（真太陽時）
     var nicchiDate=solarDT;
     if(!unknownTime && _yak && solarDT.getHours()>=23){
       nicchiDate=new Date(solarDT.getFullYear(),solarDT.getMonth(),solarDT.getDate()+1,0,30,0,0);
     }
     // 時刻不明で23時タブ選択中 → 翌日切替
-    if(unknownTime && _yak){
-      nicchiDate=new Date(yr,mo-1,da+1,0,30,0,0);
+    if(unknownTime){
+      nicchiDate=_unkT.nic;
     }
 
     // 四柱計算
@@ -10240,7 +10294,7 @@ function buildShichuuCardHTML(birthdate, optTime, optCityData, isPartner, hideTa
 
     var _yakLabel = '';
     if(unknownTime){
-      _yakLabel = (typeof window._yakodoki !== 'undefined' && window._yakodoki === true) ? '（23時以降）' : '（正午）';
+      _yakLabel = (_yakRaw === 'alt' && sekkiTimeOn(yr,mo,da)) ? '（' + yakModeLabel(yr,mo,da,'alt') + '）' : ((_yakRaw === true) ? '（23時以降）' : '（正午）');
     }
     var birthStr=yr+'年'+mo+'月'+da+'日'+(unknownTime ? _yakLabel : '　'+('0'+hourVal).slice(-2)+':'+('0'+minVal).slice(-2));
     if(!unknownTime && _si && _si.deltaMin){
@@ -10297,8 +10351,9 @@ function buildShichuuCardHTML(birthdate, optTime, optCityData, isPartner, hideTa
     }
     /* このカードが「あなた」「相手」のどちらのものかを、0時/23時ボタンに持たせる（画面の状態に頼らない） */
     window.__yakBuildWho = isPartner ? 'partner' : 'me';
+    window.__yakBuildBd = birthdate;
     var _resultHTML;
-    try { _resultHTML = renderResult(year_p,month_p,day_p,hour_p,birthStr,unknownTime,hideTabs,personName); } finally { window.__yakBuildWho = ''; }
+    try { _resultHTML = renderResult(year_p,month_p,day_p,hour_p,birthStr,unknownTime,hideTabs,personName); } finally { window.__yakBuildWho = ''; window.__yakBuildBd = ''; }
     // 基本性格カードを折りたたみ式にして五行バランスカードより後に移動
     _resultHTML = reorderResultCards(_resultHTML);
     // 星座ラベルを追加（DOM操作）
@@ -17387,7 +17442,7 @@ function buildShichuuCompatHTML(bdA, bdB, ov) {
       nikkan: day_p ? KAN10[day_p.kan] : null,
       nisshi: day_p ? SHI12[day_p.shi] : null,
       getsshi: month_p ? SHI12[month_p.shi] : null,
-      yak: np.yak, unknown: np.unknown, hourVal: np.hourVal, minVal: np.minVal, solar: np.solar, deltaMin: np.deltaMin
+      yak: np.yak, unkMode: np.unkMode, unkLabel: np.unkLabel, unknown: np.unknown, hourVal: np.hourVal, minVal: np.minVal, solar: np.solar, deltaMin: np.deltaMin
     };
   }
 
@@ -17665,8 +17720,8 @@ function buildShichuuCompatHTML(bdA, bdB, ov) {
       var wrap = '<div id="' + _gid + '-0">' + html + '</div>';
       /* いまの表示が「正午（0時扱い）」か「23時以降」かは、命式カードで選んだ0時/23時に従う */
       var _curParts = [];
-      if (_unkA) _curParts.push(mA.yak ? '23時以降' : '正午');
-      if (_unkB) _curParts.push(mB.yak ? '23時以降' : '正午');
+      if (_unkA) _curParts.push(mA.unkLabel || (mA.yak ? '23時以降' : '正午'));
+      if (_unkB) _curParts.push(mB.unkLabel || (mB.yak ? '23時以降' : '正午'));
       var _curLbl;
       if (_curParts.length === 2 && _curParts[0] !== _curParts[1]) _curLbl = 'あなた：' + _curParts[0] + '／相手：' + _curParts[1] + 'で計算（いまの表示）';
       else _curLbl = _curParts[0] + 'で計算（いまの表示）';
@@ -19388,7 +19443,7 @@ function showMonthDayKanshiFriends(mKan, mShi, dKan, dShi) {
 }
 
 function getFriendMeishiki(forceYakodoki) {
-  var isYak = (forceYakodoki !== undefined) ? forceYakodoki : (typeof window._yakodoki !== 'undefined' ? window._yakodoki : false);
+  var isYak = (forceYakodoki !== undefined) ? forceYakodoki : (typeof window._yakodoki !== 'undefined' ? (window._yakodoki === true) : false);
   // 0時用・23時用の2種キャッシュ
   var cacheKey = isYak ? '_yak' : '_nor';
   if(!window._friendMeishikiCache) window._friendMeishikiCache = {};
@@ -19475,7 +19530,7 @@ function sekkiNoteHTML(dateStr, timeStr) {
   var what = si.year ? '月柱と年柱' : '月柱';
   var msg;
   if (si.side === 'unknown') {
-    msg = '生まれた時刻が不明です。節入りは ' + si.time + ' なので、それより前か後かで' + what + 'が変わります（今は正午で計算）。';
+    msg = '生まれた時刻が不明です。節入りは ' + si.time + ' なので、それより前か後かで' + what + 'が変わります。命式カードのボタンで、時間帯ごとの3パターンを見比べられます。';
   } else if (si.side === 'before') {
     msg = '生まれた ' + si.birth + ' は節入りの前なので、' + (si.year ? '前の年・前の月' : '前の月') + 'の' + what + 'で計算しています。';
   } else {
@@ -21823,6 +21878,22 @@ function renderResult(year_p, month_p, day_p, hour_p, birthStr, unknownTime, hid
   });
   var _yakWhoArg = window.__yakBuildWho ? (",'" + window.__yakBuildWho + "'") : '';
   var _toggleHTML = '<div style="margin-bottom:8px;padding:6px 10px;background:rgba(184,150,46,0.08);border-radius:8px;display:flex;align-items:center;justify-content:space-between;">' + '<div style="display:flex;align-items:center;gap:6px;">' + '<button onclick="setYakodoki(true' + _yakWhoArg + ')" id="yak-btn-23" style="padding:2px 8px;border-radius:10px;font-size:10px;cursor:pointer;border:1px solid ' + (window._yakodoki === true ? 'var(--sk-gold)' : 'rgba(184,150,46,0.3)') + ';background:' + (window._yakodoki === true ? 'var(--sk-gold)' : 'transparent') + ';color:' + (window._yakodoki === true ? '#000' : 'var(--sk-silver-dim)') + ';font-weight:' + (window._yakodoki === true ? '700' : '400') + ';">23時</button>' + '<button onclick="setYakodoki(false' + _yakWhoArg + ')" id="yak-btn-0" style="padding:2px 8px;border-radius:10px;font-size:10px;cursor:pointer;border:1px solid ' + (window._yakodoki === false ? 'var(--sk-gold)' : 'rgba(184,150,46,0.3)') + ';background:' + (window._yakodoki === false ? 'var(--sk-gold)' : 'transparent') + ';color:' + (window._yakodoki === false ? '#000' : 'var(--sk-silver-dim)') + ';font-weight:' + (window._yakodoki === false ? '700' : '400') + ';">0時</button>' + '</div>' + '</div>';
+  /* 時刻不明で、生まれた日が節入りの日なら、3つの時間帯（節入りの前・後・23時以降）から選べるボタンにする */
+  try {
+    var _sgBd = String(window.__yakBuildBd || '').split('-');
+    var _sgs = (unknownTime && _sgBd.length === 3) ? yakSegments(parseInt(_sgBd[0],10), parseInt(_sgBd[1],10), parseInt(_sgBd[2],10)) : null;
+    if (_sgs) {
+      var _cur3 = (window._yakodoki === true) ? true : ((window._yakodoki === 'alt') ? 'alt' : false);
+      var _bt3 = '';
+      for (var _si3 = 0; _si3 < _sgs.length; _si3++) {
+        var _g = _sgs[_si3], _on3 = (_g.mode === _cur3);
+        var _id3 = (_g.mode === true) ? 'yak-btn-23' : (_g.mode === 'alt' ? 'yak-btn-alt' : 'yak-btn-0');
+        var _arg3 = (_g.mode === 'alt') ? "'alt'" : String(_g.mode);
+        _bt3 += '<button onclick="setYakodoki(' + _arg3 + _yakWhoArg + ')" id="' + _id3 + '" style="padding:2px 8px;border-radius:10px;font-size:10px;cursor:pointer;border:1px solid ' + (_on3 ? 'var(--sk-gold)' : 'rgba(184,150,46,0.3)') + ';background:' + (_on3 ? 'var(--sk-gold)' : 'transparent') + ';color:' + (_on3 ? '#000' : 'var(--sk-silver-dim)') + ';font-weight:' + (_on3 ? '700' : '400') + ';">' + _g.label + '</button>';
+      }
+      _toggleHTML = '<div style="margin-bottom:8px;padding:6px 10px;background:rgba(184,150,46,0.08);border-radius:8px;"><div style="font-size:10px;color:var(--sk-silver-dim);margin-bottom:4px;">節入りの日：生まれた時刻のあたりを選んでください</div><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' + _bt3 + '</div></div>';
+    }
+  } catch (_e3) {}
   // 生年月日表示文字列を生成（birthStrは既に「1986年4月30日 13:17 福岡」形式）
   /* 「（真太陽時 前日23:47）」は先に取り出しておく（残すと時刻・出生地と取り違えて括弧が重なる） */
   var _bsSolar = '';
@@ -24759,18 +24830,15 @@ function setYakodoki(enabled, who) {
   var _yTm = (_yWho === 'partner') ? window._compatBirthTime : window._normalBirthTime;
   setYakChoice(_yWho, _yBd, _yTm, enabled);
   // ボタン方式のスタイル更新（全ボタン）
-  document.querySelectorAll('#yak-btn-23').forEach(function(btn){
-    btn.style.background = enabled ? 'var(--gold)' : 'transparent';
-    btn.style.color = enabled ? '#000' : 'var(--muted)';
-    btn.style.borderColor = enabled ? 'var(--gold)' : 'rgba(184,150,46,0.3)';
-    btn.style.fontWeight = enabled ? '700' : '400';
-  });
-  document.querySelectorAll('#yak-btn-0').forEach(function(btn){
-    btn.style.background = enabled ? 'transparent' : 'var(--gold)';
-    btn.style.color = enabled ? 'var(--muted)' : '#000';
-    btn.style.borderColor = enabled ? 'rgba(184,150,46,0.3)' : 'var(--gold)';
-    btn.style.fontWeight = enabled ? '400' : '700';
-  });
+  var _yOn = function(btn, on){
+    btn.style.background = on ? 'var(--gold)' : 'transparent';
+    btn.style.color = on ? '#000' : 'var(--muted)';
+    btn.style.borderColor = on ? 'var(--gold)' : 'rgba(184,150,46,0.3)';
+    btn.style.fontWeight = on ? '700' : '400';
+  };
+  document.querySelectorAll('#yak-btn-23').forEach(function(btn){ _yOn(btn, enabled === true); });
+  document.querySelectorAll('#yak-btn-0').forEach(function(btn){ _yOn(btn, enabled === false); });
+  document.querySelectorAll('#yak-btn-alt').forEach(function(btn){ _yOn(btn, enabled === 'alt'); });
   // 現在どちら（あなた/相手）を表示中か判定
   var opt = document.getElementById('loveSituation');
   var v = opt ? opt.value : 'meeting';
