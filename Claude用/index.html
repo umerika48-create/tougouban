@@ -1958,7 +1958,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-21 複数人タグ：2段・長押しで並び替え・折りたたみ</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-21 🚨を名前の前に表示（命式表・人物タブ）</span>
   </footer>
 </div>
 
@@ -6101,7 +6101,7 @@ function showHenseiTagPopup(tagKey) {
       }
       var hLbl = n + hSeasonSuffix;
       var hItemStyle = hSeasonStyle || 'background:rgba(184,150,46,0.08);border:1px solid rgba(184,150,46,0.2);color:var(--text);';
-      html += '<div class="sfp-item" data-name="' + n.replace(/"/g,'&quot;') + '" data-unknown="false" style="padding:10px 14px;margin-bottom:6px;border-radius:10px;' + hItemStyle + 'cursor:pointer;font-size:14px;">' + hLbl + '</div>';
+      html += '<div class="sfp-item" data-name="' + n.replace(/"/g,'&quot;') + '" data-unknown="false" data-plain="1" style="padding:10px 14px;margin-bottom:6px;border-radius:10px;' + hItemStyle + 'cursor:pointer;font-size:14px;">' + hLbl + '</div>';
     }
   });
   descEl.innerHTML = html;
@@ -6109,6 +6109,8 @@ function showHenseiTagPopup(tagKey) {
     el.addEventListener('click', function(){
       var name = this.getAttribute('data-name');
       var isUnk = this.getAttribute('data-unknown') === 'true';
+      /* 23時台生まれの人を一覧の名前から開いたときは、ほかの画面と同じく「23時」を最初の表示にする（0時は切替ボタンで） */
+      if(this.getAttribute('data-plain') === '1' && typeof isBorderFriend === 'function' && isBorderFriend(name)) isUnk = undefined;
       document.getElementById('hjPanel').classList.remove('open');
       document.getElementById('hjOverlay').classList.remove('open');
       showFriendMeishiki(name, isUnk);
@@ -6811,7 +6813,7 @@ function showShichuuFriendPopup(key) {
         + '</div>';
     } else {
       var itemStyle = seasonStyle || 'background:rgba(184,150,46,0.08);border:1px solid rgba(184,150,46,0.2);color:var(--text);';
-      html += '<div class="sfp-item" data-name="' + n.replace(/"/g,'&quot;') + '" data-unknown="false" style="padding:10px 14px;margin-bottom:6px;border-radius:10px;' + itemStyle + 'cursor:pointer;font-size:14px;">' + lbl + '</div>';
+      html += '<div class="sfp-item" data-name="' + n.replace(/"/g,'&quot;') + '" data-unknown="false" data-plain="1" style="padding:10px 14px;margin-bottom:6px;border-radius:10px;' + itemStyle + 'cursor:pointer;font-size:14px;">' + lbl + '</div>';
     }
   });
   descEl.innerHTML = html;
@@ -6819,6 +6821,8 @@ function showShichuuFriendPopup(key) {
     el.addEventListener('click', function(){
       var name = this.getAttribute('data-name');
       var isUnk = this.getAttribute('data-unknown') === 'true';
+      /* 23時台生まれの人を一覧の名前から開いたときは、ほかの画面と同じく「23時」を最初の表示にする（0時は切替ボタンで） */
+      if(this.getAttribute('data-plain') === '1' && typeof isBorderFriend === 'function' && isBorderFriend(name)) isUnk = undefined;
       document.getElementById('hjPanel').classList.remove('open');
       document.getElementById('hjOverlay').classList.remove('open');
       showFriendMeishiki(name, isUnk);
@@ -10240,6 +10244,8 @@ function toggleAccordion(id) {
 /* 四柱推命命式カード（通常鑑定用） */
 function buildShichuuCardHTML(birthdate, optTime, optCityData, isPartner, hideTabs, personName) {
   if(!birthdate) return '';
+  /* 23時台生まれ・節入りの日生まれの人は、名前の前に🚨を付ける */
+  if(personName && typeof borderMark === 'function' && borderMark(personName)) personName = '🚨 ' + personName;
   try {
     var parts=birthdate.split('-');
     if(parts.length<3) return '';
@@ -19069,7 +19075,7 @@ var personSwitch = (function(){
     var on = (it.id === st.active);
     return '<span class="psw-chipwrap" style="display:inline-flex;align-items:center;flex:0 0 auto;margin-right:6px;">' +
       '<button type="button" class="psw-chip' + (on ? ' on' : '') + '" data-i="' + i + '" onclick="personSwitch.go(' + i + ')"' + (compact ? ' style="font-size:10px;"' : '') + '><span class="psw-av">' + esc(avatarOf(it)) + '</span>' +
-      esc(it.name) + (it.src === 'friend' && it.unknown ? '⚠️' : '') + '</button>' +
+      esc(it.name) + (it.src === 'friend' && it.unknown ? '⚠️' : '') + (it.id !== 'self' && typeof borderMark === 'function' ? borderMark(it.name) : '') + '</button>' +
       ((!compact && st.edit) ? '<button type="button" onclick="personSwitch.cycleMark(' + i + ')" aria-label="マークを変える" style="margin-left:3px;width:24px;height:24px;border-radius:12px;border:1px solid rgba(232,201,106,.7);background:rgba(232,201,106,.12);color:#f1dc8f;font-size:12px;cursor:pointer;line-height:1;padding:0;">' + (it.mark && MARKS.indexOf(it.mark) !== -1 ? esc(it.mark) : '\u25EF') + '</button>' : '') +
       ((!compact && st.edit) ? '<button type="button" onclick="personSwitch.remove(' + i + ')" aria-label="外す" style="margin-left:3px;width:22px;height:22px;border-radius:11px;border:1px solid #f87171;background:rgba(248,113,113,.15);color:#f87171;font-size:11px;font-weight:700;cursor:pointer;line-height:1;">✕</button>' : '') +
       '</span>';
