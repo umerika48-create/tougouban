@@ -1831,7 +1831,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
     #psw-panel{max-height:0;opacity:0;overflow:hidden;transition:max-height .4s ease,opacity .3s ease,margin .3s ease;margin-top:0;}
     #psw-wrap.open #psw-panel{max-height:900px;opacity:1;margin-top:10px;}
     #psw-inner{position:relative;padding:14px 14px 10px;border-radius:20px;border:1px solid rgba(232,201,106,.35);background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(168,154,255,.06) 60%,rgba(232,201,106,.05));box-shadow:0 8px 30px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.08);}
-    .psw-chip{display:inline-flex;align-items:center;gap:7px;padding:4px 13px 4px 4px;border-radius:20px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:var(--text);transition:transform .15s,background .2s,border-color .2s;}
+    .psw-chip{display:inline-flex;align-items:center;gap:7px;padding:4px 13px 4px 4px;border-radius:20px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:var(--text);transition:transform .15s,background .2s,border-color .2s;}
     .psw-chip:active{transform:scale(.96);}
     .psw-chip{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
     .psw-chip .psw-av{width:24px;height:24px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;background:rgba(255,255,255,.12);color:#e8dcc0;}
@@ -18991,7 +18991,7 @@ var personSwitch = (function(){
     textOf(it);
     var on = (it.id === st.active);
     return '<span class="psw-chipwrap" style="display:inline-flex;align-items:center;flex:0 0 auto;margin-right:6px;">' +
-      '<button type="button" class="psw-chip' + (on ? ' on' : '') + '" data-i="' + i + '" onclick="personSwitch.go(' + i + ')"' + (compact ? ' style="font-size:11px;"' : '') + '><span class="psw-av">' + esc(avatarOf(it)) + '</span>' +
+      '<button type="button" class="psw-chip' + (on ? ' on' : '') + '" data-i="' + i + '" onclick="personSwitch.go(' + i + ')"' + (compact ? ' style="font-size:10px;"' : '') + '><span class="psw-av">' + esc(avatarOf(it)) + '</span>' +
       esc(it.name) + (it.src === 'friend' && it.unknown ? '⚠️' : '') + '</button>' +
       ((!compact && st.edit) ? '<button type="button" onclick="personSwitch.cycleMark(' + i + ')" aria-label="マークを変える" style="margin-left:3px;width:24px;height:24px;border-radius:12px;border:1px solid rgba(232,201,106,.7);background:rgba(232,201,106,.12);color:#f1dc8f;font-size:12px;cursor:pointer;line-height:1;padding:0;">' + (it.mark && MARKS.indexOf(it.mark) !== -1 ? esc(it.mark) : '\u25EF') + '</button>' : '') +
       ((!compact && st.edit) ? '<button type="button" onclick="personSwitch.remove(' + i + ')" aria-label="外す" style="margin-left:3px;width:22px;height:22px;border-radius:11px;border:1px solid #f87171;background:rgba(248,113,113,.15);color:#f87171;font-size:11px;font-weight:700;cursor:pointer;line-height:1;">✕</button>' : '') +
@@ -19122,6 +19122,20 @@ var personSwitch = (function(){
     if(st.active === id && cur && cur.mark) applyMarkMode(cur);
     if(st.active === id) run();
     else if(typeof refreshCardBars === 'function') refreshCardBars();
+  }
+
+  /* いま選んでいる人のマークから、時刻不明のときの既定（true＝23時、false＝0時）を返す。
+     マークが無い人・生年月日が違う人（相性の相手など）は undefined */
+  function markDefault(bd){
+    var act = null, i;
+    for(i = 0; i < st.list.length; i++){ if(st.list[i].id === st.active) act = st.list[i]; }
+    if(!act || !act.mark) return undefined;
+    var a = String(textOf(act) || '').replace(/[^0-9]/g, '').slice(0, 8);
+    var b = String(bd || '').replace(/[^0-9]/g, '').slice(0, 8);
+    if(!a || a !== b) return undefined;
+    if(act.mark === MARKS[1]) return true;
+    if(act.mark === MARKS[0] || act.mark === MARKS[2]) return false;
+    return undefined;
   }
 
   /* 切り替えリストの全員を外す（リセット）。友達データ帳のデータは消えない。共有しているので、スマホとPCの両方が空になる */
@@ -19457,7 +19471,7 @@ var personSwitch = (function(){
   else init();
 
   return {
-    go: go, remove: remove, resetAll: resetAll, cycleMark: cycleMark, setMark: setMark, addFriendPicked: addFriendPicked, toggleForm: toggleForm,
+    go: go, remove: remove, resetAll: resetAll, cycleMark: cycleMark, setMark: setMark, markDefault: markDefault, addFriendPicked: addFriendPicked, toggleForm: toggleForm,
     toggleEdit: toggleEdit, toggleCollapse: toggleCollapse, renameRow: renameRow, openFriendPicker: openFriendPicker, addManual: addManual,
     refreshActive: refreshActive, centerAll: centerAll, render: render, sync: sync, cardBarHTML: cardBarHTML, addCategory: addCategory, togglePanel: togglePanel, openPanel: openPanel, readOrPick: readOrPick, pick: pick, closePicker: closePicker
   };
@@ -25326,8 +25340,14 @@ function updateYakodokiDefault(timeStr4, unknownTime, birthdate, cityData) {
       }
     }
   }
-  // 時刻不明のときはデフォルト0時（false）
-  if(unknownTime) is23 = false;
+  // 時刻不明のときはデフォルト0時（false）。ただし、選んでいる人にマークがあれば、🌙＝23時／☀️・❓＝0時
+  if(unknownTime){
+    is23 = false;
+    try {
+      var _md = (window.personSwitch && personSwitch.markDefault) ? personSwitch.markDefault(birthdate) : undefined;
+      if(_md !== undefined) is23 = _md;
+    } catch(_e) {}
+  }
   // window._yakodokiを更新
   window._yakodoki = is23;
   document.querySelectorAll('#yak-btn-23').forEach(function(btn){
