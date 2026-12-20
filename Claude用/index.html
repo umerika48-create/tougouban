@@ -1956,7 +1956,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-20 柱ごとの解説文</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-20 柱ごとのキーワード・解説文</span>
   </footer>
 </div>
 
@@ -19410,6 +19410,28 @@ var KANSHI_PILLAR_TXT = (function () {
   }
   return t;
 })();
+/* 干支ごとの一言キーワード（例：「甘え下手」）。KANSHI_KEYWORD に無い干支用。月柱・日柱の両方に出る。
+   書いていないものは、✏️編集モードのときだけ仮の文が出る。タップして書き換える */
+var KANSHI_KW_TXT = (function () {
+  var K = ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
+  var S = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+  var t = {};
+  for (var i = 0; i < 60; i++) { var lb = K[i % 10] + S[i % 12]; t[lb] = '（' + lb + '・キーワードをここに書く）'; }
+  return t;
+})();
+function kanshiKwHTML(label) {
+  var kw = (typeof KANSHI_KEYWORD !== 'undefined') ? KANSHI_KEYWORD[label] : '';
+  if (kw) return '<div style="font-size:12px;color:#b8a8ff;margin-bottom:10px;">「' + kw + '」</div>';
+  var tx = (typeof KANSHI_KW_TXT !== 'undefined') ? KANSHI_KW_TXT[label] : '';
+  if (!tx) return '<div style="margin-bottom:10px;"></div>';
+  var isPh = /^（.{2}・キーワードをここに書く）$/.test(tx);
+  if (isPh) {
+    if (!document.body.classList.contains('te-on')) return '<div style="margin-bottom:10px;"></div>';
+    return '<div style="font-size:12px;color:var(--muted);margin-bottom:10px;">' + tx + '</div>';
+  }
+  var safe = String(tx).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  return '<div style="font-size:12px;color:#b8a8ff;margin-bottom:10px;">「' + safe + '」</div>';
+}
 function kanshiPillarTxtHTML(label, which) {
   var e = (typeof KANSHI_PILLAR_TXT !== 'undefined') ? KANSHI_PILLAR_TXT[label] : null;
   var tx = e ? e[which] : '';
@@ -19443,13 +19465,8 @@ function showMonthDayKanshiFriends(mKan, mShi, dKan, dShi) {
     if (kanIdx < 0 || shiIdx < 0) return '';
     var label = KAN10md[kanIdx] + SHI12md[shiIdx];
     var names = collect(key, kanIdx, shiIdx);
-    var kw = KANSHI_KEYWORD[label];
     var h = '<div style="font-size:14px;font-weight:700;color:var(--gold-light);margin-bottom:4px;">' + title + '　' + label + '</div>';
-    if (kw) {
-      h += '<div style="font-size:12px;color:#b8a8ff;margin-bottom:10px;">「' + kw + '」</div>';
-    } else {
-      h += '<div style="margin-bottom:10px;"></div>';
-    }
+    h += kanshiKwHTML(label);
     h += kanshiPillarTxtHTML(label, key === 'month_p' ? 'month' : 'day');
     if (names.length === 0) {
       h += '<div style="font-size:13px;color:var(--muted);">該当する友達データが見つかりませんでした。</div>';
