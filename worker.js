@@ -36,8 +36,9 @@
 //  書き込みの直前の内容は、日時つきのバックアップに残す（直近20件）
 //
 // 【人の切り替えリスト】（統合アプリの「👤 人を切り替える」のタブ。1つのキーに全部入れる）
-//  GET  /api/people         … { data: { list: [...] }, updatedAt }（まだ無ければ data は null）
-//  POST /api/people/set     … body: { list, base }。base は直前に読んだ updatedAt。
+//  GET  /api/people         … { data: { list: [...], cfg: { rows: [段1の名前, 段2の名前] } }, updatedAt }（まだ無ければ data は null）
+//                             list の各人は row（0=1段目, 1=2段目）を持つ
+//  POST /api/people/set     … body: { list, cfg, base }。base は直前に読んだ updatedAt。
 //                             別の端末が先に更新していたら 409（クライアントが読み直して、自分の操作をやり直す）
 //  書き込みの直前の内容は、日時つきのバックアップに残す（直近20件）
 
@@ -264,8 +265,16 @@ function validatePeopleList(list) {
       time: str(p.time, 10, '時刻'),
       place: str(p.place, 60, '出生地'),
       text: str(p.text, 100, '入力'),
+      row: (p.row === 1) ? 1 : 0,
     };
   });
+}
+
+/* 人の切り替えタブの「段の名前」（2段ぶん）。無い／不正なときは空の名前にする */
+function validatePeopleCfg(cfg) {
+  const rows = (cfg && Array.isArray(cfg.rows)) ? cfg.rows : [];
+  const one = function (v) { return (typeof v === 'string') ? v.slice(0, 20) : ''; };
+  return { rows: [one(rows[0]), one(rows[1])] };
 }
 
 /* ---------- ルーティング ---------- */
@@ -368,12 +377,13 @@ async function handleApi(request, env, url) {
     const raw = await env.TEXT_KV.get(PEOPLE_KEY);
     if (!raw) return json({ data: null, updatedAt: null });
     const obj = JSON.parse(raw);
-    return json({ data: { list: obj.list || [] }, updatedAt: obj.updatedAt || null });
+    return json({ data: { list: obj.list || [], cfg: obj.cfg || null }, updatedAt: obj.updatedAt || null });
   }
 
   if (path === '/api/people/set' && method === 'POST') {
     const body = await readBody(request);
     const list = validatePeopleList(body.list);
+    const cfg = validatePeopleCfg(body.cfg);
     const raw = await env.TEXT_KV.get(PEOPLE_KEY);
     if (raw) {
       const cur = JSON.parse(raw);
@@ -391,7 +401,7 @@ async function handleApi(request, env, url) {
       return json({ error: 'conflict', updatedAt: null }, 409);
     }
     const updatedAt = new Date().toISOString();
-    await env.TEXT_KV.put(PEOPLE_KEY, JSON.stringify({ list, updatedAt }));
+    await env.TEXT_KV.put(PEOPLE_KEY, JSON.stringify({ list, cfg, updatedAt }));
     return json({ ok: true, updatedAt });
   }
 

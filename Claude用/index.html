@@ -1833,6 +1833,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
     #psw-inner{position:relative;padding:14px 14px 10px;border-radius:20px;border:1px solid rgba(232,201,106,.35);background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(168,154,255,.06) 60%,rgba(232,201,106,.05));box-shadow:0 8px 30px rgba(0,0,0,.28),inset 0 1px 0 rgba(255,255,255,.08);}
     .psw-chip{display:inline-flex;align-items:center;gap:7px;padding:4px 13px 4px 4px;border-radius:20px;font-size:12px;font-weight:700;cursor:pointer;white-space:nowrap;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.05);color:var(--text);transition:transform .15s,background .2s,border-color .2s;}
     .psw-chip:active{transform:scale(.96);}
+    .psw-chip{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;}
     .psw-chip .psw-av{width:24px;height:24px;border-radius:12px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;font-weight:800;background:rgba(255,255,255,.12);color:#e8dcc0;}
     .psw-chip.on{border-color:rgba(232,201,106,.95);background:linear-gradient(135deg,rgba(232,201,106,.3),rgba(232,201,106,.12));color:#fbeaa8;box-shadow:0 2px 12px rgba(232,201,106,.25);}
     .psw-chip.on .psw-av{background:linear-gradient(135deg,#f1dc8f,#c9a84c);color:#1b1630;}
@@ -1850,7 +1851,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
             <button type="button" class="psw-mini" id="psw-edit-btn" onclick="personSwitch.toggleEdit()" style="border:1px solid rgba(255,255,255,.25);background:transparent;color:var(--muted);">整理</button>
           </span>
         </div>
-        <div id="psw-tabs" style="display:flex;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:2px 0 6px;"></div>
+        <div id="psw-tabs" style="padding:2px 0 6px;"></div>
         <div id="psw-reset-row" style="display:none;margin-top:6px;text-align:right;"><button type="button" class="psw-mini" onclick="personSwitch.resetAll()" style="border:1px solid #f87171;background:rgba(248,113,113,.12);color:#fca5a5;">🗑 全員をリセット（全部消す）</button></div>
         <div id="psw-form" style="display:none;margin-top:8px;">
           <input type="text" id="psw-in-name" placeholder="名前（例: ゆきさん）" style="width:100%;box-sizing:border-box;padding:9px 12px;border-radius:12px;border:1px solid rgba(255,255,255,.15);background:rgba(255,255,255,.05);color:var(--text);font-size:16px;margin-bottom:6px;">
@@ -1956,7 +1957,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-20 🔯の画面：編集モード後も仮の文が出る</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-21 複数人タグ：2段・長押しで並び替え・折りたたみ</span>
   </footer>
 </div>
 
@@ -18759,26 +18760,30 @@ function syncFriendDataFromServer(manual){
    - グローバル名は、✏️編集モード（大文字の名前を走査する）に拾われないよう、小文字始まりにしている */
 var personSwitch = (function(){
   var KEY = 'tougouban-people-switch';
-  var st = { list: [], active: '', edit: false, form: false, msg: '', pending: [], base: null, busy: false, again: false, syncText: '', lastPull: 0 };
+  var st = { list: [], cfg: { rows: ['', ''] }, collapsed: false, dragging: false, active: '', edit: false, form: false, msg: '', pending: [], base: null, busy: false, again: false, syncText: '', lastPull: 0 };
   var API = '/api/people';
 
   function esc(s){
     return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
   }
   function save(){
-    try { localStorage.setItem(KEY, JSON.stringify({ list: st.list, active: st.active, pending: st.pending, base: st.base })); } catch(e) {}
+    try { localStorage.setItem(KEY, JSON.stringify({ list: st.list, cfg: st.cfg, active: st.active, pending: st.pending, base: st.base })); } catch(e) {}
   }
   function load(){
     try {
       var raw = localStorage.getItem(KEY);
       if(raw){
         var o = JSON.parse(raw);
-        if(o && o.list && o.list.length !== undefined){ st.list = o.list; st.active = o.active || ''; st.pending = o.pending || []; st.base = o.base || null; return; }
+        if(o && o.list && o.list.length !== undefined){ st.list = o.list; st.active = o.active || ''; st.pending = o.pending || []; st.base = o.base || null; if(o.cfg && o.cfg.rows) st.cfg = normCfg(o.cfg); return; }
       }
     } catch(e) {}
     var t = document.getElementById('bd-text');
     st.list = [{ id: 'self', name: '自分', src: 'manual', text: (t && t.value) ? t.value : '' }];
     st.active = 'self';
+  }
+  function normCfg(c){
+    var r = (c && c.rows && c.rows.length !== undefined) ? c.rows : [];
+    return { rows: [String(r[0] || '').slice(0, 20), String(r[1] || '').slice(0, 20)] };
   }
   function newId(){ return 'p' + new Date().getTime().toString(36) + Math.floor(Math.random() * 1296).toString(36); }
 
@@ -18827,7 +18832,20 @@ var personSwitch = (function(){
   }
   function applyOp(list, op){
     var out = [], i, hit = false;
+    if(op.t === 'cfg') return list;
     if(op.t === 'clear') return [];
+    if(op.t === 'mv'){
+      /* 人を動かす：段(row)を変えて、anchor（基準の人）の前（after なら後ろ）に入れる */
+      var mvIt = null, rest = [];
+      for(i = 0; i < list.length; i++){ if(list[i].id === op.id) mvIt = list[i]; else rest.push(list[i]); }
+      if(!mvIt) return list;
+      mvIt.row = (op.row === 1) ? 1 : 0;
+      var at = -1;
+      for(i = 0; i < rest.length; i++){ if(rest[i].id === op.anchor){ at = i; break; } }
+      if(at < 0) rest.push(mvIt);
+      else rest.splice(op.after ? at + 1 : at, 0, mvIt);
+      return rest;
+    }
     if(op.t === 'rm'){
       for(i = 0; i < list.length; i++){ if(list[i].id !== op.id) out.push(list[i]); }
       return out;
@@ -18843,6 +18861,11 @@ var personSwitch = (function(){
   function applyAll(list, ops){
     var i, r = list;
     for(i = 0; i < ops.length; i++) r = applyOp(r, ops[i]);
+    return r;
+  }
+  function applyCfg(cfg, ops){
+    var i, r = normCfg(cfg);
+    for(i = 0; i < ops.length; i++){ if(ops[i].t === 'cfg') r = normCfg({ rows: ops[i].rows }); }
     return r;
   }
   function setSync(t){
@@ -18864,24 +18887,28 @@ var personSwitch = (function(){
       }
       var server = (j.data && j.data.list) ? j.data.list : null;
       var base = j.updatedAt || null;
-      var merged;
+      var merged, mcfg;
       if(server === null){
         merged = st.list.slice(0);           /* サーバーが空 → この端末のリストを最初の内容にする */
+        mcfg = st.cfg;
       } else {
         merged = applyAll(server, st.pending.slice(0, sent));
+        /* cfg（段の名前）: 古いサーバーは cfg を返さない（undefined）→ この端末の内容を保つ */
+        mcfg = (j.data.cfg === undefined) ? applyCfg(st.cfg, []) : applyCfg(j.data.cfg, st.pending.slice(0, sent));
       }
-      var same = (server !== null && JSON.stringify(merged) === JSON.stringify(server));
+      var same = (server !== null && JSON.stringify(merged) === JSON.stringify(server) && (j.data.cfg === undefined || JSON.stringify(mcfg) === JSON.stringify(normCfg(j.data.cfg))));
       var finish = function(newBase){
         st.pending = st.pending.slice(sent);
         st.base = newBase;
         var keepList = applyAll(merged, st.pending);   /* 送っている間に足された操作を重ねる */
         st.list = keepList;
+        st.cfg = applyCfg(mcfg, st.pending);
         st.busy = false;
         save(); setSync('☁ 共有済み'); render();
         if(st.again || st.pending.length){ st.again = false; sync(3); }
       };
       if(same){ finish(base); return; }
-      xhr('POST', API + '/set', { list: merged, base: base }, function(c2, j2){
+      xhr('POST', API + '/set', { list: merged, cfg: mcfg, base: base }, function(c2, j2){
         if(c2 === 200 && j2 && j2.ok){ finish(j2.updatedAt || null); return; }
         st.busy = false;
         if(c2 === 409 && tries > 0){ sync(tries - 1); return; }
@@ -18891,7 +18918,8 @@ var personSwitch = (function(){
   }
   /* リストを変える操作は、必ずここを通す（端末に反映して、あとから共有） */
   function mutate(op){
-    st.list = applyOp(st.list, op);
+    if(op.t === 'cfg') st.cfg = applyCfg(st.cfg, [op]);
+    else st.list = applyOp(st.list, op);
     st.pending.push(op);
     save(); render();
     sync(3);
@@ -18923,30 +18951,71 @@ var personSwitch = (function(){
     box.scrollLeft = target;
   }
   function centerAll(smooth){
-    centerChip(document.getElementById('psw-tabs'), smooth);
-    var bars = document.querySelectorAll('.psw-cardbar'), k;
-    for(k = 0; k < bars.length; k++){ centerChip(bars[k], false); }
+    var boxes = document.querySelectorAll('.psw-rowbox'), k;
+    for(k = 0; k < boxes.length; k++){ centerChip(boxes[k], !!smooth && boxes[k].parentNode && boxes[k].parentNode.parentNode && boxes[k].parentNode.parentNode.id === 'psw-tabs'); }
   }
+  /* ---------- 名前タブ（2段）の部品 ---------- */
+  function chipHTML(i, compact){
+    var it = st.list[i];
+    textOf(it);
+    var on = (it.id === st.active);
+    return '<span class="psw-chipwrap" style="display:inline-flex;align-items:center;flex:0 0 auto;margin-right:6px;">' +
+      '<button type="button" class="psw-chip' + (on ? ' on' : '') + '" data-i="' + i + '" onclick="personSwitch.go(' + i + ')"' + (compact ? ' style="font-size:11px;"' : '') + '><span class="psw-av">' + esc(initial(it.name)) + '</span>' +
+      esc(it.name) + (it.src === 'friend' && it.unknown ? '⚠️' : '') + '</button>' +
+      ((!compact && st.edit) ? '<button type="button" onclick="personSwitch.remove(' + i + ')" aria-label="外す" style="margin-left:3px;width:22px;height:22px;border-radius:11px;border:1px solid #f87171;background:rgba(248,113,113,.15);color:#f87171;font-size:11px;font-weight:700;cursor:pointer;line-height:1;">✕</button>' : '') +
+      '</span>';
+  }
+  /* 2段ぶんのHTML。compact=命式カード内（名前の変更・外すボタンは出さない） */
+  function rowsHTML(compact){
+    var rows = [[], []], i, r, h = '';
+    for(i = 0; i < st.list.length; i++){ rows[st.list[i].row === 1 ? 1 : 0].push(i); }
+    for(r = 0; r < 2; r++){
+      var label = st.cfg.rows[r] || '';
+      var show = (r === 0) || rows[r].length > 0 || !!label || (!compact && st.edit);
+      h += '<div class="psw-rowwrap" data-row="' + r + '" style="' + (show ? '' : 'display:none;') + 'margin-bottom:4px;">';
+      if(label || (!compact && st.edit)){
+        h += '<div class="psw-rowlabel"' + ((!compact && st.edit) ? ' onclick="personSwitch.renameRow(' + r + ')"' : '') + ' style="font-size:10px;letter-spacing:.06em;margin:0 0 3px 4px;color:' + (label ? '#e8c96a' : 'var(--muted)') + ';' + ((!compact && st.edit) ? 'cursor:pointer;' : '') + '">' +
+          (label ? esc(label) : (r + 1) + '段目の名前をつける') + ((!compact && st.edit) ? ' ✎' : '') + '</div>';
+      }
+      h += '<div class="psw-rowbox" data-row="' + r + '" style="display:flex;align-items:center;overflow-x:auto;-webkit-overflow-scrolling:touch;padding:2px 0 4px;min-height:34px;">';
+      for(var k = 0; k < rows[r].length; k++) h += chipHTML(rows[r][k], compact);
+      if(!rows[r].length) h += '<span class="psw-rowempty" style="font-size:10px;color:var(--muted);padding:0 6px;">' + (st.dragging ? 'ここにドラッグ' : (r === 0 ? '' : 'ここへ長押しで動かせます')) + '</span>';
+      h += '</div></div>';
+    }
+    return h;
+  }
+  function refreshCardBars(){
+    var bars = document.querySelectorAll('.psw-cardbar'), k;
+    for(k = 0; k < bars.length; k++){
+      var bar = bars[k];
+      var tmp = document.createElement('div');
+      tmp.innerHTML = cardBarHTML();
+      var nb = tmp.firstChild;
+      if(!nb){ if(bar.parentNode) bar.parentNode.removeChild(bar); continue; }
+      bar.parentNode.replaceChild(nb, bar);
+      centerBar(nb);
+    }
+  }
+  function centerBar(bar){
+    var bx = bar.querySelectorAll('.psw-rowbox'), j;
+    for(j = 0; j < bx.length; j++) centerChip(bx[j], false);
+  }
+
   function render(){
+    if(drag && drag.started){ st.renderLater = true; return; }   /* 動かしている最中に、共有の更新などで画面を作り直さない */
+    st.renderLater = false;
     var tabs = document.getElementById('psw-tabs');
     var info = document.getElementById('psw-msg');
     if(!tabs) return;
     var h = '', i;
-    for(i = 0; i < st.list.length; i++){
-      var it = st.list[i];
-      textOf(it);
-      var on = (it.id === st.active);
-      h += '<span style="display:inline-flex;align-items:center;flex:0 0 auto;margin-right:6px;">' +
-        '<button type="button" class="psw-chip' + (on ? ' on' : '') + '" onclick="personSwitch.go(' + i + ')"><span class="psw-av">' + esc(initial(it.name)) + '</span>' +
-        esc(it.name) + (it.src === 'friend' && it.unknown ? '⚠️' : '') + '</button>' +
-        (st.edit ? '<button type="button" onclick="personSwitch.remove(' + i + ')" aria-label="外す" style="margin-left:3px;width:22px;height:22px;border-radius:11px;border:1px solid #f87171;background:rgba(248,113,113,.15);color:#f87171;font-size:11px;font-weight:700;cursor:pointer;line-height:1;">✕</button>' : '') +
-        '</span>';
-    }
-    if(!st.list.length) h = '<span style="font-size:11px;color:var(--muted);">まだ誰もいません。「＋追加」から入れてください</span>';
-    var _prevLeft = tabs.scrollLeft;
+    var _prevLefts = [], pb = tabs.querySelectorAll('.psw-rowbox'), pk;
+    for(pk = 0; pk < pb.length; pk++) _prevLefts.push(pb[pk].scrollLeft);
+    h = st.list.length ? rowsHTML(false) : '<span style="font-size:11px;color:var(--muted);">まだ誰もいません。「＋追加」から入れてください</span>';
     tabs.innerHTML = h;
-    tabs.scrollLeft = _prevLeft;
-    centerChip(tabs, true);
+    var nb = tabs.querySelectorAll('.psw-rowbox');
+    for(pk = 0; pk < nb.length && pk < _prevLefts.length; pk++) nb[pk].scrollLeft = _prevLefts[pk];
+    for(pk = 0; pk < nb.length; pk++) centerChip(nb[pk], true);
+    refreshCardBars();
     var cn = document.getElementById('psw-count');
     if(cn) cn.textContent = st.list.length;
     var fm = document.getElementById('psw-form');
@@ -18980,6 +19049,7 @@ var personSwitch = (function(){
   }
 
   function go(i){
+    if(new Date().getTime() < noClickUntil) return;
     var it = st.list[i];
     if(!it) return;
     if(apply(it)) run();
@@ -19019,16 +19089,161 @@ var personSwitch = (function(){
   /* 命式カードの一番上に出す名前タブ（2人以上いるときだけ）。押すと、上のタブと同じ切り替え */
   function cardBarHTML(){
     if(st.list.length < 2) return '';
-    var h = '<div class=\"psw-cardbar\" style="display:flex;align-items:center;gap:6px;overflow-x:auto;-webkit-overflow-scrolling:touch;margin:0 0 10px;padding-bottom:2px;"><span style="flex:0 0 auto;font-size:11px;color:#e8c96a;font-weight:700;">👤</span>';
-    var i;
-    for(i = 0; i < st.list.length; i++){
-      var it = st.list[i];
-      textOf(it);
-      var on = (it.id === st.active);
-      h += '<button type="button" class="psw-chip' + (on ? ' on' : '') + '" onclick="personSwitch.go(' + i + ')" style="flex:0 0 auto;font-size:11px;"><span class="psw-av">' + esc(initial(it.name)) + '</span>' +
-        esc(it.name) + (it.src === 'friend' && it.unknown ? '⚠️' : '') + '</button>';
-    }
+    var act = null, i;
+    for(i = 0; i < st.list.length; i++){ if(st.list[i].id === st.active) act = st.list[i]; }
+    var h = '<div class="psw-cardbar" style="margin:0 0 10px;">' +
+      '<div style="display:flex;align-items:center;gap:8px;margin-bottom:' + (st.collapsed ? '0' : '4') + 'px;">' +
+      '<span style="flex:0 0 auto;font-size:11px;color:#e8c96a;font-weight:700;">👤</span>' +
+      (st.collapsed ? '<span style="font-size:11px;color:var(--muted);flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">' + (act ? esc(act.name) : '') + '（' + st.list.length + '人）</span>' : '<span style="flex:1 1 auto;"></span>') +
+      '<button type="button" onclick="personSwitch.toggleCollapse()" aria-label="複数人のタグを' + (st.collapsed ? 'ひらく' : 'たたむ') + '" style="flex:0 0 auto;padding:2px 10px;border-radius:10px;border:1px solid rgba(232,201,106,.4);background:transparent;color:#e8c96a;font-size:10px;cursor:pointer;">' + (st.collapsed ? '▼ ひらく' : '▲ たたむ') + '</button>' +
+      '</div>';
+    if(!st.collapsed) h += rowsHTML(true);
     return h + '</div>';
+  }
+
+  /* 複数人のタグ（命式カード内）の折りたたみ。この端末の設定（共有しない） */
+  function toggleCollapse(){
+    st.collapsed = !st.collapsed;
+    try { localStorage.setItem(KEY + '-collapsed', st.collapsed ? '1' : '0'); } catch(e) {}
+    refreshCardBars();
+  }
+  function renameRow(r){
+    var cur = st.cfg.rows[r] || '';
+    var v = prompt((r + 1) + '段目の名前（例：家族、お客様）\n空にすると名前なしになります', cur);
+    if(v === null) return;
+    v = String(v).replace(/^\s+|\s+$/g, '').slice(0, 20);
+    var rows = [st.cfg.rows[0], st.cfg.rows[1]];
+    rows[r] = v;
+    mutate({ t: 'cfg', rows: rows });
+  }
+
+  /* ---------- 長押しで動かす（ドラッグ） ---------- */
+  var drag = null, noClickUntil = 0;
+  function pt(e){
+    var t = (e.touches && e.touches.length) ? e.touches[0] : ((e.changedTouches && e.changedTouches.length) ? e.changedTouches[0] : e);
+    return { x: t.clientX, y: t.clientY };
+  }
+  function closestEl(el, sel){
+    while(el && el.nodeType === 1){
+      if(el.matches ? el.matches(sel) : (el.msMatchesSelector ? el.msMatchesSelector(sel) : (el.webkitMatchesSelector && el.webkitMatchesSelector(sel)))) return el;
+      el = el.parentNode;
+    }
+    return null;
+  }
+  function dragStart(){
+    if(!drag) return;
+    drag.started = true;
+    st.dragging = true;
+    var src = drag.chip;
+    src.style.opacity = '.35';
+    var cl = src.cloneNode(true);
+    cl.removeAttribute('onclick');
+    cl.style.cssText += ';position:fixed;z-index:100002;pointer-events:none;margin:0;opacity:.95;box-shadow:0 6px 20px rgba(0,0,0,.5);transform:scale(1.06);';
+    document.body.appendChild(cl);
+    drag.clone = cl;
+    dragMoveTo(drag.x, drag.y);
+    /* 空の2段目も、ドラッグ中は出す */
+    var ws = document.querySelectorAll('.psw-rowwrap'), k;
+    for(k = 0; k < ws.length; k++){ ws[k].style.display = ''; var em = ws[k].querySelector('.psw-rowempty'); if(em) em.textContent = 'ここにドラッグ'; }
+    try { if(navigator.vibrate) navigator.vibrate(15); } catch(e) {}
+  }
+  function clearMarks(){
+    var m = document.querySelectorAll('.psw-dropmark'), k;
+    for(k = 0; k < m.length; k++){ m[k].classList.remove('psw-dropmark'); m[k].style.boxShadow = ''; m[k].style.outline = ''; }
+  }
+  function dropTarget(x, y){
+    var cl = drag && drag.clone;
+    if(cl) cl.style.display = 'none';
+    var el = document.elementFromPoint(x, y);
+    if(cl) cl.style.display = '';
+    var chip = closestEl(el, '.psw-chip');
+    if(chip && chip.getAttribute('data-i') != null && chip !== drag.chip){
+      var r = chip.getBoundingClientRect();
+      return { kind: 'chip', el: chip, idx: parseInt(chip.getAttribute('data-i'), 10), after: (x > r.left + r.width / 2) };
+    }
+    var box = closestEl(el, '.psw-rowbox');
+    if(box) return { kind: 'row', el: box, row: parseInt(box.getAttribute('data-row'), 10) };
+    var wrap = closestEl(el, '.psw-rowwrap');
+    if(wrap){ var b2 = wrap.querySelector('.psw-rowbox'); if(b2) return { kind: 'row', el: b2, row: parseInt(b2.getAttribute('data-row'), 10) }; }
+    return null;
+  }
+  function dragMoveTo(x, y){
+    if(!drag || !drag.clone) return;
+    drag.clone.style.left = (x - 40) + 'px';
+    drag.clone.style.top = (y - 18) + 'px';
+    clearMarks();
+    var tg = dropTarget(x, y);
+    drag.tg = tg;
+    if(tg){
+      tg.el.classList.add('psw-dropmark');
+      if(tg.kind === 'chip') tg.el.style.boxShadow = (tg.after ? '3px' : '-3px') + ' 0 0 0 #e8c96a';
+      else tg.el.style.outline = '1px dashed rgba(232,201,106,.8)';
+      /* 端に近いときは、その段を横へ自動スクロール */
+      var box = (tg.kind === 'row') ? tg.el : closestEl(tg.el, '.psw-rowbox');
+      if(box){
+        var br = box.getBoundingClientRect();
+        if(x < br.left + 36) box.scrollLeft -= 8;
+        else if(x > br.right - 36) box.scrollLeft += 8;
+      }
+    }
+  }
+  function dragEnd(commit){
+    var d = drag;
+    drag = null;
+    if(!d) return;
+    if(d.timer) clearTimeout(d.timer);
+    if(!d.started) return;
+    clearMarks();
+    if(d.clone && d.clone.parentNode) d.clone.parentNode.removeChild(d.clone);
+    st.dragging = false;
+    noClickUntil = new Date().getTime() + 500;
+    var it = st.list[parseInt(d.chip.getAttribute('data-i'), 10)];
+    var tg = d.tg;
+    if(commit && it && tg){
+      if(tg.kind === 'chip'){
+        var tIt = st.list[tg.idx];
+        if(tIt) mutate({ t: 'mv', id: it.id, row: (tIt.row === 1 ? 1 : 0), anchor: tIt.id, after: tg.after });
+        else render();
+      } else {
+        /* 段の空いている所へ：その段の一番うしろ */
+        var last = null, k;
+        for(k = 0; k < st.list.length; k++){ if((st.list[k].row === 1 ? 1 : 0) === tg.row && st.list[k].id !== it.id) last = st.list[k]; }
+        mutate({ t: 'mv', id: it.id, row: tg.row, anchor: last ? last.id : '', after: true });
+      }
+    } else { render(); }
+    if(st.renderLater) render();
+  }
+  function onDown(e){
+    if(drag) return;
+    var chip = closestEl(e.target, '.psw-chip');
+    if(!chip || chip.getAttribute('data-i') == null) return;
+    var p = pt(e);
+    drag = { chip: chip, x: p.x, y: p.y, sx: p.x, sy: p.y, started: false, clone: null, tg: null, timer: null };
+    drag.timer = setTimeout(dragStart, 420);
+  }
+  function onMove(e){
+    if(!drag) return;
+    var p = pt(e);
+    drag.x = p.x; drag.y = p.y;
+    if(!drag.started){
+      if(Math.abs(p.x - drag.sx) > 9 || Math.abs(p.y - drag.sy) > 9){ clearTimeout(drag.timer); drag = null; }
+      return;
+    }
+    if(e.cancelable) e.preventDefault();   /* 動かしている間は、画面のスクロールを止める */
+    dragMoveTo(p.x, p.y);
+  }
+  function onUp(e){ if(drag){ if(drag.started && e && e.cancelable) e.preventDefault(); dragEnd(e && e.type !== 'touchcancel'); } }
+  function bindDrag(){
+    var d = document, opt = false;
+    try { var o = Object.defineProperty({}, 'passive', { get: function(){ opt = { passive: false }; } }); window.addEventListener('t', null, o); } catch(e) {}
+    d.addEventListener('touchstart', onDown, opt ? { passive: true } : false);
+    d.addEventListener('touchmove', onMove, opt || false);
+    d.addEventListener('touchend', onUp, opt || false);
+    d.addEventListener('touchcancel', onUp, false);
+    d.addEventListener('mousedown', function(e){ if(e.button === 0) onDown(e); }, false);
+    d.addEventListener('mousemove', onMove, false);
+    d.addEventListener('mouseup', onUp, false);
+    d.addEventListener('contextmenu', function(e){ if(drag && drag.started) e.preventDefault(); }, false);
   }
 
   /* 友達データ帳のカテゴリーを選んで、その全員を一度に足す（IDで重複を除く。リストは100人まで） */
@@ -19137,6 +19352,8 @@ var personSwitch = (function(){
 
   function init(){
     load();
+    try { st.collapsed = (localStorage.getItem(KEY + '-collapsed') === '1'); } catch(e) {}
+    bindDrag();
     render();
     refreshActive();
     st.lastPull = new Date().getTime();
@@ -19158,7 +19375,7 @@ var personSwitch = (function(){
           _cbTimer = setTimeout(function(){
             _cbTimer = null;
             var bars = document.querySelectorAll('.psw-cardbar:not([data-c])'), k;
-            for(k = 0; k < bars.length; k++){ bars[k].setAttribute('data-c', '1'); centerChip(bars[k], false); }
+            for(k = 0; k < bars.length; k++){ bars[k].setAttribute('data-c', '1'); centerBar(bars[k]); }
           }, 80);
         }).observe(document.body, { childList: true, subtree: true });
       }
@@ -19170,7 +19387,7 @@ var personSwitch = (function(){
 
   return {
     go: go, remove: remove, resetAll: resetAll, addFriendPicked: addFriendPicked, toggleForm: toggleForm,
-    toggleEdit: toggleEdit, openFriendPicker: openFriendPicker, addManual: addManual,
+    toggleEdit: toggleEdit, toggleCollapse: toggleCollapse, renameRow: renameRow, openFriendPicker: openFriendPicker, addManual: addManual,
     refreshActive: refreshActive, centerAll: centerAll, render: render, sync: sync, cardBarHTML: cardBarHTML, addCategory: addCategory, togglePanel: togglePanel, openPanel: openPanel, readOrPick: readOrPick, pick: pick, closePicker: closePicker
   };
 })();
