@@ -1848,6 +1848,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
           <span style="display:flex;gap:6px;">
             <button type="button" class="psw-mini" onclick="personSwitch.openFriendPicker()" style="border:1px solid rgba(168,154,255,.6);background:rgba(168,154,255,.12);color:#b8a8ff;">＋ 友達データ帳</button>
             <button type="button" class="psw-mini" onclick="personSwitch.toggleForm()" style="border:1px solid rgba(201,168,76,.5);background:rgba(201,168,76,.1);color:#c9a84c;">＋ 入力</button>
+            <button type="button" class="psw-mini" onclick="personSwitch.openMatrix()" style="border:1px solid rgba(244,114,182,.6);background:rgba(244,114,182,.12);color:#f9a8d4;">💞 相性表</button>
             <button type="button" class="psw-mini" id="psw-edit-btn" onclick="personSwitch.toggleEdit()" style="border:1px solid rgba(255,255,255,.25);background:transparent;color:var(--muted);">整理</button>
           </span>
         </div>
@@ -17432,10 +17433,10 @@ function buildShichuuCompatHTML(bdA, bdB, ov) {
   var SHI12 = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
 
   // 命式取得（出生時刻・出生地を考慮：23時以降は夜子時＝翌日の日柱）
-  function getMeishiki(bd, timeStr, cityData, who) {
+  function getMeishiki(bd, timeStr, cityData, who, yakOv) {
     var parts = bd.split('-');
     if(parts.length < 3) return null;
-    var np = getNatalPillars(bd, timeStr, cityData, who ? getYakChoice(who, bd, timeStr) : undefined);
+    var np = getNatalPillars(bd, timeStr, cityData, (yakOv !== undefined) ? yakOv : (who ? getYakChoice(who, bd, timeStr) : undefined));
     var year_p = np.year_p;
     var month_p = np.month_p;
     var day_p = np.day_p;
@@ -17447,8 +17448,15 @@ function buildShichuuCompatHTML(bdA, bdB, ov) {
     };
   }
 
-  var mA = getMeishiki(bdA, (ov && ov.A) ? ov.A : window._normalBirthTime, (ov && ov.A) ? null : window._normalCityData, (ov && ov.A) ? '' : 'me');
-  var mB = getMeishiki(bdB, (ov && ov.B) ? ov.B : window._compatBirthTime, (ov && ov.B) ? null : window._compatCityData, (ov && ov.B) ? '' : 'partner');
+  var mA, mB;
+  if(ov && ov.pairMode){
+    /* 複数人の総当たり表用：画面の「あなた／相手」ではなく、渡された2人の時刻・出生地・0時/23時で計算する */
+    mA = getMeishiki(bdA, ov.A || '', ov.cityA || null, '', ov.yakA);
+    mB = getMeishiki(bdB, ov.B || '', ov.cityB || null, '', ov.yakB);
+  } else {
+    mA = getMeishiki(bdA, (ov && ov.A) ? ov.A : window._normalBirthTime, (ov && ov.A) ? null : window._normalCityData, (ov && ov.A) ? '' : 'me');
+    mB = getMeishiki(bdB, (ov && ov.B) ? ov.B : window._compatBirthTime, (ov && ov.B) ? null : window._compatCityData, (ov && ov.B) ? '' : 'partner');
+  }
   if(!mA || !mB || !mA.day_p || !mB.day_p) return '';
 
   var nikA = mA.nikkan, nikB = mB.nikkan;
@@ -17549,6 +17557,7 @@ function buildShichuuCompatHTML(bdA, bdB, ov) {
   var kanAdj = kanAishoScoreAdj(nikA, nikB);
   score = score + kanAdj;
   score = Math.max(1, Math.min(5, score));
+  if(ov && ov.pairMode && ov.scoreOnly) return { score: score, hAB: hNameAB, hBA: hNameBA, nikA: nikA, nikB: nikB, yakA: mA.yak, yakB: mB.yak };
   var stars = '★'.repeat(score) + '☆'.repeat(5-score);
 
   // HTML生成
@@ -19470,7 +19479,146 @@ var personSwitch = (function(){
   if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();
 
+
+  /* ===== 全員の相性表（四柱推命・総当たり） ===== */
+  /* リストの1人ぶんから、生年月日・時刻・出生地を取り出す */
+  function personBirth(it){
+    var raw = String(textOf(it) || '').replace(/\s+/g, '');
+    var bd = '', time = '', place = '', m;
+    if(it.src === 'friend' && it.date){
+      bd = it.date; time = it.unknown ? '' : (it.time || ''); place = it.place || '';
+    } else {
+      m = raw.match(/^(\d{4})[\/\-\.](\d{1,2})[\/\-\.](\d{1,2})(.*)$/);
+      if(m){ bd = m[1] + '-' + ('0' + m[2]).slice(-2) + '-' + ('0' + m[3]).slice(-2); place = m[4] || ''; }
+      else {
+        m = raw.match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(.*)$/);
+        if(m){
+          bd = m[1] + '-' + m[2] + '-' + m[3];
+          if(parseInt(m[4], 10) <= 23 && parseInt(m[5], 10) <= 59){ time = m[4] + ':' + m[5]; place = m[6] || ''; }
+        } else {
+          m = raw.match(/^(\d{4})(\d{2})(\d{2})(.*)$/);
+          if(m){ bd = m[1] + '-' + m[2] + '-' + m[3]; place = (m[4] && !/^\d/.test(m[4])) ? m[4] : ''; }
+        }
+      }
+    }
+    if(!bd) return null;
+    var city = null;
+    try { if(place && typeof lookupCity === 'function') city = lookupCity(place) || null; } catch(e) { city = null; }
+    var yak;
+    if(!time) yak = (it.mark === MARKS[1]);   /* 時刻不明：🌙＝23時モード、それ以外＝0時モード */
+    return { bd: bd, time: time, city: city, yak: yak };
+  }
+  var mxSel = null;
+  function mxInit(){
+    var i, n = 0;
+    if(mxSel) { /* 消えた人を外す */
+      var keep = {};
+      for(i = 0; i < st.list.length; i++){ if(mxSel[st.list[i].id]) keep[st.list[i].id] = true; }
+      mxSel = keep;
+      return;
+    }
+    mxSel = {};
+    for(i = 0; i < st.list.length && n < 8; i++){ mxSel[st.list[i].id] = true; n++; }
+  }
+  function mxScoreColor(sc){
+    return sc >= 5 ? '#4ade80' : sc === 4 ? '#a3e635' : sc === 3 ? '#ffd700' : sc === 2 ? '#fb923c' : '#f87171';
+  }
+  function mxRender(){
+    var box = document.getElementById('psw-mx-wrap');
+    if(!box) return;
+    var i, j, h = '', people = [], p;
+    for(i = 0; i < st.list.length; i++){
+      if(mxSel[st.list[i].id]){
+        p = personBirth(st.list[i]);
+        if(p) people.push({ it: st.list[i], p: p });
+      }
+    }
+    h += '<div style="font-size:14px;font-weight:700;color:var(--gold,#c9a84c);margin-bottom:4px;">\uD83D\uDC9E 全員の相性表（四柱推命）</div>';
+    h += '<div style="font-size:11px;color:var(--muted);line-height:1.7;margin-bottom:8px;">見たい人を選ぶと、全員の組み合わせの相性（★1〜5）が一度に出ます。🌙マークの人は、時刻不明のとき23時モードで計算します。</div>';
+    h += '<div style="display:flex;gap:6px;margin-bottom:8px;flex-wrap:wrap;">'
+      + '<button type="button" class="psw-mini" onclick="personSwitch.mxAll(true)" style="border:1px solid rgba(255,255,255,.25);background:transparent;color:var(--muted);">全員選ぶ</button>'
+      + '<button type="button" class="psw-mini" onclick="personSwitch.mxAll(false)" style="border:1px solid rgba(255,255,255,.25);background:transparent;color:var(--muted);">全部はずす</button></div>';
+    h += '<div style="display:flex;flex-wrap:wrap;gap:6px;max-height:150px;overflow-y:auto;margin-bottom:10px;">';
+    for(i = 0; i < st.list.length; i++){
+      var on = !!mxSel[st.list[i].id];
+      h += '<button type="button" onclick="personSwitch.mxToggle(' + i + ')" style="padding:4px 11px;border-radius:14px;font-size:11px;font-weight:700;cursor:pointer;border:1px solid ' + (on ? 'rgba(232,201,106,.95)' : 'rgba(255,255,255,.2)') + ';background:' + (on ? 'rgba(232,201,106,.22)' : 'rgba(255,255,255,.04)') + ';color:' + (on ? '#fbeaa8' : 'var(--text)') + ';">' + (on ? '✓ ' : '') + esc(st.list[i].name) + '</button>';
+    }
+    h += '</div>';
+    if(people.length < 2){
+      h += '<div style="font-size:12px;color:var(--muted);padding:10px 0;">2人以上選んでください。</div>';
+      box.innerHTML = h;
+      return;
+    }
+    /* 総当たりの計算 */
+    var sc = [], r, pairs = [];
+    for(i = 0; i < people.length; i++){ sc.push([]); }
+    for(i = 0; i < people.length; i++){
+      for(j = i + 1; j < people.length; j++){
+        r = null;
+        try {
+          r = buildShichuuCompatHTML(people[i].p.bd, people[j].p.bd, { pairMode: true, scoreOnly: true,
+            A: people[i].p.time, B: people[j].p.time, cityA: people[i].p.city, cityB: people[j].p.city,
+            yakA: people[i].p.yak, yakB: people[j].p.yak });
+        } catch(e) { r = null; }
+        var v = (r && typeof r === 'object') ? r.score : 0;
+        sc[i][j] = v; sc[j][i] = v;
+        if(v) pairs.push({ a: i, b: j, s: v });
+      }
+    }
+    var cell = 'padding:6px 4px;text-align:center;border:1px solid rgba(255,255,255,.08);font-size:12px;font-weight:700;min-width:40px;';
+    h += '<div style="overflow-x:auto;-webkit-overflow-scrolling:touch;margin-bottom:12px;"><table style="border-collapse:collapse;font-size:11px;">';
+    h += '<tr><td style="' + cell + '"></td>';
+    for(j = 0; j < people.length; j++){
+      h += '<td style="' + cell + 'color:#e8dcc0;white-space:nowrap;">' + esc(String(people[j].it.name).slice(0, 5)) + '</td>';
+    }
+    h += '</tr>';
+    for(i = 0; i < people.length; i++){
+      h += '<tr><td style="' + cell + 'color:#e8dcc0;white-space:nowrap;text-align:left;position:sticky;left:0;background:#1b1630;">' + esc(String(people[i].it.name).slice(0, 5)) + '</td>';
+      for(j = 0; j < people.length; j++){
+        if(i === j) h += '<td style="' + cell + 'color:var(--muted);">－</td>';
+        else if(!sc[i][j]) h += '<td style="' + cell + 'color:var(--muted);">?</td>';
+        else h += '<td style="' + cell + 'color:' + mxScoreColor(sc[i][j]) + ';background:rgba(255,255,255,.03);">★' + sc[i][j] + '</td>';
+      }
+      h += '</tr>';
+    }
+    h += '</table></div>';
+    pairs.sort(function(x, y){ return y.s - x.s; });
+    var best = pairs.slice(0, 5), worry = [];
+    for(i = pairs.length - 1; i >= 0 && worry.length < 3; i--){ if(pairs[i].s <= 2) worry.push(pairs[i]); }
+    function pairLine(q){
+      return '<div style="font-size:12px;line-height:1.9;"><span style="color:' + mxScoreColor(q.s) + ';font-weight:700;">' + '★'.repeat(q.s) + '☆'.repeat(5 - q.s) + '</span> '
+        + esc(people[q.a].it.name) + ' × ' + esc(people[q.b].it.name) + '</div>';
+    }
+    h += '<div style="font-size:11px;color:var(--sk-gold-light,#e8c96a);font-weight:700;margin:4px 0;">相性が良い組み合わせ</div>';
+    for(i = 0; i < best.length; i++) h += pairLine(best[i]);
+    if(worry.length){
+      h += '<div style="font-size:11px;color:#fb923c;font-weight:700;margin:10px 0 4px;">注意したい組み合わせ</div>';
+      for(i = 0; i < worry.length; i++) h += pairLine(worry[i]);
+    }
+    h += '<div style="font-size:10px;color:var(--muted);margin-top:10px;line-height:1.7;">※ 日干の関係・日支・月支の五行から出した、ふだんの「四柱推命 相性」カードと同じ★です。くわしい内容は、あなた／相手を選んで相性カードで見てください。</div>';
+    box.innerHTML = h;
+  }
+  function openMatrix(){
+    mxInit();
+    showModal('<div id="psw-mx-wrap"></div>');
+    mxRender();
+  }
+  function mxToggle(i){
+    var it = st.list[i];
+    if(!it) return;
+    if(!mxSel) mxInit();
+    if(mxSel[it.id]) delete mxSel[it.id]; else mxSel[it.id] = true;
+    mxRender();
+  }
+  function mxAll(on){
+    var i;
+    if(!mxSel) mxInit();
+    mxSel = {};
+    if(on){ for(i = 0; i < st.list.length; i++) mxSel[st.list[i].id] = true; }
+    mxRender();
+  }
   return {
+    openMatrix: openMatrix, mxToggle: mxToggle, mxAll: mxAll,
     go: go, remove: remove, resetAll: resetAll, cycleMark: cycleMark, setMark: setMark, markDefault: markDefault, addFriendPicked: addFriendPicked, toggleForm: toggleForm,
     toggleEdit: toggleEdit, toggleCollapse: toggleCollapse, renameRow: renameRow, openFriendPicker: openFriendPicker, addManual: addManual,
     refreshActive: refreshActive, centerAll: centerAll, render: render, sync: sync, cardBarHTML: cardBarHTML, addCategory: addCategory, togglePanel: togglePanel, openPanel: openPanel, readOrPick: readOrPick, pick: pick, closePicker: closePicker
