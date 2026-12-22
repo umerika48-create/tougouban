@@ -1960,7 +1960,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-23 相性カードに「まず結論」と詳しい見方</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-23 適職を学生向けに刷新（具体職種・進路・話し方）／身強弱に月令</span>
   </footer>
 </div>
 
@@ -10427,7 +10427,7 @@ function buildShichuuCardHTML(birthdate, optTime, optCityData, isPartner, hideTa
         if(supportElsb.indexOf(pStemEl) >= 0) supportb++; else drainb++;
         if(supportElsb.indexOf(pBrEl) >= 0) supportb++; else drainb++;
       });
-      window._lastIsShinkyou = supportb > drainb;
+      try { var _skb = calcShinkyouPct(day_p.kan, [year_p, month_p, day_p, hour_p]); window._lastIsShinkyou = _skb ? _skb.isStrong : (supportb > drainb); } catch(_e) { window._lastIsShinkyou = supportb > drainb; }
     })();
 
     // 太陽星座・月星座を計算してグローバル変数に保持
@@ -22946,7 +22946,7 @@ function calculateShichuu(opts){
       }
       if(supportEls.indexOf(pBrEl) >= 0) support++; else drain++;
     });
-    window._lastIsShinkyou = support > drain;
+    try { var _sk2 = calcShinkyouPct(day_p.kan, [year_p, month_p, day_p, hour_p]); window._lastIsShinkyou = _sk2 ? _sk2.isStrong : (support > drain); } catch(_e2) { window._lastIsShinkyou = support > drain; }
   })();
   var html = renderResult(year_p, month_p, day_p, hour_p, birthStr, unknownTime);
   var resultDiv=document.getElementById('shichuu-result')||document.getElementById('result');
@@ -26114,8 +26114,10 @@ function calcHenseiPercents(results) {
   results.forEach(function (r, i) { map[r.name] = pc[i]; });
   return map;
 }
-/* 身強・身弱の度合い：命式の7か所（年・月・時の干と支、日の支）のうち、日主を助ける五行（同じ五行＋生んでくれる五行）の割合。
-   「助ける数 ＞ 助けない数」で身強とする、既存の判定と同じ数え方 */
+/* 身強・身弱の度合い：日主を助ける五行（同じ五行＋生んでくれる五行）が、命式のどれだけを占めるか。
+   場所ごとに重みを付ける。生まれ月の月支（月令）を最も重く見る：月支35・日支15・年支10・時支10・年干10・月干10・時干10。
+   時柱が無いときは、残りの重みで割合を出す。50%以上なら身強 */
+var SHINKYOU_WEIGHTS = { y_kan: 10, y_shi: 10, m_kan: 10, m_shi: 35, d_shi: 15, h_kan: 10, h_shi: 10 };
 function calcShinkyouPct(nik, pillars) {
   var KAN = ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
   var SHI = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
@@ -26123,14 +26125,21 @@ function calcShinkyouPct(nik, pillars) {
   var branchEl = {'子':'水','丑':'土','寅':'木','卯':'木','辰':'土','巳':'火','午':'火','未':'土','申':'金','酉':'金','戌':'土','亥':'水'};
   var genBy = {'木':'水','火':'木','土':'火','金':'土','水':'金'};
   var dayEl = stemEl[KAN[nik]];
-  var sup = [dayEl, genBy[dayEl]], support = 0, total = 0;
+  var sup = [dayEl, genBy[dayEl]], support = 0, total = 0, monthOk = false;
+  var pre = ['y', 'm', 'd', 'h'];
   pillars.forEach(function (p, i) {
     if (!p) return;
-    if (i !== 2) { total++; if (sup.indexOf(stemEl[KAN[p.kan]]) >= 0) support++; }
-    total++; if (sup.indexOf(branchEl[SHI[p.shi]]) >= 0) support++;
+    var w;
+    if (i !== 2) {
+      w = SHINKYOU_WEIGHTS[pre[i] + '_kan']; total += w;
+      if (sup.indexOf(stemEl[KAN[p.kan]]) >= 0) support += w;
+    }
+    w = SHINKYOU_WEIGHTS[pre[i] + '_shi']; total += w;
+    if (sup.indexOf(branchEl[SHI[p.shi]]) >= 0) { support += w; if (i === 1) monthOk = true; }
   });
   if (!total) return null;
-  return { support: support, total: total, strong: Math.round(support * 100 / total), isStrong: support > total - support };
+  var strong = Math.round(support * 100 / total);
+  return { support: support, total: total, strong: strong, isStrong: support * 2 >= total, monthOk: monthOk };
 }
 /* 合う人・適職：表示する上位3つの中での割合（合計100%）。★の数と、吉・中立・注意の区分の両方で重み付け */
 function calcTop3Percents(top3) {
@@ -26155,7 +26164,7 @@ function showTsuuhenseiFullAnalysis(nik, pKan, pShi) {
     html += '<div style="margin-bottom:14px;padding:8px 10px;background:rgba(255,255,255,0.03);border-radius:8px;">' +
       '<div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:4px;">身強・身弱の度合い</div>' +
       _pctBar('身強', sk.strong, '#ff9d5c') + _pctBar('身弱', 100 - sk.strong, '#8fb8ff') +
-      '<div style="font-size:11px;color:var(--muted);line-height:1.6;margin-top:4px;">→ <b>' + (sk.isStrong ? '身強' : '身弱') + '</b>の傾向（命式の' + sk.total + 'か所のうち、日主を助ける五行が' + sk.support + 'か所）</div></div>';
+      '<div style="font-size:11px;color:var(--muted);line-height:1.6;margin-top:4px;">→ <b>' + (sk.isStrong ? '身強' : '身弱') + '</b>の傾向。生まれ月（月令）を最も重く見て、' + (sk.monthOk ? '生まれ月は日主を助ける季節です' : '生まれ月は日主を助けない季節です') + '。</div></div>';
   }
   html += '<div style="margin-bottom:14px;padding:8px 10px;background:rgba(255,255,255,0.03);border-radius:8px;">' +
     '<div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:4px;">十神の割合（10星で合計100%）</div>';
@@ -26171,7 +26180,7 @@ function showTsuuhenseiFullAnalysis(nik, pKan, pShi) {
       buildTsuuhenseiReasonHTML(r, results) +
       '</div>';
   });
-  html += '<div style="font-size:10px;color:var(--sk-silver-dim);margin-top:4px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);">※五行としての強さ・配置構造としての強さ・命式内での相対的な出現度を分けて分析しています。存在しない配置は理由に含めていません。</div>';
+  html += '<div style="font-size:10px;color:var(--sk-silver-dim);margin-top:4px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);">※あくまで傾向の目安で、断定ではありません。<br>※五行としての強さ・配置構造としての強さ・命式内での相対的な出現度を分けて分析しています。存在しない配置は理由に含めていません。</div>';
   showModal(html);
 }
 
@@ -26188,37 +26197,112 @@ var TSUHENSEI_JOB_DESC = {
   '偏印': '<b>IT・医療・占い・研究・専門職</b>。専門的な技術やマニアックな知識、アイディア、研究を活かす仕事に向く。独自の専門性で勝負する分野。',
   '印綬': '<b>教育・研究・カウンセラー・資格職</b>。学び続けること・教えること・支えることを通じて力を発揮する仕事に向く。'
 };
+/* 学生にも伝えやすい適職データ（十神ごと）：職種の例・得意なこと・向く働き方・進路のヒント・話し方 */
+var JOB_STUDENT = {
+  '比肩': { jobs: ['フリーランス・個人事業主', '士業（税理士・行政書士など）', '美容師・理容師', '職人・ものづくり', '個人で動くエンジニア', 'トレーナー・整体師'],
+    strength: '自分で決めて、最後までやり抜く力。マイペースで粘り強い',
+    style: '自分のペースや裁量がある仕事。独立や、一人で任される役割',
+    study: '資格が取れる学部・専門学校、手に職がつくコース',
+    say: '人に合わせるより、自分のやり方で積み上げる仕事が向いてるよ。' },
+  '劫財': { jobs: ['営業', 'スポーツ選手・コーチ', '不動産', 'イベント・販売', 'チームを率いるリーダー職', '起業・ベンチャー'],
+    strength: '負けず嫌いで、人を巻き込んで動ける行動力',
+    style: '目標や競争があって、仲間と一緒に成果を出す仕事',
+    study: '経営・商学、体育系、人と競い合える環境のあるコース',
+    say: '目標があって、仲間と競い合える場所で一番伸びるタイプだよ。' },
+  '食神': { jobs: ['料理人・パティシエ', '保育士・幼稚園教諭', '美容・エステ・サロン', 'ホテル・旅行・接客', '声優・俳優などの表現の仕事', '栄養士・食品関係'],
+    strength: '楽しむ才能。人を和ませ、好きなことを長く続けられる',
+    style: '好きなことを楽しみながら、人をもてなす・癒やす仕事',
+    study: '食・保育・観光・芸術系のコース',
+    say: '「好き」を楽しみながら続けられる仕事が、いちばん力が出るよ。' },
+  '傷官': { jobs: ['デザイナー・イラストレーター', 'ライター・作家', '音楽・映像クリエイター', 'エンジニア・技術職', '美容師・アーティスト', '医療技術・専門職'],
+    strength: '鋭い感性と表現力。「もっと良くする」改善の目',
+    style: '自分らしさや技術を活かす専門職。型にはまりすぎない環境',
+    study: 'デザイン・芸術・情報・工学など、作る力を磨くコース',
+    say: '人と違うセンスが武器になるよ。作る・表現する仕事を一度のぞいてみて。' },
+  '偏財': { jobs: ['営業・販売', '商社・貿易', '広告・PR・企画', '飲食店・小売の経営', '金融・投資関係', '旅行・イベント企画'],
+    strength: '人脈づくりと情報収集、フットワークの軽さ。お金の感覚',
+    style: '人に会い、動き回って広げる仕事。変化の多い現場',
+    study: '商学・経済・国際系。人前に出る経験が活きる',
+    say: '人と会って世界を広げる仕事が合ってるよ。行動力が最大の強み。' },
+  '正財': { jobs: ['事務・経理・総務', '銀行・信用金庫', '会計士・税理士', '公務員（事務系）', '薬剤師・医療事務', '人事・管理部門'],
+    strength: 'コツコツ正確に積み上げる力。信頼され、お金の管理も上手',
+    style: '安定した組織で、ルールの中で着実に進める仕事',
+    study: '会計・法律・経済、資格をしっかり取れるコース',
+    say: '地道に続ける力が才能。安定した場所で信頼を積み上げられるよ。' },
+  '偏官': { jobs: ['経営者・管理職', '警察・消防・自衛隊', '外科医・救急の仕事', '建設・現場監督', 'スポーツ指導者', '弁護士・検察'],
+    strength: '度胸と決断力。プレッシャーのかかる場面で強い',
+    style: '責任が大きい現場や、先頭に立つ仕事',
+    study: '法・医・体育・工学など、現場に直結するコース',
+    say: '大変な場面ほど力が出る人。責任ある役割を任される仕事が向くよ。' },
+  '正官': { jobs: ['公務員', '大企業・安定した会社', '教員', '看護師・医療職', '役所・裁判所の仕事', 'マネージャー・管理職'],
+    strength: '誠実さと責任感。ルールを守り、周りから信頼される',
+    style: '組織の中で評価を積み上げていく仕事',
+    study: '教育・法・行政・看護など、資格や試験があるコース',
+    say: '真面目さが一番の武器。信頼が評価される組織で花開くよ。' },
+  '偏印': { jobs: ['IT・エンジニア', '研究者', '心理士・占い・スピリチュアル', '薬・検査などの医療技術', '編集・翻訳', '美術・音楽の専門職'],
+    strength: '独特のひらめきと、一つのことを深く掘る力',
+    style: '一人で集中して専門を極める仕事。マニアックな分野',
+    study: '理系・情報・心理・芸術など、専門を深められるコース',
+    say: '「これ好き」を深く掘れる人。専門分野で唯一の存在になれるよ。' },
+  '印綬': { jobs: ['教師・講師', '研究者・大学職員', '司書・学芸員', 'カウンセラー・保育・福祉', '看護・介護', '医師・薬剤師などの資格職'],
+    strength: '学ぶ力と、人を支え育てるやさしさ',
+    style: '学んだことを活かして、人を育てる・支える仕事',
+    study: '教育・福祉・文系の学問、資格が取れるコース',
+    say: '学ぶことも、人を支えることも得意。教える・支える仕事が合うよ。' }
+};
+/* 適職：上位3つを選ぶ。出現度（％）×用神の区分（吉・中立・注意）＋格（生まれ月の主な十神）のボーナスで決める */
+function pickJobTop3(nik, pillars, results, isShinkyou) {
+  var pcMap = calcHenseiPercents(results);
+  var lw = { '吉': 1, '中立': 0.6, '注意': 0.25 };
+  var kaku = '';
+  try {
+    var mz = pillars[1] ? ZOUGAN[pillars[1].shi] : null;
+    if (mz) { var kIdx = (mz[2] !== null && mz[2] !== undefined) ? mz[2] : (mz[1] !== null && mz[1] !== undefined ? mz[1] : mz[0]); kaku = calcZouganHensei(nik, kIdx); }
+  } catch (e) { kaku = ''; }
+  var list = results.map(function (r) {
+    var c = getHenseiColor(r.name, isShinkyou);
+    var sc = (pcMap[r.name] + 3) * (lw[c.label] || 0.6) + (r.name === kaku ? 8 : 0);
+    return { name: r.name, star: r.star, label: c.label, score: sc, isKaku: r.name === kaku, pct: pcMap[r.name] };
+  });
+  list.sort(function (a, b) { return b.score - a.score; });
+  return { top3: list.slice(0, 3), kaku: kaku };
+}
 function showTsuuhenseiJobFit(nik, pKan, pShi) {
   var pillars = _rebuildPillarsForEngine(nik, pKan, pShi);
   var results = calcTsuuhenseiEngine(nik, pillars);
-  var isShinkyou = (typeof window._lastIsShinkyou === 'boolean') ? window._lastIsShinkyou : true;
-  var labelRank = { '吉': 0, '中立': 1, '注意': 2 };
-  var withColor = results.map(function (r) {
-    var c = getHenseiColor(r.name, isShinkyou);
-    return { name: r.name, star: r.star, label: c.label };
-  });
-  withColor.sort(function (a, b) {
-    var lr = labelRank[a.label] - labelRank[b.label];
-    if (lr !== 0) return lr;
-    return b.star - a.star;
-  });
-  var top3 = withColor.slice(0, 3);
-  var top3Pc = calcTop3Percents(top3);
-  var html = '<div style="font-size:15px;font-weight:700;color:var(--sk-gold-light);margin-bottom:4px;">通変星から見る適職</div>' +
-    '<div style="font-size:11px;color:var(--muted);margin-bottom:12px;">命式全体では「' + (isShinkyou ? '身強（しんきょう）' : '身弱（しんじゃく）') + '」の傾向。あなたにとって力になりやすい（用神的な）通変星を優先して表示しています。</div>';
+  var sk = calcShinkyouPct(nik, pillars);
+  var isShinkyou = sk ? sk.isStrong : ((typeof window._lastIsShinkyou === 'boolean') ? window._lastIsShinkyou : true);
+  var pk = pickJobTop3(nik, pillars, results, isShinkyou);
+  var top3 = pk.top3;
+  var wts = top3.map(function (r) { return r.score; });
+  var top3Pc = _pctInts(wts);
+  var head = 'font-size:11px;font-weight:700;margin:8px 0 2px;color:var(--sk-gold-light);';
+  var html = '<div style="font-size:15px;font-weight:700;color:var(--sk-gold-light);margin-bottom:4px;">向いている仕事・適職</div>' +
+    '<div style="font-size:11px;color:var(--muted);margin-bottom:10px;">命式全体では「' + (isShinkyou ? '身強（しんきょう）' : '身弱（しんじゃく）') + '」の傾向。力を発揮しやすい通変星を、出現度・用神・生まれ月の性質から選んでいます。</div>';
+  /* 学生さんに伝えるなら */
+  var t1 = JOB_STUDENT[top3[0].name], t2 = JOB_STUDENT[top3[1].name];
+  html += '<div style="margin-bottom:14px;padding:10px 12px;background:rgba(244,114,182,0.08);border:1px solid rgba(244,114,182,0.35);border-radius:10px;">' +
+    '<div style="font-size:11px;font-weight:700;color:#f9a8d4;margin-bottom:4px;">🎓 学生さんに伝えるなら</div>' +
+    '<div style="font-size:13px;line-height:1.8;color:var(--text);">' + (t1 ? t1.say : '') + '<br>' + (t2 ? t2.say : '') + '</div></div>';
   top3.forEach(function (r, i) {
+    var d = JOB_STUDENT[r.name] || { jobs: [], strength: '', style: '', study: '', say: '' };
     var starText = new Array(r.star + 1).join('★') + new Array(6 - r.star).join('☆');
-    var desc = TSUHENSEI_JOB_DESC[r.name] || '';
     var tagColor = r.label === '吉' ? '#5fd98a' : (r.label === '注意' ? '#e0855c' : '#a8b8c8');
-    html += '<div style="margin-bottom:14px;padding:8px 10px;background:rgba(255,255,255,0.03);border-radius:8px;border-left:3px solid var(--sk-gold-light);">' +
+    var chips = d.jobs.map(function (j) { return '<span style="display:inline-block;margin:2px 4px 2px 0;padding:2px 9px;border-radius:12px;font-size:11px;background:rgba(255,255,255,0.07);color:var(--text);">' + j + '</span>'; }).join('');
+    html += '<div style="margin-bottom:14px;padding:10px 12px;background:rgba(255,255,255,0.03);border-radius:10px;border-left:3px solid var(--sk-gold-light);">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
-      '<span style="font-size:13px;font-weight:700;color:var(--text);">' + r.name + '<span style="font-size:10px;font-weight:400;color:' + tagColor + ';margin-left:6px;">（' + r.label + '）</span><span style="font-size:13px;font-weight:700;color:var(--sk-gold-light);margin-left:8px;">' + top3Pc[i] + '%</span></span>' +
-      '<span style="font-size:12px;letter-spacing:1px;color:var(--sk-gold-light);">' + starText + '</span>' +
-      '</div>' +
-      '<div style="font-size:12px;color:var(--muted);line-height:1.6;">' + desc + '</div>' +
+      '<span style="font-size:14px;font-weight:700;color:var(--text);">' + (i + 1) + '. ' + r.name + '<span style="font-size:10px;font-weight:400;color:' + tagColor + ';margin-left:6px;">（' + r.label + '）</span><span style="font-size:13px;font-weight:700;color:var(--sk-gold-light);margin-left:8px;">' + top3Pc[i] + '%</span>' + (r.isKaku ? '<span style="font-size:10px;font-weight:700;color:#f9a8d4;margin-left:6px;">生まれ月の主役</span>' : '') + '</span>' +
+      '<span style="font-size:12px;letter-spacing:1px;color:var(--sk-gold-light);">' + starText + '</span></div>' +
+      '<div style="' + head + '">💼 向く仕事の例</div><div>' + chips + '</div>' +
+      '<div style="' + head + '">✨ 得意なこと</div><div style="font-size:12px;color:var(--muted);line-height:1.7;">' + d.strength + '</div>' +
+      '<div style="' + head + '">🧭 向く働き方</div><div style="font-size:12px;color:var(--muted);line-height:1.7;">' + d.style + '</div>' +
+      '<div style="' + head + '">📚 進路・勉強のヒント</div><div style="font-size:12px;color:var(--muted);line-height:1.7;">' + d.study + '</div>' +
       '</div>';
   });
-  html += '<div style="font-size:10px;color:var(--sk-silver-dim);margin-top:4px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);">※％は、ここに出している上位3つの中での割合（合計100%）です。★の数と「吉・中立・注意」の区分から計算しています。<br>※身強・身弱から見た用神（あなたに力を与えてくれる通変星）を優先し、その中での出現度で並べています。断定ではなく、方向性の参考としてご覧ください。</div>';
+  html += '<div style="font-size:10px;color:var(--sk-silver-dim);margin-top:4px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);line-height:1.7;">' +
+    '※％は、ここに出している上位3つの中での割合（合計100%）です。<br>' +
+    '※身強・身弱は生まれ月（月令）を最も重く見て判定。星の選び方は「通変星の出現度」×「用神（吉・中立・注意）」に、生まれ月の主役の星を加点しています。<br>' +
+    '※あくまで傾向の目安で、断定ではありません。実際の鑑定では、格局や季節のバランス（調候）、運の流れも合わせて見ます。仕事の例は代表的なもので、これ以外の道もあります。</div>';
   showModal(html);
 }
 
@@ -26265,7 +26349,7 @@ function showTsuuhenseiPartnerFit(nik, pKan, pShi) {
       '<div style="font-size:12px;color:var(--muted);line-height:1.6;">' + desc + '</div>' +
       '</div>';
   });
-  html += '<div style="font-size:10px;color:var(--sk-silver-dim);margin-top:4px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);">※％は、ここに出している上位3つの中での割合（合計100%）です。★の数と「吉・中立・注意」の区分から計算しています。<br>※身強・身弱から見た用神（あなたに力を与えてくれる通変星）を優先し、その中での出現度で並べています。断定ではなく、方向性の参考としてご覧ください。</div>';
+  html += '<div style="font-size:10px;color:var(--sk-silver-dim);margin-top:4px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);">※％は、ここに出している上位3つの中での割合（合計100%）です。★の数と「吉・中立・注意」の区分から計算しています。<br>※あくまで傾向の目安で、断定ではありません。実際の鑑定では、格局や季節のバランス（調候）、運の流れなども合わせて見ます。<br>※身強・身弱から見た用神（あなたに力を与えてくれる通変星）を優先し、その中での出現度で並べています。断定ではなく、方向性の参考としてご覧ください。</div>';
   showModal(html);
 }
 
