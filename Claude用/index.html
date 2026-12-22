@@ -1960,7 +1960,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-23 合う人：折りたたみ</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-23 ☀️🌙マークを消えなくする・相性に反映／合う人：折りたたみ</span>
   </footer>
 </div>
 
@@ -10328,7 +10328,12 @@ function buildAuHitoHTML(yr, mo, da, day_p, unknownTime){
 function buildShichuuCardHTML(birthdate, optTime, optCityData, isPartner, hideTabs, personName) {
   if(!birthdate) return '';
   /* 23時台生まれ・節入りの日生まれの人は、名前の前に🚨を付ける */
-  if(personName && typeof borderMark === 'function' && borderMark(personName)) personName = '🚨 ' + personName;
+  if(personName){
+    var _pm = '', _raw = personName;
+    try { _pm = (window.personSwitch && personSwitch.markOfName) ? personSwitch.markOfName(_raw) : ''; } catch(e) { _pm = ''; }
+    if(_pm) personName = _pm + ' ' + personName;
+    if(typeof borderMark === 'function' && borderMark(_raw)) personName = '🚨 ' + personName;
+  }
   try {
     var parts=birthdate.split('-');
     if(parts.length<3) return '';
@@ -17530,7 +17535,11 @@ function buildShichuuCompatHTML(bdA, bdB, ov) {
   function getMeishiki(bd, timeStr, cityData, who, yakOv) {
     var parts = bd.split('-');
     if(parts.length < 3) return null;
-    var np = getNatalPillars(bd, timeStr, cityData, (yakOv !== undefined) ? yakOv : (who ? getYakChoice(who, bd, timeStr) : undefined));
+    var _yo = (yakOv !== undefined) ? yakOv : (who ? getYakChoice(who, bd, timeStr) : undefined);
+    if(_yo === undefined && who && !String(timeStr || '').replace(/[^0-9]/g, '') && window.personSwitch && personSwitch.markDefaultFor){
+      try { _yo = personSwitch.markDefaultFor(who, bd); } catch(e) { _yo = undefined; }   /* 時刻不明：マーク（🌙＝23時／☀️❓＝0時） */
+    }
+    var np = getNatalPillars(bd, timeStr, cityData, _yo);
     var year_p = np.year_p;
     var month_p = np.month_p;
     var day_p = np.day_p;
@@ -18931,7 +18940,7 @@ function syncFriendDataFromServer(manual){
    - グローバル名は、✏️編集モード（大文字の名前を走査する）に拾われないよう、小文字始まりにしている */
 var personSwitch = (function(){
   var KEY = 'tougouban-people-switch';
-  var st = { list: [], cfg: { rows: ['', ''] }, collapsed: false, dragging: false, active: '', edit: false, form: false, msg: '', pending: [], base: null, busy: false, again: false, syncText: '', lastPull: 0 };
+  var st = { list: [], cfg: { rows: ['', ''], marks: {} }, collapsed: false, dragging: false, active: '', edit: false, form: false, msg: '', pending: [], base: null, busy: false, again: false, syncText: '', lastPull: 0 };
   var API = '/api/people';
 
   function esc(s){
@@ -18945,7 +18954,7 @@ var personSwitch = (function(){
       var raw = localStorage.getItem(KEY);
       if(raw){
         var o = JSON.parse(raw);
-        if(o && o.list && o.list.length !== undefined){ st.list = o.list; st.active = o.active || ''; st.pending = o.pending || []; st.base = o.base || null; if(o.cfg && o.cfg.rows) st.cfg = normCfg(o.cfg); return; }
+        if(o && o.list && o.list.length !== undefined){ st.list = o.list; st.active = o.active || ''; st.pending = o.pending || []; st.base = o.base || null; if(o.cfg && o.cfg.rows) st.cfg = normCfg(o.cfg); backfillMarks(); return; }
       }
     } catch(e) {}
     var t = document.getElementById('bd-text');
@@ -18954,7 +18963,26 @@ var personSwitch = (function(){
   }
   function normCfg(c){
     var r = (c && c.rows && c.rows.length !== undefined) ? c.rows : [];
-    return { rows: [String(r[0] || '').slice(0, 20), String(r[1] || '').slice(0, 20)] };
+    var mk = {}, key, n = 0;
+    if(c && c.marks && typeof c.marks === 'object'){
+      for(key in c.marks){
+        if(!Object.prototype.hasOwnProperty.call(c.marks, key)) continue;
+        if(MARKS.indexOf(c.marks[key]) === -1 || String(key).length > 60 || n >= 300) continue;
+        mk[key] = c.marks[key]; n++;
+      }
+    }
+    return { rows: [String(r[0] || '').slice(0, 20), String(r[1] || '').slice(0, 20)], marks: mk };
+  }
+  /* 人ごとの「覚え」のキー：友達データ帳の人はID、それ以外は名前。リストから外しても・リセットしても、この覚えは残る */
+  function markKey(it){
+    if(!it) return '';
+    if(it.id === 'self') return 'self';
+    if(it.src === 'friend' && it.fid) return 'f:' + it.fid;
+    return 'n:' + String(it.name || '');
+  }
+  function markFromMemory(it){
+    var k = markKey(it);
+    return (k && st.cfg && st.cfg.marks && st.cfg.marks[k]) || '';
   }
   function newId(){ return 'p' + new Date().getTime().toString(36) + Math.floor(Math.random() * 1296).toString(36); }
 
@@ -19067,8 +19095,29 @@ var personSwitch = (function(){
   }
   function applyCfg(cfg, ops){
     var i, r = normCfg(cfg);
-    for(i = 0; i < ops.length; i++){ if(ops[i].t === 'cfg') r = normCfg({ rows: ops[i].rows }); }
+    for(i = 0; i < ops.length; i++){
+      if(ops[i].t !== 'cfg') continue;
+      if(ops[i].mk !== undefined){
+        var mm = {}, kk;
+        for(kk in r.marks){ if(Object.prototype.hasOwnProperty.call(r.marks, kk)) mm[kk] = r.marks[kk]; }
+        if(ops[i].mv) mm[ops[i].mk] = ops[i].mv; else delete mm[ops[i].mk];
+        r = normCfg({ rows: r.rows, marks: mm });
+      } else if(ops[i].rows !== undefined){
+        r = normCfg({ rows: ops[i].rows, marks: r.marks });
+      }
+    }
     return r;
+  }
+  /* マークが付いているのに「覚え」に無い人（前のバージョンで付けた分）を、覚えに足す */
+  function backfillMarks(){
+    var i, k, ops = [];
+    for(i = 0; i < st.list.length; i++){
+      k = markKey(st.list[i]);
+      if(st.list[i].mark && MARKS.indexOf(st.list[i].mark) !== -1 && k && !st.cfg.marks[k]) ops.push({ t: 'cfg', mk: k, mv: st.list[i].mark });
+    }
+    if(!ops.length) return;
+    st.cfg = applyCfg(st.cfg, ops);
+    for(i = 0; i < ops.length; i++) st.pending.push(ops[i]);
   }
   function setSync(t){
     st.syncText = t;
@@ -19105,6 +19154,7 @@ var personSwitch = (function(){
         var keepList = applyAll(merged, st.pending);   /* 送っている間に足された操作を重ねる */
         st.list = keepList;
         st.cfg = applyCfg(mcfg, st.pending);
+        backfillMarks();
         st.busy = false;
         save(); setSync('☁ 共有済み'); render();
         if(st.again || st.pending.length){ st.again = false; sync(3); }
@@ -19121,7 +19171,22 @@ var personSwitch = (function(){
   /* リストを変える操作は、必ずここを通す（端末に反映して、あとから共有） */
   function mutate(op){
     if(op.t === 'cfg') st.cfg = applyCfg(st.cfg, [op]);
-    else st.list = applyOp(st.list, op);
+    else {
+      if(op.t === 'add' && op.item && !op.item.mark){
+        var _rm = markFromMemory(op.item);   /* 前に付けた☀️🌙❓を、入れ直したときに戻す */
+        if(_rm) op.item.mark = _rm;
+      }
+      st.list = applyOp(st.list, op);
+      if(op.t === 'mark'){
+        var _mi = null, _q;
+        for(_q = 0; _q < st.list.length; _q++){ if(st.list[_q].id === op.id) _mi = st.list[_q]; }
+        if(_mi){
+          var _cop = { t: 'cfg', mk: markKey(_mi), mv: op.mark || '' };
+          st.cfg = applyCfg(st.cfg, [_cop]);
+          st.pending.push(_cop);
+        }
+      }
+    }
     st.pending.push(op);
     save(); render();
     sync(3);
@@ -19300,12 +19365,37 @@ var personSwitch = (function(){
   function markDefault(bd){
     var act = null, i;
     for(i = 0; i < st.list.length; i++){ if(st.list[i].id === st.active) act = st.list[i]; }
-    if(!act || !act.mark) return undefined;
-    var a = String(textOf(act) || '').replace(/[^0-9]/g, '').slice(0, 8);
     var b = String(bd || '').replace(/[^0-9]/g, '').slice(0, 8);
-    if(!a || a !== b) return undefined;
-    if(act.mark === MARKS[1]) return true;
-    if(act.mark === MARKS[0] || act.mark === MARKS[2]) return false;
+    if(act && act.mark){
+      var a = String(textOf(act) || '').replace(/[^0-9]/g, '').slice(0, 8);
+      if(a && a === b){
+        if(act.mark === MARKS[1]) return true;
+        if(act.mark === MARKS[0] || act.mark === MARKS[2]) return false;
+      }
+    }
+    /* 相性の「相手」に友達を選んでいるとき：その人のマークで決める */
+    var pb = String(window._compatBdB || '').replace(/[^0-9]/g, '').slice(0, 8);
+    if(b && pb && b === pb) return markDefaultFor('partner', bd);
+    return undefined;
+  }
+  /* 名前から、その人のマークを探す（切り替えリスト → 友達データ帳のID → 名前の覚え） */
+  function markOfName(name){
+    var i, m = '', fid = '';
+    if(!name) return '';
+    for(i = 0; i < st.list.length; i++){ if(st.list[i].name === name && st.list[i].mark) { m = st.list[i].mark; break; } }
+    if(m) return m;
+    if(typeof FRIEND_DATA !== 'undefined'){
+      for(i = 0; i < FRIEND_DATA.length; i++){ if(FRIEND_DATA[i].name === name){ fid = FRIEND_DATA[i].id; break; } }
+    }
+    return (fid && st.cfg.marks['f:' + fid]) || st.cfg.marks['n:' + name] || '';
+  }
+  /* 時刻不明の人の既定（true＝23時、false＝0時）。who='me'：選んでいる人／'partner'：相性の相手。マークが無ければ undefined */
+  function markDefaultFor(who, bd){
+    var m = '';
+    if(who === 'partner') m = markOfName(window._searchedFriendNamePartner);
+    else return markDefault(bd);
+    if(m === MARKS[1]) return true;
+    if(m === MARKS[0] || m === MARKS[2]) return false;
     return undefined;
   }
 
@@ -19666,11 +19756,24 @@ var personSwitch = (function(){
     if(!bd) return null;
     var city = null;
     try { if(place && typeof lookupCity === 'function') city = lookupCity(place) || null; } catch(e) { city = null; }
-    var yak;
-    if(!time) yak = (it.mark === MARKS[1]);   /* 時刻不明：🌙＝23時モード、それ以外＝0時モード */
-    return { bd: bd, time: time, city: city, yak: yak };
+    var yak, def, can = false;
+    if(!time){ def = (it.mark === MARKS[1]); can = true; }   /* 時刻不明：🌙＝23時モード、それ以外＝0時モード */
+    else if(parseInt(String(time).slice(0, 2), 10) >= 23){ def = true; can = true; }   /* 23時台生まれ：既定は23時 */
+    yak = def;
+    if(can && mxOv && mxOv[it.id] !== undefined) yak = mxOv[it.id];   /* 相性表だけの「もし☀️／🌙だったら」 */
+    return { bd: bd, time: time, city: city, yak: yak, can: can, def: def };
   }
   var mxSel = null;
+  var mxOv = {};   /* 相性表だけの仮の切り替え（保存しない） */
+  function mxFlip(i){
+    var it = st.list[i], p;
+    if(!it) return;
+    p = personBirth(it);
+    if(!p || !p.can) return;
+    mxOv[it.id] = !p.yak;
+    mxRender();
+  }
+  function mxResetOv(){ mxOv = {}; mxRender(); }
   function mxInit(){
     var i, n = 0;
     if(mxSel) { /* 消えた人を外す */
@@ -19753,6 +19856,19 @@ var personSwitch = (function(){
       box.innerHTML = h;
       return;
     }
+    var tg = '', anyCan = false;
+    for(i = 0; i < people.length; i++){
+      if(!people[i].p.can) continue;
+      anyCan = true;
+      var idx = -1, q2;
+      for(q2 = 0; q2 < st.list.length; q2++){ if(st.list[q2].id === people[i].it.id) idx = q2; }
+      var isMoon = !!people[i].p.yak, ch = (mxOv[people[i].it.id] !== undefined && mxOv[people[i].it.id] !== people[i].p.def);
+      tg += '<button type="button" onclick="personSwitch.mxFlip(' + idx + ')" style="padding:4px 10px;border-radius:14px;font-size:11px;font-weight:700;cursor:pointer;border:1px solid ' + (ch ? 'rgba(244,114,182,.9)' : 'rgba(255,255,255,.25)') + ';background:' + (ch ? 'rgba(244,114,182,.16)' : 'transparent') + ';color:#e8dcc0;">' + esc(people[i].it.name) + ' ' + (isMoon ? '🌙23時' : '☀️0時') + '</button>';
+    }
+    if(anyCan){
+      h += '<div style="font-size:11px;color:var(--muted);line-height:1.7;margin:0 0 4px;">☀️0時／🌙23時 を押すと、その人を切り替えた場合の相性が見られます（この表の中だけ。保存はされません）</div>';
+      h += '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;">' + tg + '<button type="button" onclick="personSwitch.mxResetOv()" style="padding:4px 10px;border-radius:14px;font-size:11px;cursor:pointer;border:1px solid rgba(255,255,255,.25);background:transparent;color:var(--muted);">もとに戻す</button></div>';
+    }
     var pd = [], pk = null;
     for(i = 0; i < people.length; i++){ pd.push([]); }
     for(i = 0; i < people.length; i++){
@@ -19826,7 +19942,7 @@ var personSwitch = (function(){
   }
   return {
     openMatrix: openMatrix, mxToggle: mxToggle, mxAll: mxAll, mxPick: mxPick,
-    go: go, remove: remove, resetAll: resetAll, cycleMark: cycleMark, setMark: setMark, markDefault: markDefault, addFriendPicked: addFriendPicked, toggleForm: toggleForm,
+    go: go, remove: remove, resetAll: resetAll, cycleMark: cycleMark, setMark: setMark, markDefault: markDefault, markDefaultFor: markDefaultFor, mxFlip: mxFlip, mxResetOv: mxResetOv, markOfName: markOfName, addFriendPicked: addFriendPicked, toggleForm: toggleForm,
     toggleEdit: toggleEdit, toggleCollapse: toggleCollapse, renameRow: renameRow, openFriendPicker: openFriendPicker, addManual: addManual,
     refreshActive: refreshActive, centerAll: centerAll, render: render, sync: sync, cardBarHTML: cardBarHTML, addCategory: addCategory, togglePanel: togglePanel, openPanel: openPanel, readOrPick: readOrPick, pick: pick, closePicker: closePicker
   };

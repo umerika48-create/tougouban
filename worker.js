@@ -275,7 +275,16 @@ function validatePeopleList(list) {
 function validatePeopleCfg(cfg) {
   const rows = (cfg && Array.isArray(cfg.rows)) ? cfg.rows : [];
   const one = function (v) { return (typeof v === 'string') ? v.slice(0, 20) : ''; };
-  return { rows: [one(rows[0]), one(rows[1])] };
+  const marks = {};
+  if (cfg && cfg.marks && typeof cfg.marks === 'object' && !Array.isArray(cfg.marks)) {
+    let n = 0;
+    for (const k of Object.keys(cfg.marks)) {
+      const v = cfg.marks[k];
+      if (n >= 300 || k.length > 60) continue;
+      if (v === '\u2600\uFE0F' || v === '\uD83C\uDF19' || v === '\u2753') { marks[k] = v; n++; }
+    }
+  }
+  return { rows: [one(rows[0]), one(rows[1])], marks };
 }
 
 /* ---------- ルーティング ---------- */
