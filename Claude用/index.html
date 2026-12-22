@@ -1958,7 +1958,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-21 🚨を名前の前に表示（命式表・人物タブ）</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-23 あなたに合う人（日干・日支）</span>
   </footer>
 </div>
 
@@ -10242,6 +10242,86 @@ function toggleAccordion(id) {
 /* アコーディオンHTMLを生成するヘルパー */
 
 /* 四柱推命命式カード（通常鑑定用） */
+/* ===== あなたに合う人（日干・日支）。説明文は ✏️編集モードで直せる ===== */
+var AU_KAN_PERSON = {
+  '甲':'まっすぐで向上心があり、頼れる人',
+  '乙':'やわらかくて協調性があり、粘り強い人',
+  '丙':'明るくておおらかで、場を照らしてくれる人',
+  '丁':'細やかで思いやりがあり、内に情熱を持つ人',
+  '戊':'どっしりしていて、包容力のある人',
+  '己':'面倒見がよく、穏やかに育ててくれる人',
+  '庚':'決断力と行動力があり、さっぱりした人',
+  '辛':'繊細で美意識が高く、品のある人',
+  '壬':'自由でスケールが大きく、ふところの深い人',
+  '癸':'もの静かで優しく、よく気がつく人'
+};
+var AU_SHI_PERSON = {
+  '子':'頭の回転が早く、しっかり者',
+  '丑':'誠実で、コツコツ型',
+  '寅':'行動力があって、前向き',
+  '卯':'やさしくて、人あたりがいい',
+  '辰':'理想が高く、エネルギッシュ',
+  '巳':'思慮深く、一途',
+  '午':'明るくて、情熱的',
+  '未':'おっとりしていて、家庭的',
+  '申':'器用で、社交的',
+  '酉':'きちんとしていて、おしゃれ',
+  '戌':'義理がたく、まじめ',
+  '亥':'まっすぐで、純粋'
+};
+function auRow(label, chars, dict, color){
+  var h = '<div style="margin-top:6px;"><div style="font-size:11px;color:' + color + ';font-weight:700;">' + label + '</div>';
+  for(var i = 0; i < chars.length; i++){
+    h += '<div style="font-size:12px;line-height:1.7;color:var(--text);"><b>' + chars[i] + '</b>　' + (dict[chars[i]] || '') + '</div>';
+  }
+  return h + '</div>';
+}
+function auPillarHTML(day_p, title){
+  var KAN = ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
+  var SHI = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+  var k = day_p.kan, b = day_p.shi, kan = KAN[k], shi = SHI[b];
+  var gou = KAN[(k + 5) % 10];                              /* 干合 */
+  var same = KAN[k - (k % 2)] + '・' + KAN[k - (k % 2) + 1]; /* 同じ五行 */
+  var e = Math.floor(k / 2);
+  var mother = [KAN[((e + 4) % 5) * 2], KAN[((e + 4) % 5) * 2 + 1]];
+  var child = [KAN[((e + 1) % 5) * 2], KAN[((e + 1) % 5) * 2 + 1]];
+  var attack = KAN[((e + 3) % 5) * 2] + '・' + KAN[((e + 3) % 5) * 2 + 1];
+  var victim = KAN[((e + 2) % 5) * 2] + '・' + KAN[((e + 2) % 5) * 2 + 1];
+  var rokugou = SHI[(13 - b) % 12];                         /* 支合 */
+  var sangou = [];
+  [(b + 4) % 12, (b + 8) % 12].forEach(function(x){         /* 三合は子午卯酉を含む半会だけ */
+    if(b % 3 === 0 || x % 3 === 0) sangou.push(SHI[x]);
+  });
+  var chuu = SHI[(b + 6) % 12];
+  var h = '<div style="margin-top:10px;padding:10px;border-radius:10px;border:1px solid rgba(255,158,196,.3);background:rgba(255,158,196,.05);">';
+  if(title) h += '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin-bottom:6px;">' + title + '</div>';
+  h += '<div style="font-size:11px;color:var(--muted);">日柱 ' + kan + shi + '</div>';
+  h += '<div style="font-size:13px;line-height:1.8;color:var(--text);margin-top:4px;">あなたには<b style="color:#f5a8c0;">' + AU_KAN_PERSON[gou] + '</b>が合いますよ</div>';
+  h += '<div style="font-size:12px;margin-top:6px;color:var(--text);">💞 両方そろう：<b>' + gou + rokugou + '</b>の日の人</div>';
+  h += '<div style="margin-top:10px;font-size:12px;font-weight:700;color:var(--sk-gold-light);">日干「' + kan + '」から</div>';
+  h += auRow('💞 干合（特に合う）', [gou], AU_KAN_PERSON, '#f5a8c0');
+  h += auRow('🌱 助けてくれる', mother, AU_KAN_PERSON, '#8fe0b0');
+  h += auRow('✨ 力を発揮できる', child, AU_KAN_PERSON, '#8fe0b0');
+  h += auRow('🤝 同じ五行の仲間', same.split('・'), AU_KAN_PERSON, '#ffd700');
+  h += '<div style="font-size:11px;color:var(--muted);margin-top:6px;">⚠️ 注意：' + attack.split('・').filter(function(x){ return x !== gou; }).join('・') + '（プレッシャー）／' + (gou === KAN[((e + 2) % 5) * 2] || gou === KAN[((e + 2) % 5) * 2 + 1] ? victim.split('・').filter(function(x){ return x !== gou; }).join('・') : victim) + '（強く出がち）</div>';
+  h += '<div style="margin-top:10px;font-size:12px;font-weight:700;color:var(--sk-gold-light);">日支「' + shi + '」から</div>';
+  h += auRow('💞 支合（特に合う）', [rokugou], AU_SHI_PERSON, '#f5a8c0');
+  h += auRow('🌱 三合（半会）', sangou, AU_SHI_PERSON, '#8fe0b0');
+  h += '<div style="font-size:11px;color:var(--muted);margin-top:6px;">⚠️ 注意：' + chuu + '（冲・ぶつかりやすい）</div>';
+  return h + '</div>';
+}
+function buildAuHitoHTML(yr, mo, da, day_p, unknownTime){
+  var h = '<div class="fade-in" style="margin:12px 0;">'
+    + '<div style="font-size:14px;font-weight:700;color:var(--sk-gold-light);text-align:center;">💞 あなたに合う人（日干・日支）</div>';
+  if(unknownTime){
+    h += auPillarHTML(calcNicchu(yakUnkTimes(yr, mo, da, false).nic), '🕛 0時の場合');
+    h += auPillarHTML(calcNicchu(yakUnkTimes(yr, mo, da, true).nic), '🌙 23時以降の場合');
+  } else {
+    h += auPillarHTML(day_p, '');
+  }
+  return h + '</div>';
+}
+
 function buildShichuuCardHTML(birthdate, optTime, optCityData, isPartner, hideTabs, personName) {
   if(!birthdate) return '';
   /* 23時台生まれ・節入りの日生まれの人は、名前の前に🚨を付ける */
@@ -10368,6 +10448,11 @@ function buildShichuuCardHTML(birthdate, optTime, optCityData, isPartner, hideTa
     if(window._pendingSunSign || window._pendingMoonSign) {
       window._pendingAddSigns = {sun: window._pendingSunSign, moon: window._pendingMoonSign, sunTrans: window._pendingSunTrans, moonTrans: window._pendingMoonTrans};
     }
+    try {
+      var _auBox = buildAuHitoHTML(yr, mo, da, day_p, unknownTime);
+      var _auAt = _resultHTML.indexOf('<div class="kuubo-card');
+      _resultHTML = _auAt < 0 ? _resultHTML + _auBox : _resultHTML.slice(0, _auAt) + _auBox + _resultHTML.slice(_auAt);
+    } catch(e) { console.error(e); }
     var _clBlock = '';
     try { if (typeof CUSTOMLABEL !== 'undefined') _clBlock = CUSTOMLABEL.blockHTML(birthdate, day_p, [year_p, month_p, hour_p]); } catch(e) {}
     var _sekkiNote = sekkiNoteHTML(birthdate, unknownTime ? '' : (String(hourVal < 10 ? '0' : '') + hourVal + ':' + (minVal < 10 ? '0' : '') + minVal));
