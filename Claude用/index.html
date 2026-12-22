@@ -1960,7 +1960,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-23 2段目の置き場所も覚える</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-23 解析・合う人・適職に％を表示</span>
   </footer>
 </div>
 
@@ -26062,16 +26062,79 @@ function showTsuuhenseiRanking(nik, pKan, pShi) {
   showModal(html);
 }
 
+/* ===== 割合（%）の計算 ===== */
+/* 合計がちょうど100になるように、整数%に丸める（大きい端数から順に繰り上げ） */
+function _pctInts(vals) {
+  var sum = 0, i;
+  for (i = 0; i < vals.length; i++) sum += vals[i];
+  if (!(sum > 0)) { var eq = []; for (i = 0; i < vals.length; i++) eq.push(Math.floor(100 / vals.length)); eq[0] += 100 - eq[0] * vals.length; return eq; }
+  var raw = [], fl = [], used = 0;
+  for (i = 0; i < vals.length; i++) { raw.push(vals[i] * 100 / sum); fl.push(Math.floor(raw[i])); used += fl[i]; }
+  var order = [];
+  for (i = 0; i < vals.length; i++) order.push(i);
+  order.sort(function (a, b) { return (raw[b] - fl[b]) - (raw[a] - fl[a]); });
+  for (i = 0; i < 100 - used; i++) fl[order[i % order.length]]++;
+  return fl;
+}
+/* 十神（通変星）10種の割合。出現度の総合スコアがマイナスの星は0として扱い、全体を100%にする */
+function calcHenseiPercents(results) {
+  var vals = results.map(function (r) { return Math.max(r.total, 0); });
+  var pc = _pctInts(vals), map = {};
+  results.forEach(function (r, i) { map[r.name] = pc[i]; });
+  return map;
+}
+/* 身強・身弱の度合い：命式の7か所（年・月・時の干と支、日の支）のうち、日主を助ける五行（同じ五行＋生んでくれる五行）の割合。
+   「助ける数 ＞ 助けない数」で身強とする、既存の判定と同じ数え方 */
+function calcShinkyouPct(nik, pillars) {
+  var KAN = ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
+  var SHI = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
+  var stemEl = {'甲':'木','乙':'木','丙':'火','丁':'火','戊':'土','己':'土','庚':'金','辛':'金','壬':'水','癸':'水'};
+  var branchEl = {'子':'水','丑':'土','寅':'木','卯':'木','辰':'土','巳':'火','午':'火','未':'土','申':'金','酉':'金','戌':'土','亥':'水'};
+  var genBy = {'木':'水','火':'木','土':'火','金':'土','水':'金'};
+  var dayEl = stemEl[KAN[nik]];
+  var sup = [dayEl, genBy[dayEl]], support = 0, total = 0;
+  pillars.forEach(function (p, i) {
+    if (!p) return;
+    if (i !== 2) { total++; if (sup.indexOf(stemEl[KAN[p.kan]]) >= 0) support++; }
+    total++; if (sup.indexOf(branchEl[SHI[p.shi]]) >= 0) support++;
+  });
+  if (!total) return null;
+  return { support: support, total: total, strong: Math.round(support * 100 / total), isStrong: support > total - support };
+}
+/* 合う人・適職：表示する上位3つの中での割合（合計100%）。★の数と、吉・中立・注意の区分の両方で重み付け */
+function calcTop3Percents(top3) {
+  var lw = { '吉': 3, '中立': 2, '注意': 1 };
+  return _pctInts(top3.map(function (r) { return r.star * (lw[r.label] || 1); }));
+}
+function _pctBar(label, pct, color) {
+  return '<div style="display:flex;align-items:center;gap:8px;margin:3px 0;">' +
+    '<span style="font-size:12px;color:var(--text);min-width:3.2em;">' + label + '</span>' +
+    '<span style="flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,0.08);overflow:hidden;"><span style="display:block;height:100%;width:' + pct + '%;background:' + color + ';"></span></span>' +
+    '<span style="font-size:12px;font-weight:700;color:var(--sk-gold-light);min-width:2.6em;text-align:right;">' + pct + '%</span></div>';
+}
+
 /* 🔍解析バッジ：全10通変星の★評価と判定理由をまとめて表示 */
 function showTsuuhenseiFullAnalysis(nik, pKan, pShi) {
   var pillars = _rebuildPillarsForEngine(nik, pKan, pShi);
   var results = calcTsuuhenseiEngine(nik, pillars);
   var html = '<div style="font-size:15px;font-weight:700;color:var(--sk-gold-light);margin-bottom:12px;">通変星・出現度 解析</div>';
+  var pcMap = calcHenseiPercents(results);
+  var sk = calcShinkyouPct(nik, pillars);
+  if (sk) {
+    html += '<div style="margin-bottom:14px;padding:8px 10px;background:rgba(255,255,255,0.03);border-radius:8px;">' +
+      '<div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:4px;">身強・身弱の度合い</div>' +
+      _pctBar('身強', sk.strong, '#ff9d5c') + _pctBar('身弱', 100 - sk.strong, '#8fb8ff') +
+      '<div style="font-size:11px;color:var(--muted);line-height:1.6;margin-top:4px;">→ <b>' + (sk.isStrong ? '身強' : '身弱') + '</b>の傾向（命式の' + sk.total + 'か所のうち、日主を助ける五行が' + sk.support + 'か所）</div></div>';
+  }
+  html += '<div style="margin-bottom:14px;padding:8px 10px;background:rgba(255,255,255,0.03);border-radius:8px;">' +
+    '<div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:4px;">十神の割合（10星で合計100%）</div>';
+  results.forEach(function (r) { html += _pctBar(r.name, pcMap[r.name], r.star >= 4 ? 'var(--sk-gold-light)' : r.star <= 2 ? '#8fb8ff' : '#a8b8c8'); });
+  html += '</div>';
   results.forEach(function (r) {
     var starText = new Array(r.star + 1).join('★') + new Array(6 - r.star).join('☆');
     html += '<div style="margin-bottom:14px;padding:8px 10px;background:rgba(255,255,255,0.03);border-radius:8px;border-left:3px solid ' + (r.star >= 4 ? 'var(--sk-gold-light)' : r.star <= 2 ? '#8fb8ff' : 'rgba(255,255,255,0.2)') + ';">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
-      '<span style="font-size:13px;font-weight:700;color:var(--text);">' + r.name + '</span>' +
+      '<span style="font-size:13px;font-weight:700;color:var(--text);">' + r.name + '<span style="font-size:11px;font-weight:400;color:var(--muted);margin-left:6px;">' + pcMap[r.name] + '%</span></span>' +
       '<span style="font-size:12px;letter-spacing:1px;color:var(--sk-gold-light);">' + starText + '</span>' +
       '</div>' +
       buildTsuuhenseiReasonHTML(r, results) +
@@ -26109,6 +26172,7 @@ function showTsuuhenseiJobFit(nik, pKan, pShi) {
     return b.star - a.star;
   });
   var top3 = withColor.slice(0, 3);
+  var top3Pc = calcTop3Percents(top3);
   var html = '<div style="font-size:15px;font-weight:700;color:var(--sk-gold-light);margin-bottom:4px;">通変星から見る適職</div>' +
     '<div style="font-size:11px;color:var(--muted);margin-bottom:12px;">命式全体では「' + (isShinkyou ? '身強（しんきょう）' : '身弱（しんじゃく）') + '」の傾向。あなたにとって力になりやすい（用神的な）通変星を優先して表示しています。</div>';
   top3.forEach(function (r, i) {
@@ -26117,13 +26181,13 @@ function showTsuuhenseiJobFit(nik, pKan, pShi) {
     var tagColor = r.label === '吉' ? '#5fd98a' : (r.label === '注意' ? '#e0855c' : '#a8b8c8');
     html += '<div style="margin-bottom:14px;padding:8px 10px;background:rgba(255,255,255,0.03);border-radius:8px;border-left:3px solid var(--sk-gold-light);">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
-      '<span style="font-size:13px;font-weight:700;color:var(--text);">' + r.name + '<span style="font-size:10px;font-weight:400;color:' + tagColor + ';margin-left:6px;">（' + r.label + '）</span></span>' +
+      '<span style="font-size:13px;font-weight:700;color:var(--text);">' + r.name + '<span style="font-size:10px;font-weight:400;color:' + tagColor + ';margin-left:6px;">（' + r.label + '）</span><span style="font-size:13px;font-weight:700;color:var(--sk-gold-light);margin-left:8px;">' + top3Pc[i] + '%</span></span>' +
       '<span style="font-size:12px;letter-spacing:1px;color:var(--sk-gold-light);">' + starText + '</span>' +
       '</div>' +
       '<div style="font-size:12px;color:var(--muted);line-height:1.6;">' + desc + '</div>' +
       '</div>';
   });
-  html += '<div style="font-size:10px;color:var(--sk-silver-dim);margin-top:4px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);">※身強・身弱から見た用神（あなたに力を与えてくれる通変星）を優先し、その中での出現度で並べています。断定ではなく、方向性の参考としてご覧ください。</div>';
+  html += '<div style="font-size:10px;color:var(--sk-silver-dim);margin-top:4px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);">※％は、ここに出している上位3つの中での割合（合計100%）です。★の数と「吉・中立・注意」の区分から計算しています。<br>※身強・身弱から見た用神（あなたに力を与えてくれる通変星）を優先し、その中での出現度で並べています。断定ではなく、方向性の参考としてご覧ください。</div>';
   showModal(html);
 }
 
@@ -26155,6 +26219,7 @@ function showTsuuhenseiPartnerFit(nik, pKan, pShi) {
     return b.star - a.star;
   });
   var top3 = withColor.slice(0, 3);
+  var top3Pc = calcTop3Percents(top3);
   var html = '<div style="font-size:15px;font-weight:700;color:var(--sk-gold-light);margin-bottom:4px;">通変星から見る合う人</div>' +
     '<div style="font-size:11px;color:var(--muted);margin-bottom:12px;">命式全体では「' + (isShinkyou ? '身強（しんきょう）' : '身弱（しんじゃく）') + '」の傾向。あなたにとって力になりやすい（用神的な）通変星が持つ人物像を優先して表示しています。</div>';
   top3.forEach(function (r, i) {
@@ -26163,13 +26228,13 @@ function showTsuuhenseiPartnerFit(nik, pKan, pShi) {
     var tagColor = r.label === '吉' ? '#5fd98a' : (r.label === '注意' ? '#e0855c' : '#a8b8c8');
     html += '<div style="margin-bottom:14px;padding:8px 10px;background:rgba(255,255,255,0.03);border-radius:8px;border-left:3px solid var(--sk-gold-light);">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
-      '<span style="font-size:13px;font-weight:700;color:var(--text);">' + r.name + '<span style="font-size:10px;font-weight:400;color:' + tagColor + ';margin-left:6px;">（' + r.label + '）</span></span>' +
+      '<span style="font-size:13px;font-weight:700;color:var(--text);">' + r.name + '<span style="font-size:10px;font-weight:400;color:' + tagColor + ';margin-left:6px;">（' + r.label + '）</span><span style="font-size:13px;font-weight:700;color:var(--sk-gold-light);margin-left:8px;">' + top3Pc[i] + '%</span></span>' +
       '<span style="font-size:12px;letter-spacing:1px;color:var(--sk-gold-light);">' + starText + '</span>' +
       '</div>' +
       '<div style="font-size:12px;color:var(--muted);line-height:1.6;">' + desc + '</div>' +
       '</div>';
   });
-  html += '<div style="font-size:10px;color:var(--sk-silver-dim);margin-top:4px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);">※身強・身弱から見た用神（あなたに力を与えてくれる通変星）を優先し、その中での出現度で並べています。断定ではなく、方向性の参考としてご覧ください。</div>';
+  html += '<div style="font-size:10px;color:var(--sk-silver-dim);margin-top:4px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);">※％は、ここに出している上位3つの中での割合（合計100%）です。★の数と「吉・中立・注意」の区分から計算しています。<br>※身強・身弱から見た用神（あなたに力を与えてくれる通変星）を優先し、その中での出現度で並べています。断定ではなく、方向性の参考としてご覧ください。</div>';
   showModal(html);
 }
 
