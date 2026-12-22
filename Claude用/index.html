@@ -1960,7 +1960,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-23 年運：恋愛・仕事の一言／子平の基本ルールで精度UP（得令・得地・得勢／格局／用神・調候）</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-23 年運：ワードを足せる</span>
   </footer>
 </div>
 
@@ -6536,14 +6536,20 @@ function showYearHenseiDetail(key) {
   html += '<div style="font-size:20px;font-weight:700;color:'+hCol+';margin-bottom:8px;">【'+data.hensei+'】</div>';
   var w = (typeof YEAR_HENSEI_WORD!=='undefined' && YEAR_HENSEI_WORD[data.hensei]) || null;
   if(w) {
+    /* ワードは性格ラベルと同じ .hj-box／.hj-chips にして、✏️編集モードで足す・消すができるようにする。保存は通変星ごと（どの年でも共通） */
+    titleEl.dataset.memoKey = 'yearword_' + data.hensei;
+    titleEl.dataset.memoTitle = titleEl.textContent;
     var chips = function(t, c){
-      return String(t).split('・').map(function(x){ return '<span style="display:inline-block;margin:2px 4px 2px 0;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:700;color:var(--text);border:1px solid '+c+';background:rgba(255,255,255,0.05);">'+x+'</span>'; }).join('');
+      return '<div class="hj-chips">' + String(t).split('・').map(function(x){ return '<span class="hj-chip" style="font-size:13px;font-weight:700;border-color:'+c+';">'+x+'</span>'; }).join('') + '</div>';
     };
     var line = function(label, stars, t, c, one){
-      return '<div style="margin-bottom:8px;"><div style="font-size:11px;font-weight:700;color:'+c+';">'+label+(stars ? '　<span style="letter-spacing:1px;">'+stars+'</span>' : '')+'</div>'+(one ? '<div style="font-size:16px;font-weight:700;color:var(--text);line-height:1.5;margin:2px 0;">'+one+'</div>' : '')+chips(t, c)+'</div>';
+      return '<div class="hj-box"><div class="hj-bt" style="color:'+c+';">'+label+'</div>'
+        + (stars ? '<div style="font-size:12px;letter-spacing:1px;color:'+c+';">'+stars+'</div>' : '')
+        + (one ? '<div style="font-size:16px;font-weight:700;color:var(--text);line-height:1.5;margin:2px 0 6px;">'+one+'</div>' : '')
+        + chips(t, c) + '</div>';
     };
     html += '<div style="font-size:19px;font-weight:700;color:var(--sk-gold-light);line-height:1.5;margin-bottom:8px;">'+w.hito+'</div>';
-    html += '<div style="margin-bottom:10px;">'+chips(w.kw, hCol)+'</div>';
+    html += line('🔑 キーワード', '', w.kw, hCol);
     html += line('💕 恋愛', hd.love_stars, w.love, '#ff6fa8', w.love1);
     html += line('💼 仕事', hd.work_stars, w.work, '#66aaff', w.work1);
     html += line('✅ すること', '', w.act, '#8fe0b0');
