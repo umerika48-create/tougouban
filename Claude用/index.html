@@ -1960,7 +1960,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-23 解析・合う人・適職に％を表示</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-23 相性カードに「まず結論」と詳しい見方</span>
   </footer>
 </div>
 
@@ -17524,6 +17524,60 @@ var GOGYO_REL_DESC = {
       '金剋木': ['金が木を切る（刃物）', '相手を断ち切る・切り込む強さ。厳しい指摘や、一方的になりやすい']
     };
 
+/* ===== 相性の「詳しい見方」と「はじめの結論」（💞相性表と、相性鑑定の四柱推命カードで共通） ===== */
+function _cEsc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+var COMPAT_KAN_SHORT = { kango: ['干合', '#ff6b9d'], nakama: ['仲間', '#ffd700'], tasuke: ['相生', '#66bb6a'], hakki: ['相生', '#66bb6a'], chui1: ['剋', '#ff7043'], chui2: ['剋', '#ff7043'] };
+/* d：{nikA,nikB,nisshiA,nisshiB,hAB,hBA,rel}。nameA・nameBは、文章の中の呼び名（例：あなた／相手） */
+function compatDetailHTML(nameA, nameB, d){
+  var nA = _cEsc(nameA), nB = _cEsc(nameB), h = '', q;
+  var rAB = kanAishoRel(d.nikA, d.nikB), rBA = kanAishoRel(d.nikB, d.nikA);
+  var T = (typeof KAN_AISHO_COMPAT_TXT !== 'undefined') ? KAN_AISHO_COMPAT_TXT : {};
+  function say(r, me, you){ return String(T[r.key] || '').split('{me}').join(me).split('{you}').join(you); }
+  var box = 'margin-top:12px;padding:12px;background:rgba(255,255,255,.04);border:1px solid rgba(244,114,182,.35);border-radius:12px;';
+  h += '<div style="' + box + '">';
+  h += '<div style="font-size:13px;font-weight:700;color:#f9a8d4;margin-bottom:8px;">' + nA + ' × ' + nB + '</div>';
+  h += '<div style="font-size:11px;color:var(--sk-gold-light,#e8c96a);font-weight:700;margin:6px 0 4px;">① 日干どうしの十神・干合</div>';
+  h += '<div style="font-size:11px;color:var(--muted);margin-bottom:4px;">' + nA + '＝' + d.nikA + '　' + nB + '＝' + d.nikB + '</div>';
+  var hd1 = (typeof HENSEI_COMPAT_DESC !== 'undefined') ? HENSEI_COMPAT_DESC[d.hAB] : null;
+  var hd2 = (typeof HENSEI_COMPAT_DESC !== 'undefined') ? HENSEI_COMPAT_DESC[d.hBA] : null;
+  h += '<div style="font-size:12px;line-height:1.8;margin-bottom:4px;"><b>' + nA + 'から見た' + nB + '：</b>' + _cEsc(hd1 ? hd1.label : d.hAB) + '<br><span style="color:var(--muted);font-size:11px;">' + _cEsc(hd1 ? String(hd1.love).split('あなた').join(nameA) : '') + '</span></div>';
+  h += '<div style="font-size:12px;line-height:1.8;margin-bottom:6px;"><b>' + nB + 'から見た' + nA + '：</b>' + _cEsc(hd2 ? hd2.label : d.hBA) + '<br><span style="color:var(--muted);font-size:11px;">' + _cEsc(hd2 ? String(hd2.love).split('あなた').join(nameB) : '') + '</span></div>';
+  if(rAB && rBA){
+    h += '<div style="font-size:12px;line-height:1.8;"><span style="color:' + rAB.color + ';font-weight:700;">' + _cEsc(rAB.label) + '</span><br><span style="color:var(--muted);font-size:11px;">' + _cEsc(say(rAB, nameA, nameB)) + '</span></div>';
+    if(rAB.key !== 'kango' && rAB.key !== 'nakama'){
+      h += '<div style="font-size:12px;line-height:1.8;margin-top:4px;"><span style="color:' + rBA.color + ';font-weight:700;">' + _cEsc(rBA.label) + '</span>（' + nB + 'から見て）<br><span style="color:var(--muted);font-size:11px;">' + _cEsc(say(rBA, nameB, nameA)) + '</span></div>';
+    }
+  }
+  h += '<div style="font-size:11px;color:var(--sk-gold-light,#e8c96a);font-weight:700;margin:12px 0 4px;">② 日支どうしの関係</div>';
+  h += '<div style="font-size:11px;color:var(--muted);margin-bottom:4px;">' + nA + '＝' + d.nisshiA + '　' + nB + '＝' + d.nisshiB + '</div>';
+  if(d.rel && d.rel.length){
+    for(q = 0; q < d.rel.length; q++){
+      h += '<div style="font-size:12px;line-height:1.8;"><span style="color:' + d.rel[q].color + ';font-weight:700;">' + _cEsc(d.rel[q].type) + '（' + _cEsc(d.rel[q].name) + '）</span><br><span style="color:var(--muted);font-size:11px;">' + _cEsc(d.rel[q].desc) + '</span></div>';
+    }
+  } else {
+    h += '<div style="font-size:12px;color:var(--muted);">特別な関係（合・冲・刑など）はありません。</div>';
+  }
+  h += '</div>';
+  return h;
+}
+/* はじめの結論：総合の★と、日干・日支の関係を、一目でわかる2マスで見せる */
+function compatSummaryHTML(d, score){
+  var rk = kanAishoRel(d.nikA, d.nikB), ks = rk ? (COMPAT_KAN_SHORT[rk.key] || ['', '#ccc']) : ['', '#ccc'];
+  var r0 = (d.rel && d.rel.length) ? d.rel[0] : null;
+  var cell = 'flex:1;padding:8px 6px;text-align:center;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);';
+  var stars = '★'.repeat(score) + '☆'.repeat(5 - score);
+  var h = '<div style="margin-bottom:12px;padding:10px 12px;background:rgba(244,114,182,.06);border-radius:12px;border:1px solid rgba(244,114,182,.35);">';
+  h += '<div style="font-size:11px;color:#f9a8d4;font-weight:700;margin-bottom:6px;">💞 まず結論</div>';
+  h += '<div style="display:flex;gap:8px;margin-bottom:6px;">';
+  h += '<div style="' + cell + '"><div style="font-size:10px;color:var(--muted);">日干どうし</div><div style="font-size:15px;font-weight:700;color:' + ks[1] + ';">' + (ks[0] || '－') + '</div></div>';
+  h += '<div style="' + cell + '"><div style="font-size:10px;color:var(--muted);">日支どうし</div><div style="font-size:15px;font-weight:700;color:' + (r0 ? r0.color : 'var(--muted)') + ';">' + (r0 ? _cEsc(r0.type) : '－') + '</div></div>';
+  h += '<div style="' + cell + '"><div style="font-size:10px;color:var(--muted);">総合</div><div style="font-size:13px;font-weight:700;color:var(--sk-gold-light);letter-spacing:1px;">' + stars + '</div></div>';
+  h += '</div>';
+  h += '<div style="font-size:10px;color:var(--muted);line-height:1.7;"><span style="color:#ff6b9d;">干合</span>／<span style="color:#66bb6a;">相生</span>／<span style="color:#ffd700;">仲間</span>／<span style="color:#ff7043;">剋</span>（日干）　日支は 六合・三合・冲・刑 など。詳しい見方は、すぐ下にあります。</div>';
+  h += '</div>';
+  return h;
+}
+
 function buildShichuuCompatHTML(bdA, bdB, ov) {
   /* ov: 別パターン用（{A:'HH:MM', B:'HH:MM'} のとき、その時刻・出生地なしで計算し直す） */
   if(!bdA || !bdB) return '';
@@ -17700,6 +17754,14 @@ function buildShichuuCompatHTML(bdA, bdB, ov) {
     if (_bIs23) html += _yakNote('相手', 'partner', mB);
     html += '</div>';
   }
+
+  /* 相性表（💞）と同じ「まず結論」と「詳しい見方」を、カードの一番上に出す */
+  try {
+    var _qd = { nikA: nikA, nikB: nikB, nisshiA: nisshiA, nisshiB: nisshiB, hAB: hNameAB, hBA: hNameBA, rel: nisshiRel };
+    var _qnB = window._searchedFriendNamePartner || '相手';
+    html += compatSummaryHTML(_qd, score);
+    html += '<div style="margin:-4px 0 12px;">' + compatDetailHTML('あなた', _qnB, _qd).replace('margin-top:12px;', 'margin-top:0;') + '</div>';
+  } catch(_qe) {}
 
   function kanRelHTML(ownKan, otherKan, hName) {
     var line = KAN_REL_LINE[hName];
@@ -19828,38 +19890,7 @@ var personSwitch = (function(){
     } catch(e) { r = null; }
     return (r && typeof r === 'object') ? r : null;
   }
-  function mxDetail(pi, pj, d){
-    var nA = esc(pi.it.name), nB = esc(pj.it.name), h = '', q;
-    var rAB = kanAishoRel(d.nikA, d.nikB), rBA = kanAishoRel(d.nikB, d.nikA);
-    var T = (typeof KAN_AISHO_COMPAT_TXT !== 'undefined') ? KAN_AISHO_COMPAT_TXT : {};
-    function say(r, me, you){ return String(T[r.key] || '').split('{me}').join(me).split('{you}').join(you); }
-    var box = 'margin-top:12px;padding:12px;background:rgba(255,255,255,.04);border:1px solid rgba(244,114,182,.35);border-radius:12px;';
-    h += '<div style="' + box + '">';
-    h += '<div style="font-size:13px;font-weight:700;color:#f9a8d4;margin-bottom:8px;">' + nA + ' × ' + nB + '</div>';
-    h += '<div style="font-size:11px;color:var(--sk-gold-light,#e8c96a);font-weight:700;margin:6px 0 4px;">① 日干どうしの十神・干合</div>';
-    h += '<div style="font-size:11px;color:var(--muted);margin-bottom:4px;">' + nA + '＝' + d.nikA + '　' + nB + '＝' + d.nikB + '</div>';
-    var hd1 = (typeof HENSEI_COMPAT_DESC !== 'undefined') ? HENSEI_COMPAT_DESC[d.hAB] : null;
-    var hd2 = (typeof HENSEI_COMPAT_DESC !== 'undefined') ? HENSEI_COMPAT_DESC[d.hBA] : null;
-    h += '<div style="font-size:12px;line-height:1.8;margin-bottom:4px;"><b>' + nA + 'から見た' + nB + '：</b>' + esc(hd1 ? hd1.label : d.hAB) + '<br><span style="color:var(--muted);font-size:11px;">' + esc(hd1 ? String(hd1.love).split('あなた').join(pi.it.name) : '') + '</span></div>';
-    h += '<div style="font-size:12px;line-height:1.8;margin-bottom:6px;"><b>' + nB + 'から見た' + nA + '：</b>' + esc(hd2 ? hd2.label : d.hBA) + '<br><span style="color:var(--muted);font-size:11px;">' + esc(hd2 ? String(hd2.love).split('あなた').join(pj.it.name) : '') + '</span></div>';
-    if(rAB && rBA){
-      h += '<div style="font-size:12px;line-height:1.8;"><span style="color:' + rAB.color + ';font-weight:700;">' + esc(rAB.label) + '</span><br><span style="color:var(--muted);font-size:11px;">' + esc(say(rAB, pi.it.name, pj.it.name)) + '</span></div>';
-      if(rAB.key !== 'kango' && rAB.key !== 'nakama'){
-        h += '<div style="font-size:12px;line-height:1.8;margin-top:4px;"><span style="color:' + rBA.color + ';font-weight:700;">' + esc(rBA.label) + '</span>（' + nB + 'から見て）<br><span style="color:var(--muted);font-size:11px;">' + esc(say(rBA, pj.it.name, pi.it.name)) + '</span></div>';
-      }
-    }
-    h += '<div style="font-size:11px;color:var(--sk-gold-light,#e8c96a);font-weight:700;margin:12px 0 4px;">② 日支どうしの関係</div>';
-    h += '<div style="font-size:11px;color:var(--muted);margin-bottom:4px;">' + nA + '＝' + d.nisshiA + '　' + nB + '＝' + d.nisshiB + '</div>';
-    if(d.rel && d.rel.length){
-      for(q = 0; q < d.rel.length; q++){
-        h += '<div style="font-size:12px;line-height:1.8;"><span style="color:' + d.rel[q].color + ';font-weight:700;">' + esc(d.rel[q].type) + '（' + esc(d.rel[q].name) + '）</span><br><span style="color:var(--muted);font-size:11px;">' + esc(d.rel[q].desc) + '</span></div>';
-      }
-    } else {
-      h += '<div style="font-size:12px;color:var(--muted);">特別な関係（合・冲・刑など）はありません。</div>';
-    }
-    h += '</div>';
-    return h;
-  }
+  function mxDetail(pi, pj, d){ return compatDetailHTML(pi.it.name, pj.it.name, d); }
   function mxRender(){
     var box = document.getElementById('psw-mx-wrap');
     if(!box) return;
