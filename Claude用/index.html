@@ -1960,7 +1960,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-23 適職を学生向けに刷新（具体職種・進路・話し方）／身強弱に月令</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-23 年運：ひと目ワード</span>
   </footer>
 </div>
 
@@ -4776,6 +4776,19 @@ var HENSEI_TENKAN_ZOUGAN = [
   {item:'具体例',tenkan:'月干に食神→話好き・楽しい人と自覚',zougan:'日支蔵干に偏官→追い詰められると突然強くなる'},
 ];
 
+/* 年運パネルの「ひと目ワード」。✏️編集モードで直せる */
+var YEAR_HENSEI_WORD = {
+  '比肩':{hito:'自分の道を固める年', kw:'自立・マイペース・ライバル', love:'自分磨き・今の縁を大事に', work:'個人プレー・独立準備', act:'自分で決める', care:'頑固になりすぎ'},
+  '劫財':{hito:'勝負と変化の年', kw:'勝負・刺激・出費', love:'情熱的・ライバル出現', work:'営業・交渉・挑戦', act:'思いきって動く', care:'衝動買い・勢いの決断'},
+  '食神':{hito:'楽しむほど運が開く年', kw:'楽しむ・才能・ゆとり', love:'モテ期・自然体', work:'発信・表現・好きを仕事に', act:'好きなことをする', care:'食べすぎ・だらけ'},
+  '傷官':{hito:'殻をやぶって表現する年', kw:'改革・表現・感性', love:'本音・深いつながり', work:'クリエイティブ・自由な働き方', act:'アイデアを形に', care:'言葉のトゲ・上司と衝突'},
+  '偏財':{hito:'出会いとチャンスが広がる年', kw:'人脈・行動・お金が動く', love:'出会い運最高', work:'営業・新規開拓', act:'外に出る・人に会う', care:'手を広げすぎ'},
+  '正財':{hito:'コツコツ貯めて実る年', kw:'安定・貯蓄・堅実', love:'結婚・同棲・信頼', work:'継続・管理・積み上げ', act:'貯める・続ける', care:'守りすぎ'},
+  '偏官':{hito:'試練で強くなる年', kw:'試練・挑戦・成長', love:'忙しい・絆が深まる', work:'重責・リーダー・勝負', act:'逃げずに向き合う', care:'無理しすぎ・体調'},
+  '正官':{hito:'認められて信頼が上がる年', kw:'評価・責任・信頼', love:'真剣交際・結婚', work:'昇進・大役', act:'誠実にやりきる', care:'抱えこみすぎ'},
+  '偏印':{hito:'学んで次を準備する年', kw:'学び・直感・準備', love:'趣味の縁・深い話', work:'資格・勉強・企画', act:'インプット', care:'気が変わりやすい'},
+  '印綬':{hito:'助けられて充電する年', kw:'援助・安心・回復', love:'包容力・年上の縁', work:'先輩の支え・育てる仕事', act:'休む・素直に頼る', care:'受け身すぎ'}
+};
 var YEAR_HENSEI_DESC = {
   '比肩': {
     trend:'エネルギー充電・自立心UP',
@@ -6521,6 +6534,22 @@ function showYearHenseiDetail(key) {
   var hCol = hCols[data.hensei]||'#b8a8ff';
   var html = '<div style="padding:12px;background:rgba(180,140,220,.08);border-radius:10px;border:1px solid rgba(180,140,220,.25);margin-bottom:12px;">';
   html += '<div style="font-size:20px;font-weight:700;color:'+hCol+';margin-bottom:8px;">【'+data.hensei+'】</div>';
+  var w = (typeof YEAR_HENSEI_WORD!=='undefined' && YEAR_HENSEI_WORD[data.hensei]) || null;
+  if(w) {
+    var chips = function(t, c){
+      return String(t).split('・').map(function(x){ return '<span style="display:inline-block;margin:2px 4px 2px 0;padding:4px 10px;border-radius:999px;font-size:13px;font-weight:700;color:var(--text);border:1px solid '+c+';background:rgba(255,255,255,0.05);">'+x+'</span>'; }).join('');
+    };
+    var line = function(label, stars, t, c){
+      return '<div style="margin-bottom:8px;"><div style="font-size:11px;font-weight:700;color:'+c+';">'+label+(stars ? '　<span style="letter-spacing:1px;">'+stars+'</span>' : '')+'</div>'+chips(t, c)+'</div>';
+    };
+    html += '<div style="font-size:19px;font-weight:700;color:var(--sk-gold-light);line-height:1.5;margin-bottom:8px;">'+w.hito+'</div>';
+    html += '<div style="margin-bottom:10px;">'+chips(w.kw, hCol)+'</div>';
+    html += line('💕 恋愛', hd.love_stars, w.love, '#ff6fa8');
+    html += line('💼 仕事', hd.work_stars, w.work, '#66aaff');
+    html += line('✅ すること', '', w.act, '#8fe0b0');
+    html += line('⚠️ 注意', '', w.care, '#ffa070');
+  }
+  html += '<details class="yh-more" style="margin-top:6px;"><summary style="cursor:pointer;font-size:12px;font-weight:700;color:var(--muted);padding:8px 0;">📖 くわしい文章を開く</summary>';
   html += '<div style="font-size:13px;color:var(--sk-gold-light);font-weight:700;margin-bottom:8px;">'+hd.trend+'</div>';
   html += '<p style="font-size:12px;color:var(--text);line-height:1.8;margin:0 0 10px;">'+hd.detail+'</p>';
   // 恋愛・仕事★評価
@@ -6550,6 +6579,7 @@ function showYearHenseiDetail(key) {
       +'</div>';
   }
   if(hd.chara) html += '<div style="margin-top:8px;padding:6px 10px;border-radius:8px;background:rgba(255,255,255,0.04);font-size:11px;color:'+hCol+';border-left:2px solid '+hCol+';">👥 '+hd.chara+'</div>';
+  html += '</details>';
   html += '</div>';
 
   // 流月（月運）を計算して表示
