@@ -1789,6 +1789,8 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   #hjDesc span[style*="border-radius:12px"][style*="margin:2px 3px"] { background: rgba(201,168,76,.10) !important; border-color: rgba(201,168,76,.28) !important; }
   .hj-pane div[style*="border-radius"], .hj-pane > div[style*="border-radius"] { background: rgba(255,255,255,.04) !important; border-color: rgba(201,168,76,.22) !important; }
   .hj-pane .hj-box { background: rgba(255,255,255,.04) !important; border-color: rgba(201,168,76,.22) !important; }
+.au-hito summary::-webkit-details-marker{display:none}
+.au-hito[open] .au-arrow{display:inline-block;transform:rotate(180deg)}
 </style>
 </head>
 <body>
@@ -1958,7 +1960,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-23 あなたに合う人（日干・日支）</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-23 合う人：折りたたみ</span>
   </footer>
 </div>
 
@@ -10311,15 +10313,16 @@ function auPillarHTML(day_p, title){
   return h + '</div>';
 }
 function buildAuHitoHTML(yr, mo, da, day_p, unknownTime){
-  var h = '<div class="fade-in" style="margin:12px 0;">'
-    + '<div style="font-size:14px;font-weight:700;color:var(--sk-gold-light);text-align:center;">💞 あなたに合う人（日干・日支）</div>';
+  var h = '<details class="au-hito fade-in" style="margin:12px 0;">'
+    + '<summary style="cursor:pointer;list-style:none;-webkit-appearance:none;padding:12px 14px;border-radius:12px;border:1px solid rgba(255,158,196,.45);background:rgba(255,158,196,.08);font-size:14px;font-weight:700;color:var(--sk-gold-light);display:flex;justify-content:space-between;align-items:center;">'
+    + '<span>💞 あなたに合う人（日干・日支）</span><span class="au-arrow">▼</span></summary>';
   if(unknownTime){
     h += auPillarHTML(calcNicchu(yakUnkTimes(yr, mo, da, false).nic), '🕛 0時の場合');
     h += auPillarHTML(calcNicchu(yakUnkTimes(yr, mo, da, true).nic), '🌙 23時以降の場合');
   } else {
     h += auPillarHTML(day_p, '');
   }
-  return h + '</div>';
+  return h + '</details>';
 }
 
 function buildShichuuCardHTML(birthdate, optTime, optCityData, isPartner, hideTabs, personName) {
