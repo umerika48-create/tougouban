@@ -284,7 +284,15 @@ function validatePeopleCfg(cfg) {
       if (v === '\u2600\uFE0F' || v === '\uD83C\uDF19' || v === '\u2753') { marks[k] = v; n++; }
     }
   }
-  return { rows: [one(rows[0]), one(rows[1])], marks };
+  const pl = {};
+  if (cfg && cfg.pl && typeof cfg.pl === 'object' && !Array.isArray(cfg.pl)) {
+    let n = 0;
+    for (const k of Object.keys(cfg.pl)) {
+      if (n >= 300 || k.length > 60 || cfg.pl[k] !== 1) continue;
+      pl[k] = 1; n++;
+    }
+  }
+  return { rows: [one(rows[0]), one(rows[1])], marks, pl };
 }
 
 /* ---------- ルーティング ---------- */

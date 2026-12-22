@@ -1960,7 +1960,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-23 ☀️🌙マークを消えなくする・相性に反映／合う人：折りたたみ</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-23 2段目の置き場所も覚える</span>
   </footer>
 </div>
 
@@ -18940,7 +18940,7 @@ function syncFriendDataFromServer(manual){
    - グローバル名は、✏️編集モード（大文字の名前を走査する）に拾われないよう、小文字始まりにしている */
 var personSwitch = (function(){
   var KEY = 'tougouban-people-switch';
-  var st = { list: [], cfg: { rows: ['', ''], marks: {} }, collapsed: false, dragging: false, active: '', edit: false, form: false, msg: '', pending: [], base: null, busy: false, again: false, syncText: '', lastPull: 0 };
+  var st = { list: [], cfg: { rows: ['', ''], marks: {}, pl: {} }, collapsed: false, dragging: false, active: '', edit: false, form: false, msg: '', pending: [], base: null, busy: false, again: false, syncText: '', lastPull: 0 };
   var API = '/api/people';
 
   function esc(s){
@@ -18971,7 +18971,15 @@ var personSwitch = (function(){
         mk[key] = c.marks[key]; n++;
       }
     }
-    return { rows: [String(r[0] || '').slice(0, 20), String(r[1] || '').slice(0, 20)], marks: mk };
+    var pl = {}, n2 = 0;
+    if(c && c.pl && typeof c.pl === 'object'){
+      for(key in c.pl){
+        if(!Object.prototype.hasOwnProperty.call(c.pl, key)) continue;
+        if(c.pl[key] !== 1 || String(key).length > 60 || n2 >= 300) continue;
+        pl[key] = 1; n2++;
+      }
+    }
+    return { rows: [String(r[0] || '').slice(0, 20), String(r[1] || '').slice(0, 20)], marks: mk, pl: pl };
   }
   /* 人ごとの「覚え」のキー：友達データ帳の人はID、それ以外は名前。リストから外しても・リセットしても、この覚えは残る */
   function markKey(it){
@@ -19101,9 +19109,14 @@ var personSwitch = (function(){
         var mm = {}, kk;
         for(kk in r.marks){ if(Object.prototype.hasOwnProperty.call(r.marks, kk)) mm[kk] = r.marks[kk]; }
         if(ops[i].mv) mm[ops[i].mk] = ops[i].mv; else delete mm[ops[i].mk];
-        r = normCfg({ rows: r.rows, marks: mm });
+        r = normCfg({ rows: r.rows, marks: mm, pl: r.pl });
+      } else if(ops[i].pk !== undefined){
+        var pp = {}, k2;
+        for(k2 in r.pl){ if(Object.prototype.hasOwnProperty.call(r.pl, k2)) pp[k2] = r.pl[k2]; }
+        if(ops[i].pv === 1) pp[ops[i].pk] = 1; else delete pp[ops[i].pk];
+        r = normCfg({ rows: r.rows, marks: r.marks, pl: pp });
       } else if(ops[i].rows !== undefined){
-        r = normCfg({ rows: ops[i].rows, marks: r.marks });
+        r = normCfg({ rows: ops[i].rows, marks: r.marks, pl: r.pl });
       }
     }
     return r;
@@ -19114,6 +19127,10 @@ var personSwitch = (function(){
     for(i = 0; i < st.list.length; i++){
       k = markKey(st.list[i]);
       if(st.list[i].mark && MARKS.indexOf(st.list[i].mark) !== -1 && k && !st.cfg.marks[k]) ops.push({ t: 'cfg', mk: k, mv: st.list[i].mark });
+    }
+    for(i = 0; i < st.list.length; i++){
+      k = markKey(st.list[i]);
+      if(st.list[i].row === 1 && k && st.cfg.pl[k] !== 1) ops.push({ t: 'cfg', pk: k, pv: 1 });
     }
     if(!ops.length) return;
     st.cfg = applyCfg(st.cfg, ops);
@@ -19176,7 +19193,20 @@ var personSwitch = (function(){
         var _rm = markFromMemory(op.item);   /* 前に付けた☀️🌙❓を、入れ直したときに戻す */
         if(_rm) op.item.mark = _rm;
       }
+      if(op.t === 'add' && op.item && op.item.row === undefined){
+        var _pk = markKey(op.item);
+        if(_pk && st.cfg.pl && st.cfg.pl[_pk] === 1) op.item.row = 1;   /* 2段目に置いていた人は、入れ直しても2段目に戻す */
+      }
       st.list = applyOp(st.list, op);
+      if(op.t === 'mv'){
+        var _vi = null, _w;
+        for(_w = 0; _w < st.list.length; _w++){ if(st.list[_w].id === op.id) _vi = st.list[_w]; }
+        if(_vi){
+          var _vop = { t: 'cfg', pk: markKey(_vi), pv: (_vi.row === 1) ? 1 : 0 };
+          st.cfg = applyCfg(st.cfg, [_vop]);
+          st.pending.push(_vop);
+        }
+      }
       if(op.t === 'mark'){
         var _mi = null, _q;
         for(_q = 0; _q < st.list.length; _q++){ if(st.list[_q].id === op.id) _mi = st.list[_q]; }
