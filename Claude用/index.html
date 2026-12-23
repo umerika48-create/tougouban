@@ -1960,7 +1960,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-23 年運：ワードを足せる</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-24 四柱推命Option：年柱の通変星</span>
   </footer>
 </div>
 
@@ -6032,6 +6032,7 @@ function runShichuu() {
     + '<div style="font-size:11px;color:var(--muted);margin-bottom:16px;">タップすると友達名が表示されます</div>'
     + (function(){ FRIEND_MEISHIKI_CACHE = null; window._friendMeishikiCache = {}; return ''; })()  // ここでキャッシュクリア
     + (function(){ makeKanShiTagData(2); makeKanShiTagData(1); return ''; })()  // 日柱・月柱の組み合わせデータを裏で用意（干タップ時のタブ用）
+    + makeHenseiTagSection('通変星（年柱）', 0)
     + makeHenseiTagSection('通変星（月柱）', 1)
     + makeTagSection('月干', KAN10, 1, true)
     + makeTagSection('日干', KAN10, 2, true)
