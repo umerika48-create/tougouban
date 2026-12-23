@@ -1960,7 +1960,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-24 四柱推命Option：年柱の通変星／初対面の印象：比肩・劫財／23時0時の行に「入力へ」「年運サイクルへ」ボタン</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-24 四柱推命Option：年柱の通変星／初対面の印象：比肩・劫財／23時0時の行に「入力へ」「年運サイクルへ」ボタン／年運サイクルにも移動ボタン</span>
   </footer>
 </div>
 
@@ -11600,7 +11600,7 @@ function buildPersonalCardsHTML(birthdate, honmei, kYear, kMonth, isPartner) {
 
   h +=
     '<div class="card fade-up">'+
-      '<div class="card-title" style="width:100%;"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex:1;"><span>年運サイクル</span><div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">' + _nineYearBtnHTML + '<button onclick="resetNineYearToDefault()" style="padding:3px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:transparent;color:var(--muted);font-size:9px;letter-spacing:.05em;cursor:pointer;">RESET</button></div></div></div>'+
+      '<div class="card-title" style="width:100%;"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex:1;"><span>年運サイクル</span><div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">' + _nineYearBtnHTML + '<div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;"><button type="button" onclick="goToShichuuCard()" style="padding:3px 10px;border-radius:10px;font-size:10px;cursor:pointer;border:1px solid rgba(232,201,106,0.6);background:rgba(232,201,106,0.12);color:#e8c96a;white-space:nowrap;">🔮 四柱推命カードへ</button><button type="button" onclick="goToInputTop()" style="padding:3px 10px;border-radius:10px;font-size:10px;cursor:pointer;border:1px solid rgba(96,165,250,0.6);background:rgba(96,165,250,0.12);color:#93c5fd;white-space:nowrap;">⬆️ 入力へ</button></div><button onclick="resetNineYearToDefault()" style="padding:3px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:transparent;color:var(--muted);font-size:9px;letter-spacing:.05em;cursor:pointer;">RESET</button></div></div></div>'+
       '<div id="nine-year-container">' + buildNineYearHTML(honmei, kYear, birthdate) + '</div>'+
     '</div>';
   /* 年運サイクル切替用データはswitchCompatTabで管理するため、ここでは書き換えない */
@@ -12252,7 +12252,7 @@ var h = '<div style="text-align:right;margin-bottom:8px;">'+
 
   h +=
     '<div class="card fade-up">'+
-      '<div class="card-title" style="width:100%;"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex:1;"><span>年運サイクル</span><div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">' + _nineYearBtnHTML + '<button onclick="resetNineYearToDefault()" style="padding:3px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:transparent;color:var(--muted);font-size:9px;letter-spacing:.05em;cursor:pointer;">RESET</button></div></div></div>'+
+      '<div class="card-title" style="width:100%;"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex:1;"><span>年運サイクル</span><div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">' + _nineYearBtnHTML + '<div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;"><button type="button" onclick="goToShichuuCard()" style="padding:3px 10px;border-radius:10px;font-size:10px;cursor:pointer;border:1px solid rgba(232,201,106,0.6);background:rgba(232,201,106,0.12);color:#e8c96a;white-space:nowrap;">🔮 四柱推命カードへ</button><button type="button" onclick="goToInputTop()" style="padding:3px 10px;border-radius:10px;font-size:10px;cursor:pointer;border:1px solid rgba(96,165,250,0.6);background:rgba(96,165,250,0.12);color:#93c5fd;white-space:nowrap;">⬆️ 入力へ</button></div><button onclick="resetNineYearToDefault()" style="padding:3px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:transparent;color:var(--muted);font-size:9px;letter-spacing:.05em;cursor:pointer;">RESET</button></div></div></div>'+
       '<div id="nine-year-container">' + buildNineYearHTML(honmei, kYear, birthdate) + '</div>'+
     '</div>';
   /* 年運サイクル切替用データはswitchCompatTabで管理 */
@@ -13350,7 +13350,7 @@ function calculate() {
 
     html +=
       '<div class="card fade-up">'+
-        '<div class="card-title" style="width:100%;"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex:1;"><span>年運サイクル</span><div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">' + _nineYearBtnHTML + '<button onclick="resetNineYearToDefault()" style="padding:3px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:transparent;color:var(--muted);font-size:9px;letter-spacing:.05em;cursor:pointer;">RESET</button></div></div></div>'+
+        '<div class="card-title" style="width:100%;"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex:1;"><span>年運サイクル</span><div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">' + _nineYearBtnHTML + '<div style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;"><button type="button" onclick="goToShichuuCard()" style="padding:3px 10px;border-radius:10px;font-size:10px;cursor:pointer;border:1px solid rgba(232,201,106,0.6);background:rgba(232,201,106,0.12);color:#e8c96a;white-space:nowrap;">🔮 四柱推命カードへ</button><button type="button" onclick="goToInputTop()" style="padding:3px 10px;border-radius:10px;font-size:10px;cursor:pointer;border:1px solid rgba(96,165,250,0.6);background:rgba(96,165,250,0.12);color:#93c5fd;white-space:nowrap;">⬆️ 入力へ</button></div><button onclick="resetNineYearToDefault()" style="padding:3px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.15);background:transparent;color:var(--muted);font-size:9px;letter-spacing:.05em;cursor:pointer;">RESET</button></div></div></div>'+
         '<div id="nine-year-container">' + buildNineYearHTML(honmei, kYear, birthdate) + '</div>'+
       '</div>';
     /* 年運サイクル切替用データはswitchCompatTabで管理 */
@@ -25776,6 +25776,12 @@ function goToNineYear() {
   if (!el) return;
   var c = el.closest ? (el.closest('.card') || el) : el;
   try { c.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { c.scrollIntoView(); }
+}
+/* 四柱推命カードへ飛ぶ */
+function goToShichuuCard() {
+  var el = document.getElementById('abtn-shichuu-card');
+  if (!el) return;
+  try { el.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (e) { el.scrollIntoView(); }
 }
 /* 入力画面（ページの一番上）へ戻る */
 function goToInputTop() {
