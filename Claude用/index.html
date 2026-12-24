@@ -22689,15 +22689,17 @@ function renderResult(year_p, month_p, day_p, hour_p, birthStr, unknownTime, hid
     }(), "\">").concat(h, "</span>\n        ").concat(starHtml, "\n      </td>");
   }).join(''), "\n  </tr>");
 
+  var _zgStrong = _skP ? _skP.isStrong : window._lastIsShinkyou;
+  var zgPM = function (hn) { var pm = henseiPlusMinus(hn, _zgStrong); return pm === null ? '' : '<br><span style="font-size:10px;font-weight:700;color:' + (pm ? '#7ee787' : '#ff8a8a') + ';">' + (pm ? '＋味方' : '－負担') + '</span>'; };
   // 6行目: 蔵干通変星
   tableRows += "<tr>\n    <td class=\"col-label\" style=\"cursor:pointer;\" onclick=\"openRowLabelPanel('\u8535\u5E72\u661F')\">\u2462\u8535\u5E72\u661F</td>\n    ".concat(zgHensei.map(function (z, i) {
     if (!z) return "<td class=\"".concat(cols[i], " zougan-cell hour-col\">\u2014</td>");
     return "<td class=\"".concat(cols[i], " zougan-cell\">").concat(z.map(function (s) {
       var _ctx = pillarLabels[i] + '\u306E\u8535\u5E72\u661F\uFF08' + s.role + '\uFF09';
       if (s.isMain) {
-        return "<span class=\"zougan-item\" style=\"font-weight:700;color:var(--sk-gold-light);white-space:nowrap;cursor:pointer;\" onclick=\"event.stopPropagation();openHenseiPanel('".concat(s.hensei, "','").concat(_ctx, "')\">").concat(s.kan, "(").concat(s.hensei, ")<br><span style=\"color:var(--sk-gold);font-weight:700;\">\uFF08").concat(s.role, "\uFF09</span></span>");
+        return "<span class=\"zougan-item\" style=\"font-weight:700;color:var(--sk-gold-light);white-space:nowrap;cursor:pointer;\" onclick=\"event.stopPropagation();openHenseiPanel('".concat(s.hensei, "','").concat(_ctx, "')\">").concat(s.kan, "(").concat(s.hensei, ")<br><span style=\"color:var(--sk-gold);font-weight:700;\" onclick=\"event.stopPropagation();showZouganStar(" + _engArgs + ",\'" + s.hensei + "\',\'" + s.role + "\'," + i + ")\">\uFF08").concat(s.role, "\uFF09").concat(zgPM(s.hensei), "</span></span>");
       }
-      return "<span class=\"zougan-item\" style=\"white-space:nowrap;cursor:pointer;\" onclick=\"event.stopPropagation();openHenseiPanel('".concat(s.hensei, "','").concat(_ctx, "')\">").concat(s.kan, "(").concat(s.hensei, ")<br><span>\uFF08").concat(s.role, "\uFF09</span></span>");
+      return "<span class=\"zougan-item\" style=\"white-space:nowrap;cursor:pointer;\" onclick=\"event.stopPropagation();openHenseiPanel('".concat(s.hensei, "','").concat(_ctx, "')\">").concat(s.kan, "(").concat(s.hensei, ")<br><span onclick=\"event.stopPropagation();showZouganStar(" + _engArgs + ",\'" + s.hensei + "\',\'" + s.role + "\'," + i + ")\">\uFF08").concat(s.role, "\uFF09").concat(zgPM(s.hensei), "</span></span>");
     }).join(''), "</td>");
   }).join(''), "\n  </tr>");
 
@@ -26395,6 +26397,17 @@ function showFriendsWithStar(starNum) {
       + '<div style="font-size:12px;color:var(--muted);">' + x.hits.join('、') + '</div></div>';
   });
   html += '<div style="font-size:11px;color:var(--muted);margin-top:10px;">' + rows.length + '件</div>';
+  showModal(html);
+}
+/* 蔵干の星をタップした時：その星が味方か負担か（身弱・身強の表） */
+function showZouganStar(nik, pKan, pShi, name, role, pillarIdx) {
+  var pillars = _rebuildPillarsForEngine(nik, pKan, pShi);
+  var sk = calcShinkyouPct(nik, pillars);
+  var labels = { 0: '年柱', 1: '月柱', 2: '日柱', 3: '時柱' };
+  var html = '<div style="font-size:15px;font-weight:700;color:var(--sk-gold-light);margin-bottom:4px;">' + labels[pillarIdx] + 'の蔵干「' + name + '」（' + role + '）</div>'
+    + '<div style="margin-bottom:6px;">' + (sk ? henseiPlusMinusBadge(name, sk.isStrong, true) : '') + '</div>'
+    + '<div style="font-size:11px;color:var(--muted);line-height:1.7;">蔵干の星は、表には出にくい「内側の素質」です。' + (role === '正気' ? '正気は、その中でいちばん強い星です。' : role === '中気' ? '中気は、2番目の強さの星です。' : '余気は、いちばん弱い星です。') + '</div>'
+    + henseiStrengthHTML(name, sk, pillarIdx === 2 ? undefined : pillarIdx);
   showModal(html);
 }
 /* 通変星 × 身弱／身強 の出方（★タップの詳細に出す。その人の身強・身弱のほうを光らせる） */
