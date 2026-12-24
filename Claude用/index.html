@@ -22690,7 +22690,7 @@ function renderResult(year_p, month_p, day_p, hour_p, birthStr, unknownTime, hid
   }).join(''), "\n  </tr>");
 
   var _zgStrong = _skP ? _skP.isStrong : window._lastIsShinkyou;
-  var zgPM = function (hn) { var pm = henseiPlusMinus(hn, _zgStrong); return pm === null ? '' : '<br><span style="font-size:10px;font-weight:700;color:' + (pm ? '#7ee787' : '#ff8a8a') + ';">' + (pm ? '＋味方' : '－負担') + '</span>'; };
+  var zgPM = function (hn) { var pm = henseiPlusMinus(hn, _zgStrong); return pm === null ? '' : '<br><span style="display:inline-block;margin-top:2px;padding:0 7px;border-radius:9px;border:1px solid ' + (pm ? '#7ee787' : '#ff8a8a') + ';font-size:10px;font-weight:700;color:' + (pm ? '#7ee787' : '#ff8a8a') + ';">' + (pm ? '＋ 味方' : '－ 負担') + '</span>'; };
   // 6行目: 蔵干通変星
   tableRows += "<tr>\n    <td class=\"col-label\" style=\"cursor:pointer;\" onclick=\"openRowLabelPanel('\u8535\u5E72\u661F')\">\u2462\u8535\u5E72\u661F</td>\n    ".concat(zgHensei.map(function (z, i) {
     if (!z) return "<td class=\"".concat(cols[i], " zougan-cell hour-col\">\u2014</td>");
@@ -26406,8 +26406,8 @@ function showZouganStar(nik, pKan, pShi, name, role, pillarIdx) {
   var labels = { 0: '年柱', 1: '月柱', 2: '日柱', 3: '時柱' };
   var html = '<div style="font-size:15px;font-weight:700;color:var(--sk-gold-light);margin-bottom:4px;">' + labels[pillarIdx] + 'の蔵干「' + name + '」（' + role + '）</div>'
     + '<div style="margin-bottom:6px;">' + (sk ? henseiPlusMinusBadge(name, sk.isStrong, true) : '') + '</div>'
-    + '<div style="font-size:11px;color:var(--muted);line-height:1.7;">蔵干の星は、表には出にくい「内側の素質」です。' + (role === '正気' ? '正気は、その中でいちばん強い星です。' : role === '中気' ? '中気は、2番目の強さの星です。' : '余気は、いちばん弱い星です。') + '</div>'
-    + henseiStrengthHTML(name, sk, pillarIdx === 2 ? undefined : pillarIdx);
+    + '<div style="font-size:11px;color:var(--muted);line-height:1.7;">蔵干の星は、表には出にくい「内側の素質」で、価値観や仕事の軸になります。' + (role === '正気' ? '正気は、その中でいちばん強い星です。' : role === '中気' ? '中気は、2番目の強さの星です。' : '余気は、いちばん弱い星です。') + '</div>'
+    + henseiStrengthHTML(name, sk);
   showModal(html);
 }
 /* 通変星 × 身弱／身強 の出方（★タップの詳細に出す。その人の身強・身弱のほうを光らせる） */
