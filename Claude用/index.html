@@ -22680,7 +22680,7 @@ function renderResult(year_p, month_p, day_p, hour_p, birthStr, unknownTime, hid
     if (i !== 2 && h && _tsuByName[h]) {
       var _entry = _tsuByName[h];
       var _starText = new Array(_entry.star + 1).join('\u2605') + new Array(6 - _entry.star).join('\u2606');
-      starHtml = '<span onclick="event.stopPropagation();showTsuuhenseiReason(' + _engArgs + ',\'' + h + '\')" style="display:block;font-size:9px;letter-spacing:1px;color:var(--sk-gold-light);margin-top:2px;cursor:pointer;" title="タップで判定理由を見る">' + _starText + '</span>';
+      starHtml = '<span onclick="event.stopPropagation();showTsuuhenseiReason(' + _engArgs + ',\'' + h + '\')" style="display:block;font-size:9px;letter-spacing:1px;color:var(--sk-gold-light);margin-top:2px;cursor:pointer;" title="タップで詳細を見る">' + (henseiPlusMinusBadge(h, _skP ? _skP.isStrong : window._lastIsShinkyou) || _starText) + '</span>';
     }
     return "<td class=\"".concat(cols[i], " hensei-cell\">\n        <span class=\"hj-pill\" onclick=\"openHenseiPanel('").concat(h, "','").concat(ctx, "')\" style=\"").concat(function () {
       if (typeof getHenseiColor !== 'function' || typeof window._lastIsShinkyou === 'undefined') return '';
@@ -26423,6 +26423,19 @@ var HENSEI_STRENGTH_ONE = {
   '偏官': { weak: '強い圧力に押される。競争や厳しい上司が負担', strong: '挑戦で燃える。行動力と度胸が武器になる' },
   '正官': { weak: '規則や評価が重荷になる。真面目さで疲れる', strong: '地位・信用・評価につながる。役割がやりがいに' }
 };
+/* その通変星が、この人にとってプラス（味方）かマイナス（負担）か。身弱：印・比劫が＋／身強：食傷・財・官が＋ */
+function henseiPlusMinus(name, isStrong) {
+  if (isStrong === null || isStrong === undefined) return null;
+  var helpers = { '印綬': 1, '偏印': 1, '比肩': 1, '劫財': 1 };
+  if (!HENSEI_STRENGTH_DESC[name]) return null;
+  return isStrong ? !helpers[name] : !!helpers[name];
+}
+function henseiPlusMinusBadge(name, isStrong, big) {
+  var pm = henseiPlusMinus(name, isStrong);
+  if (pm === null) return '';
+  var c = pm ? '#7ee787' : '#ff8a8a';
+  return '<span style="display:inline-block;padding:' + (big ? '1px 9px' : '0 6px') + ';border-radius:9px;border:1px solid ' + c + ';color:' + c + ';font-size:' + (big ? '12px' : '10px') + ';font-weight:700;letter-spacing:0;">' + (pm ? '＋ 味方' : '－ 負担') + '</span>';
+}
 function henseiStrengthHTML(name, sk) {
   var d = HENSEI_STRENGTH_DESC[name];
   if (!d) return '';
@@ -26626,9 +26639,9 @@ function showTsuuhenseiFullAnalysis(nik, pKan, pShi) {
     html += '<div style="margin-bottom:14px;padding:8px 10px;background:rgba(255,255,255,0.03);border-radius:8px;border-left:3px solid ' + (r.star >= 4 ? 'var(--sk-gold-light)' : r.star <= 2 ? '#8fb8ff' : 'rgba(255,255,255,0.2)') + ';">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
       '<span style="font-size:13px;font-weight:700;color:var(--text);">' + r.name + '<span style="font-size:11px;font-weight:400;color:var(--muted);margin-left:6px;">' + pcMap[r.name] + '%</span></span>' +
-      '<span style="font-size:12px;letter-spacing:1px;color:var(--sk-gold-light);">' + starText + '</span>' +
+      '<span style="font-size:12px;letter-spacing:1px;color:var(--sk-gold-light);">' + (sk ? henseiPlusMinusBadge(r.name, sk.isStrong, true) + ' ' : '') + starText + '</span>' +
       '</div>' +
-      '<details><summary style="font-size:11px;color:var(--muted);cursor:pointer;">理由を見る</summary>' + buildTsuuhenseiReasonHTML(r, results) + '</details>' +
+      '<details><summary style="font-size:11px;color:var(--muted);cursor:pointer;">理由を見る</summary>' + buildTsuuhenseiReasonHTML(r, results) + henseiStrengthHTML(r.name, sk) + '</details>' +
       '</div>';
   });
   html += pillarWorkReadHTML(nik, pKan, pShi);
