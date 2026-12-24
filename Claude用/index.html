@@ -1960,7 +1960,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-24 四柱推命Option：年柱の通変星／初対面の印象：比肩・劫財／23時0時の行に「入力へ」「年運サイクルへ」ボタン／年運サイクルにも移動ボタン／年柱・時柱にも★評価／相手を入れて鑑定したら複数人メンバーに追加／複数人メンバーを3段に／人を複数チェックしてまとめて追加／友達一覧：時間不明に⚠️</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-24 四柱推命Option：年柱の通変星／初対面の印象：比肩・劫財／23時0時の行に「入力へ」「年運サイクルへ」ボタン／年運サイクルにも移動ボタン／年柱・時柱にも★評価／相手を入れて鑑定したら複数人メンバーに追加／複数人メンバーを3段に／人を複数チェックしてまとめて追加／友達一覧：時間不明に⚠️／時間確定の人も0時・23時を見るだけ切替</span>
   </footer>
 </div>
 
@@ -10438,6 +10438,13 @@ function buildShichuuCardHTML(birthdate, optTime, optCityData, isPartner, hideTa
     timeVal = timeVal || '';
     var timeStr4=timeVal.replace(':','').replace(/[^0-9]/g,'');
     var unknownTime=!timeStr4;
+    /* 時間が確定している人：0時／23時として「見るだけ」の切り替え（保存しない。初期表示は確定した命式） */
+    var _fixTm = (!unknownTime && timeStr4.length===4) ? (timeStr4.slice(0,2)+':'+timeStr4.slice(2,4)) : '';
+    var _ovMode = null;
+    if(_fixTm && window._yakViewKey === (birthdate+'|'+timeStr4) && (window._yakViewMode === true || window._yakViewMode === false)){
+      _ovMode = window._yakViewMode;
+      unknownTime = true; timeVal = ''; timeStr4 = '';
+    }
     var hourVal=0,minVal=0;
     if(!unknownTime&&timeStr4.length===4){
       hourVal=parseInt(timeStr4.slice(0,2));
@@ -10448,7 +10455,7 @@ function buildShichuuCardHTML(birthdate, optTime, optCityData, isPartner, hideTa
     var _cityData=optCityData!==undefined?optCityData:window._normalCityData;
     var _si = unknownTime ? null : getSolarTimeInfo(yr,mo,da,hourVal,minVal,_cityData);
     // 夜子時対応（_yakodokiの設定に従う）。判定は真太陽時が23時以降かどうか
-    var _yakRaw = (typeof window._yakodoki !== 'undefined') ? window._yakodoki : true;
+    var _yakRaw = (_ovMode !== null) ? _ovMode : ((typeof window._yakodoki !== 'undefined') ? window._yakodoki : true);
     var _yak = (_yakRaw === true);   /* 'alt'（節入り日のもう1つの時間帯）は23時扱いにしない */
     /* 時刻不明：0時モード＝正午、23時モード＝23:30、'alt'＝節入りの反対側の時間帯として年柱・月柱を判定（getNatalPillars・友達リストと同じ） */
     var _unkT = unknownTime ? yakUnkTimes(yr,mo,da,_yakRaw) : null;
@@ -10475,7 +10482,7 @@ function buildShichuuCardHTML(birthdate, optTime, optCityData, isPartner, hideTa
 
     var _yakLabel = '';
     if(unknownTime){
-      _yakLabel = (_yakRaw === 'alt' && sekkiTimeOn(yr,mo,da)) ? '（' + yakModeLabel(yr,mo,da,'alt') + '）' : ((_yakRaw === true) ? '（23時以降）' : '（正午）');
+      if(_ovMode !== null) _yakLabel = '（確定時刻を' + (_ovMode ? '23時' : '0時') + 'として表示）'; else _yakLabel = (_yakRaw === 'alt' && sekkiTimeOn(yr,mo,da)) ? '（' + yakModeLabel(yr,mo,da,'alt') + '）' : ((_yakRaw === true) ? '（23時以降）' : '（正午）');
     }
     var birthStr=yr+'年'+mo+'月'+da+'日'+(unknownTime ? _yakLabel : '　'+('0'+hourVal).slice(-2)+':'+('0'+minVal).slice(-2));
     if(!unknownTime && _si && _si.deltaMin){
@@ -10533,8 +10540,11 @@ function buildShichuuCardHTML(birthdate, optTime, optCityData, isPartner, hideTa
     /* このカードが「あなた」「相手」のどちらのものかを、0時/23時ボタンに持たせる（画面の状態に頼らない） */
     window.__yakBuildWho = isPartner ? 'partner' : 'me';
     window.__yakBuildBd = birthdate;
+    /* 時間確定の人（23時台生まれは除く）には、確定／0時／23時の見るだけ切り替えを出す */
+    window.__yakBuildTm = (_fixTm && parseInt(_fixTm.slice(0,2),10) < 23 && !(_si && _si.solar && _si.solar.getHours() >= 23)) ? _fixTm : '';
+    window.__yakBuildOv = _ovMode;
     var _resultHTML;
-    try { _resultHTML = renderResult(year_p,month_p,day_p,hour_p,birthStr,unknownTime,hideTabs,personName); } finally { window.__yakBuildWho = ''; window.__yakBuildBd = ''; }
+    try { _resultHTML = renderResult(year_p,month_p,day_p,hour_p,birthStr,unknownTime,hideTabs,personName); } finally { window.__yakBuildWho = ''; window.__yakBuildBd = ''; window.__yakBuildTm = ''; window.__yakBuildOv = null; }
     // 基本性格カードを折りたたみ式にして五行バランスカードより後に移動
     _resultHTML = reorderResultCards(_resultHTML);
     // 星座ラベルを追加（DOM操作）
@@ -13134,6 +13144,7 @@ function buildHoroscopeHTML(p) {
 
 /* 相手入力の有無で個人/相性を自動切替 */
 function autoCalculate() {
+  window._yakViewKey = '';   /* 新しく鑑定するときは、確定した命式から表示する */
   syncCompatBirthdate();
   var bdB = document.getElementById('compat-birthdate').value;
   if (bdB) {
@@ -22915,6 +22926,19 @@ function renderResult(year_p, month_p, day_p, hour_p, birthStr, unknownTime, hid
       _toggleHTML = '<div style="margin-bottom:8px;padding:6px 10px;background:rgba(184,150,46,0.08);border-radius:8px;"><div style="font-size:10px;color:var(--sk-silver-dim);margin-bottom:4px;">節入りの日：生まれた時刻のあたりを選んでください</div><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' + _bt3 + '<button type="button" onclick="goToNineYear()" style="margin-left:auto;padding:2px 10px;border-radius:10px;font-size:10px;cursor:pointer;border:1px solid rgba(232,201,106,0.6);background:rgba(232,201,106,0.12);color:#e8c96a;white-space:nowrap;">🔄 年運サイクルへ</button><button type="button" onclick="goToInputTop()" style="margin-left:6px;padding:2px 10px;border-radius:10px;font-size:10px;cursor:pointer;border:1px solid rgba(96,165,250,0.6);background:rgba(96,165,250,0.12);color:#93c5fd;white-space:nowrap;">⬆️ 入力へ</button></div></div>';
     }
   } catch (_e3) {}
+  /* 時間が確定している人：確定した命式を初期表示にして、0時／23時としても見られる（見るだけ・保存しない） */
+  try {
+    var _fxTm = window.__yakBuildTm, _fxOv = window.__yakBuildOv;
+    if (_fxTm) {
+      var _fxWho = window.__yakBuildWho ? (",'" + window.__yakBuildWho + "'") : '';
+      var _fxB = function (id, label, on, arg) {
+        return '<button onclick="setYakView(' + arg + _fxWho + ')" id="' + id + '" style="padding:2px 8px;border-radius:10px;font-size:10px;cursor:pointer;border:1px solid ' + (on ? 'var(--sk-gold)' : 'rgba(184,150,46,0.3)') + ';background:' + (on ? 'var(--sk-gold)' : 'transparent') + ';color:' + (on ? '#000' : 'var(--sk-silver-dim)') + ';font-weight:' + (on ? '700' : '400') + ';">' + label + '</button>';
+      };
+      var _fxNav = '<button type="button" onclick="goToNineYear()" style="margin-left:auto;padding:2px 10px;border-radius:10px;font-size:10px;cursor:pointer;border:1px solid rgba(232,201,106,0.6);background:rgba(232,201,106,0.12);color:#e8c96a;white-space:nowrap;">\uD83D\uDD04 年運サイクルへ</button><button type="button" onclick="goToInputTop()" style="margin-left:6px;padding:2px 10px;border-radius:10px;font-size:10px;cursor:pointer;border:1px solid rgba(96,165,250,0.6);background:rgba(96,165,250,0.12);color:#93c5fd;white-space:nowrap;">⬆️ 入力へ</button>';
+      _toggleHTML = '<div style="margin-bottom:8px;padding:6px 10px;background:rgba(184,150,46,0.08);border-radius:8px;"><div style="font-size:10px;color:var(--sk-silver-dim);margin-bottom:4px;">生まれた時間が確定しています（0時・23時は見るだけの切り替えです）</div><div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+        _fxB('yv-btn-fix', '確定 ' + _fxTm, _fxOv === null || _fxOv === undefined, 'null') + _fxB('yv-btn-23', '23時', _fxOv === true, 'true') + _fxB('yv-btn-0', '0時', _fxOv === false, 'false') + _fxNav + '</div></div>';
+    }
+  } catch (_e4) {}
   // 生年月日表示文字列を生成（birthStrは既に「1986年4月30日 13:17 福岡」形式）
   /* 「（真太陽時 前日23:47）」は先に取り出しておく（残すと時刻・出生地と取り違えて括弧が重なる） */
   var _bsSolar = '';
@@ -25953,6 +25977,24 @@ function setYakodoki(enabled, who) {
         autoCalculate();
       }
     }
+  }
+}
+
+/* 時間が確定している人の命式を、0時／23時として「見るだけ」で切り替える（保存しない。null＝確定した命式に戻す） */
+function setYakView(mode, who) {
+  if (who === 'me' || who === 'partner') { window._currentShichuuView = who; }
+  var isPartner = window._currentShichuuView === 'partner';
+  var bd = isPartner ? window._compatBdB : (window._nyBirthdateMe || (document.getElementById('birthdate') ? document.getElementById('birthdate').value : ''));
+  var tm = isPartner ? window._compatBirthTime : window._normalBirthTime;
+  var cd = isPartner ? window._compatCityData : window._normalCityData;
+  if (!bd) return;
+  var tm4 = String(tm || '').replace(/[^0-9]/g, '');
+  window._yakViewKey = (mode === true || mode === false) ? (bd + '|' + tm4) : '';
+  window._yakViewMode = (mode === true || mode === false) ? mode : null;
+  var cardBody = document.getElementById('shichuu-card-body');
+  if (cardBody && typeof buildShichuuCardHTML === 'function') {
+    cardBody.innerHTML = buildShichuuCardHTML(bd, tm, cd, isPartner, false, isPartner ? window._searchedFriendNamePartner : window._searchedFriendNameMe);
+    setTimeout(function () { try { addSignLabelsToMeishiki(); } catch (e) {} }, 100);
   }
 }
 
