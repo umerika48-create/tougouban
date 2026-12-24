@@ -26407,7 +26407,7 @@ function showZouganStar(nik, pKan, pShi, name, role, pillarIdx) {
   var html = '<div style="font-size:15px;font-weight:700;color:var(--sk-gold-light);margin-bottom:4px;">' + labels[pillarIdx] + 'の蔵干「' + name + '」（' + role + '）</div>'
     + '<div style="margin-bottom:6px;">' + (sk ? henseiPlusMinusBadge(name, sk.isStrong, true) : '') + '</div>'
     + '<div style="font-size:11px;color:var(--muted);line-height:1.7;">蔵干の星は、表には出にくい「内側の素質」で、価値観や仕事の軸になります。' + (role === '正気' ? '正気は、その中でいちばん強い星です。' : role === '中気' ? '中気は、2番目の強さの星です。' : '余気は、いちばん弱い星です。') + '</div>'
-    + henseiStrengthHTML(name, sk);
+    + henseiStrengthHTML(name, sk, undefined, true);
   showModal(html);
 }
 /* 通変星 × 身弱／身強 の出方（★タップの詳細に出す。その人の身強・身弱のほうを光らせる） */
@@ -26518,7 +26518,19 @@ var HENSEI_PILLAR_SECS = {
   3: [{ k: 'h', t: '👶 子ども・晩年・暮らしの環境' }]
 };
 var HENSEI_PILLAR_NAME = { 0: '年柱', 1: '月柱', 3: '時柱' };
-function henseiStrengthHTML(name, sk, pillarIdx) {
+var HENSEI_ZOUGAN_DESC = {
+  '印綬': ['学ぶことや、人に守られることを大切にする。教わりながら進めるのが合う', '安心を最優先にする。準備がととのうまで動かず、守られた場所で働きたい'],
+  '偏印': ['人と違う視点や専門性を大切にする。自分だけの強みが仕事の軸になる', 'なっとくするまで考えたい気持ちが強い。こだわりすぎて、動くのがおそくなる'],
+  '比肩': ['対等な関係と、自分の力でやることを大切にする。仲間と並んで働くのが合う', '自分のやり方をゆずりたくない。人の下につくのが苦手で、がんこになりやすい'],
+  '劫財': ['仲間や人とのつながりを大切にする。人に助けてもらいながら進める', '負けたくない気持ちが強い。勝負やお金のやり取りが仕事の軸になりやすい'],
+  '食神': ['楽しさやゆとりを大切にする。ただ、のんびりしすぎて動けなくなりやすい', '楽しみながら作る・育てることを大切にする。居心地のよさが仕事の軸になる'],
+  '傷官': ['自分の感性や正直さを大切にする。ただ、感じすぎて心がつかれやすい', '自分らしい表現やこだわりを大切にする。人と違う道で力を出したい'],
+  '偏財': ['人とのつながりやお金の流れを大切にする。ただ、かかえすぎて重くなりやすい', '人や情報、お金を動かすことを大切にする。広げて稼ぐのが仕事の軸になる'],
+  '正財': ['まじめさや安定を大切にする。ただ、責任をかかえこみすぎやすい', 'こつこつ積み上げて、信用を作ることを大切にする。堅実さが仕事の軸になる'],
+  '偏官': ['負けたくない、やりとげたい気持ちが強い。ただ、プレッシャーを受けやすくつかれる', '挑戦や勝負を大切にする。きびしい場でこそ力が出るのが仕事の軸になる'],
+  '正官': ['ルールやきちんとすることを大切にする。ただ、まじめさで自分をしばりやすい', '信用や役割を大切にする。責任ある立場で働くのが仕事の軸になる']
+};
+function henseiStrengthHTML(name, sk, pillarIdx, zougan) {
   var d = HENSEI_STRENGTH_DESC[name];
   if (!d) return '';
   var isStrong = sk ? sk.isStrong : null;
@@ -26535,7 +26547,9 @@ function henseiStrengthHTML(name, sk, pillarIdx) {
     + '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin-bottom:2px;">身弱・身強での出方</div>'
     + '<div style="font-size:11px;color:var(--muted);margin-bottom:8px;">' + d.grp + (sk ? '　／　この命式は「' + sk.level + '」' : '') + '</div>'
     + '<div style="display:flex;gap:8px;">' + cell('身弱のとき', d.weak, isStrong === false) + cell('身強のとき', d.strong, isStrong === true) + '</div>'
-    + (psecs && pd ? psecs.map(function (sec) {
+    + (zougan && HENSEI_ZOUGAN_DESC[name] ? '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin:12px 0 6px;">🧭 内側の素質：価値観・仕事の軸</div>'
+      + '<div style="display:flex;gap:8px;">' + cell('身弱のとき', HENSEI_ZOUGAN_DESC[name][0], isStrong === false) + cell('身強のとき', HENSEI_ZOUGAN_DESC[name][1], isStrong === true) + '</div>'
+      : psecs && pd ? psecs.map(function (sec) {
         var pr = pd[sec.k];
         return '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin:12px 0 6px;">' + HENSEI_PILLAR_NAME[pillarIdx] + 'の「' + name + '」：' + sec.t + '</div>'
           + '<div style="display:flex;gap:8px;">' + cell('身弱のとき', pr[0], isStrong === false) + cell('身強のとき', pr[1], isStrong === true) + '</div>';
