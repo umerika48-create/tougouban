@@ -1960,7 +1960,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-24 四柱推命Option：年柱の通変星／初対面の印象：比肩・劫財／23時0時の行に「入力へ」「年運サイクルへ」ボタン／年運サイクルにも移動ボタン</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-24 四柱推命Option：年柱の通変星／初対面の印象：比肩・劫財／23時0時の行に「入力へ」「年運サイクルへ」ボタン／年運サイクルにも移動ボタン／年柱・時柱にも★評価</span>
   </footer>
 </div>
 
@@ -22523,9 +22523,9 @@ function renderResult(year_p, month_p, day_p, hour_p, birthStr, unknownTime, hid
       }
       return "<td class=\"".concat(cols[i], " hensei-cell\" style=\"").concat(dayStyle, "\"><span style=\"font-size:0.65rem;color:var(--sk-gold-dark);display:block;\">\u65E5 \u4E3B</span></td>");
     }
-    // 月柱の通変星に、出現度解析エンジンによる★評価を表示する
+    // 年柱・月柱・時柱の通変星に、出現度解析エンジンによる★評価を表示する
     var starHtml = '';
-    if (i === 1 && h && _tsuByName[h]) {
+    if (i !== 2 && h && _tsuByName[h]) {
       var _entry = _tsuByName[h];
       var _starText = new Array(_entry.star + 1).join('\u2605') + new Array(6 - _entry.star).join('\u2606');
       starHtml = '<span onclick="event.stopPropagation();showTsuuhenseiReason(' + _engArgs + ',\'' + h + '\')" style="display:block;font-size:9px;letter-spacing:1px;color:var(--sk-gold-light);margin-top:2px;cursor:pointer;" title="タップで判定理由を見る">' + _starText + '</span>';
