@@ -1960,7 +1960,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-24 四柱推命Option：年柱の通変星／初対面の印象：比肩・劫財／23時0時の行に「入力へ」「年運サイクルへ」ボタン／年運サイクルにも移動ボタン／年柱・時柱にも★評価／相手を入れて鑑定したら複数人メンバーに追加／複数人メンバーを3段に／人を複数チェックしてまとめて追加／友達一覧：時間不明に⚠️／時間確定の人も0時・23時を見るだけ切替／月支に合う職業・仕事／命式に身強身弱・格局・用神のまとめと用神タブ・十神の偏り／名前の横に強・弱ラベル／日干ごとの持ち味と向く仕事／柱ごとの仕事の読み方（通変星・蔵干星）</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-24 四柱推命Option：年柱の通変星／初対面の印象：比肩・劫財／23時0時の行に「入力へ」「年運サイクルへ」ボタン／年運サイクルにも移動ボタン／年柱・時柱にも★評価／相手を入れて鑑定したら複数人メンバーに追加／複数人メンバーを3段に／人を複数チェックしてまとめて追加／友達一覧：時間不明に⚠️／時間確定の人も0時・23時を見るだけ切替／月支に合う職業・仕事／命式に身強身弱・格局・用神のまとめと用神タブ・十神の偏り／名前の横に強・弱ラベル／日干ごとの持ち味と向く仕事／柱ごとの仕事の読み方（通変星・蔵干星）／月柱の地支は「環境・職業の軸」と表記</span>
   </footer>
 </div>
 
@@ -26563,7 +26563,7 @@ function pillarWorkReadHTML(nik, pKan, pShi) {
   var ROLE = ['余気', '中気', '正気'];
   var h = '<details style="margin-top:6px;border-radius:8px;background:rgba(255,255,255,0.04);padding:6px 8px;">' +
     '<summary style="font-size:11px;font-weight:700;color:var(--sk-gold-light);cursor:pointer;">📖 柱ごとの仕事の読み方（タップで開く）</summary>' +
-    '<div style="font-size:10px;color:var(--muted);line-height:1.7;margin:6px 0;">🌟 <b>通変星</b>＝外から見える、表の働き方<br>🌱 <b>蔵干星</b>＝地支に隠れた、内側の素質・底力（主役の「正気」がいちばん強い）</div>';
+    '<div style="font-size:10px;color:var(--muted);line-height:1.7;margin:6px 0;">🌟 <b>通変星</b>＝外から見える、表の働き方<br>🌱 <b>蔵干星</b>＝地支に隠れた、内側の素質・底力（主役の「正気」がいちばん強い）<br>※月柱だけは別で、地支は「社会そのもの（環境）」。職業の軸（格局）になります</div>';
   var monthSum = '';
   for (var i = 0; i < 4; i++) {
     if (pKan[i] === -1) continue;
@@ -26582,10 +26582,10 @@ function pillarWorkReadHTML(nik, pKan, pShi) {
       '<div style="font-size:11px;font-weight:700;color:' + (isM ? 'var(--sk-gold-light)' : 'var(--text)') + ';">' + PILLAR_WORK[i].n + (isM ? '　★ここが一番大事' : '') + '</div>' +
       '<div style="font-size:10px;color:var(--muted);margin-bottom:3px;">' + PILLAR_WORK[i].w + '</div>' +
       '<div style="font-size:11px;color:var(--text);line-height:1.6;">🌟 表（通変星）：' + (i === 2 ? '日主（自分自身）' : '<b>' + star + '</b><span style="color:var(--muted);"> … ' + (STAR_WORK[star] || '') + '</span>') + '</div>' +
-      '<div style="font-size:10px;color:var(--muted);margin-top:2px;">🌱 内側（蔵干星）</div>' + zl + '</div>';
-    if (isM) monthSum = (star ? '表は<b>「' + star + '」</b>（' + STAR_WORK[star] + '）' : '') + (mainZ ? '、内側は<b>「' + mainZ + '」</b>（' + STAR_WORK[mainZ] + '）' : '') + '。';
+      '<div style="font-size:10px;color:var(--muted);margin-top:2px;">' + (isM ? '🌱 環境・職業の軸（蔵干星）' : '🌱 内側（蔵干星）') + '</div>' + zl + '</div>';
+    if (isM) monthSum = (star ? '表は<b>「' + star + '」</b>（' + STAR_WORK[star] + '）' : '') + (mainZ ? '、環境・職業の軸は<b>「' + mainZ + '」</b>（' + STAR_WORK[mainZ] + '）' : '') + '。';
   }
-  if (monthSum) h += '<div style="font-size:11px;color:var(--text);line-height:1.8;padding:6px 8px;border-radius:8px;background:rgba(184,150,46,0.08);">💡 月柱のまとめ：' + monthSum + '<br><span style="font-size:10px;color:var(--muted);">表と内側が同じ星なら、まっすぐ出やすい。違う星なら、両方を組み合わせた働き方が合います。</span></div>';
+  if (monthSum) h += '<div style="font-size:11px;color:var(--text);line-height:1.8;padding:6px 8px;border-radius:8px;background:rgba(184,150,46,0.08);">💡 月柱のまとめ：' + monthSum + '<br><span style="font-size:10px;color:var(--muted);">表と職業の軸が同じ星なら、まっすぐ出やすい。違う星なら、両方を組み合わせた働き方が合います。</span></div>';
   h += '<div style="font-size:9px;color:var(--muted);margin-top:4px;">※傾向の目安で、断定ではありません。</div></details>';
   return h;
 }
