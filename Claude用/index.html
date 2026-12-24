@@ -1960,7 +1960,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-24 四柱推命Option：年柱の通変星／初対面の印象：比肩・劫財／23時0時の行に「入力へ」「年運サイクルへ」ボタン／年運サイクルにも移動ボタン／年柱・時柱にも★評価／相手を入れて鑑定したら複数人メンバーに追加／複数人メンバーを3段に／人を複数チェックしてまとめて追加／友達一覧：時間不明に⚠️／時間確定の人も0時・23時を見るだけ切替／月支に合う職業・仕事／命式に身強身弱・格局・用神のまとめと用神タブ・十神の偏り／名前の横に強・弱ラベル／日干ごとの持ち味と向く仕事／柱ごとの仕事の読み方（通変星・蔵干星）／月柱の地支は「環境・職業の軸」と表記／地支パネルの一番上に環境・本音の説明／適職に月支の環境</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-24 四柱推命Option：年柱の通変星／初対面の印象：比肩・劫財／23時0時の行に「入力へ」「年運サイクルへ」ボタン／年運サイクルにも移動ボタン／年柱・時柱にも★評価／相手を入れて鑑定したら複数人メンバーに追加／複数人メンバーを3段に／人を複数チェックしてまとめて追加／友達一覧：時間不明に⚠️／時間確定の人も0時・23時を見るだけ切替／月支に合う職業・仕事／命式に身強身弱・格局・用神のまとめと用神タブ・十神の偏り／名前の横に強・弱ラベル／日干ごとの持ち味と向く仕事／柱ごとの仕事の読み方（通変星・蔵干星）／月柱の地支は「環境・職業の軸」と表記／地支パネルの一番上に環境・本音の説明／適職に月支の環境／適職の出現度は月柱だけで計算</span>
   </footer>
 </div>
 
@@ -26542,16 +26542,16 @@ function calcYongElement(nik, pillars, results) {
   arr.sort(function (a, b) { return b.v - a.v; });
   return { ys: ys, ranked: arr, top: arr[0].el, second: arr[1].el, low: arr[arr.length - 1].el };
 }
-function calcGroupPercents(results) {
-  var pc = calcHenseiPercents(results), g = { '比劫': 0, '食傷': 0, '財星': 0, '官殺': 0, '印星': 0 };
+function calcGroupPercents(results, pcOverride) {
+  var pc = pcOverride || calcHenseiPercents(results), g = { '比劫': 0, '食傷': 0, '財星': 0, '官殺': 0, '印星': 0 };
   results.forEach(function (r) { g[TSUHENSEI_GROUP[r.name]] += pc[r.name]; });
   return g;
 }
-function groupBiasHTML(results) {
-  var g = calcGroupPercents(results), keys = Object.keys(g);
+function groupBiasHTML(results, pcOverride, title) {
+  var g = calcGroupPercents(results, pcOverride), keys = Object.keys(g);
   keys.sort(function (a, b) { return g[b] - g[a]; });
   var h = '<div style="margin-bottom:14px;padding:8px 10px;background:rgba(255,255,255,0.03);border-radius:8px;">' +
-    '<div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:4px;">🧭 十神の偏り（5つのグループ）</div>';
+    '<div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:4px;">🧭 ' + (title || '十神の偏り（5つのグループ）') + '</div>';
   keys.forEach(function (k) { h += _pctBar(k, g[k], k === keys[0] ? 'var(--sk-gold-light)' : '#a8b8c8'); });
   var t = GROUP_JOB[keys[0]], t2 = GROUP_JOB[keys[1]];
   h += '<div style="font-size:12px;color:var(--text);line-height:1.8;margin-top:6px;">いちばん多いのは<b>「' + keys[0] + '」（' + t.t + '）</b>。' + t.d + '</div>' +
@@ -26746,8 +26746,25 @@ var JOB_STUDENT = {
     say: '学ぶことも、人を支えることも得意。教える・支える仕事が合うよ。' }
 };
 /* 適職：上位3つを選ぶ。用神の方向（扶抑＋調候）・格（月支の主役の星）・出現度の3つを合わせる */
-function pickJobTop3(nik, pillars, results) {
-  var pcMap = calcHenseiPercents(results);
+/* 適職の出現度：月柱だけで数える（月干の星＋月支の蔵干の星）。年柱・日柱・時柱は含めない */
+function calcJobMonthPercents(nik, pillars) {
+  var raw = {};
+  TSUHENSEI_LIST.forEach(function (n) { raw[n] = 0; });
+  var m = pillars[1];
+  if (m) {
+    raw[calcHensei(nik, m.kan)] += 25;
+    var zg = ZOUGAN[m.shi], rw = [5, 10, 20];
+    for (var ri = 0; ri < 3; ri++) {
+      if (zg[ri] === null || zg[ri] === undefined) continue;
+      raw[calcZouganHensei(nik, zg[ri])] += rw[ri];
+    }
+  }
+  var pc = _pctInts(TSUHENSEI_LIST.map(function (n) { return raw[n]; })), map = {};
+  TSUHENSEI_LIST.forEach(function (n, i) { map[n] = pc[i]; });
+  return map;
+}
+function pickJobTop3(nik, pillars, results, useAll) {
+  var pcMap = useAll ? calcHenseiPercents(results) : calcJobMonthPercents(nik, pillars);
   var ys = calcYongshin(nik, pillars, results);
   var kaku = calcKakuHensei(nik, pillars);
   var maxPc = 1;
@@ -26777,7 +26794,7 @@ function showTsuuhenseiJobFit(nik, pKan, pShi) {
       (pk.kaku ? '生まれ月の主役（格）は「' + pk.kaku + '」。' : '') +
       (pk.ys.need ? (pk.ys.need === '火' ? '冬生まれなので、火（温め）の要素を補うと力が出やすい。' : '夏生まれなので、水（冷まし）の要素を補うと力が出やすい。') : '') +
       '</div>';
-  html += groupBiasHTML(results);
+  html += groupBiasHTML(results, calcJobMonthPercents(nik, pillars), '十神の偏り（月柱のみ・5つのグループ）');
   /* 月支の環境（働く場の空気・合う環境） */
   var _mShi = SHI12[pShi[1]], _eh = SHI_ENV_HONNE[_mShi], _jd = SHI_JOB_DESC[_mShi];
   if (_eh) {
@@ -26809,6 +26826,7 @@ function showTsuuhenseiJobFit(nik, pKan, pShi) {
   });
   html += '<div style="font-size:10px;color:var(--sk-silver-dim);margin-top:4px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);line-height:1.7;">' +
     '※％は、ここに出している上位3つの中での割合（合計100%）です。<br>' +
+    '※出現度は<b>月柱だけ</b>（月干の星＋月支の蔵干の星）で数えています。仕事の中心が月柱で、日柱はプライベート、年柱・時柱は仕事の中心ではない（時柱は生まれた時間のずれも出やすい）ためです。<br>' +
     '※身強・身弱は、得令（生まれ月）・得地（地支の根）・得勢（天干）で判定。星は、用神の方向（身強・身弱の扶抑と、冬・夏生まれの調候）・格（生まれ月の主役の星）・出現度を合わせて選んでいます。<br>' +
     '※あくまで傾向の目安で、断定ではありません。実際の鑑定では、格局や季節のバランス（調候）、運の流れも合わせて見ます。仕事の例は代表的なもので、これ以外の道もあります。</div>';
   showModal(html);
