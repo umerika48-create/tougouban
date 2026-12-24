@@ -1960,7 +1960,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-24 四柱推命Option：年柱の通変星／初対面の印象：比肩・劫財／23時0時の行に「入力へ」「年運サイクルへ」ボタン／年運サイクルにも移動ボタン／年柱・時柱にも★評価</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-24 四柱推命Option：年柱の通変星／初対面の印象：比肩・劫財／23時0時の行に「入力へ」「年運サイクルへ」ボタン／年運サイクルにも移動ボタン／年柱・時柱にも★評価／相手を入れて鑑定したら複数人メンバーに追加</span>
   </footer>
 </div>
 
@@ -13089,6 +13089,7 @@ function autoCalculate() {
   syncCompatBirthdate();
   var bdB = document.getElementById('compat-birthdate').value;
   if (bdB) {
+    try { personSwitch.addPartnerFromInput(); } catch (_ep) {}
     calculateCompat();
   } else {
     calculate();
@@ -19825,6 +19826,31 @@ var personSwitch = (function(){
     if(apply(it)) run();
   }
 
+  /* 入力画面で「相手」まで入れて鑑定したら、相手も複数人メンバーに入れる（選んでいる人は変えない） */
+  function addPartnerFromInput(){
+    var hid = document.getElementById('compat-birthdate');
+    var tx = document.getElementById('compat-bd-text');
+    if(!hid || !hid.value || !tx) return;
+    var text = tx.value.replace(/^\s+|\s+$/g, '');
+    if(!text) return;
+    var nm = window._searchedFriendNamePartner || '';
+    var fd = null, i;
+    if(nm && typeof FRIEND_DATA !== 'undefined'){
+      for(i = 0; i < FRIEND_DATA.length; i++){ if(FRIEND_DATA[i].name === nm){ fd = FRIEND_DATA[i]; break; } }
+    }
+    var it = null;
+    if(fd && fd.id){
+      for(i = 0; i < st.list.length; i++){ if(st.list[i].src === 'friend' && st.list[i].fid === fd.id){ it = st.list[i]; break; } }
+      if(!it) it = { id: newId(), src: 'friend', fid: fd.id, name: fd.name || nm, date: fd.date || '', time: fd.time || '', place: fd.place || '' };
+    } else {
+      for(i = 0; i < st.list.length; i++){ if(st.list[i].src === 'manual' && norm(st.list[i].text) === norm(text)){ it = st.list[i]; break; } }
+      if(!it) it = { id: newId(), src: 'manual', name: nm || '相手', text: text };
+    }
+    var exists = false;
+    for(i = 0; i < st.list.length; i++){ if(st.list[i].id === it.id) exists = true; }
+    if(!exists) mutate({ t: 'add', item: it });
+  }
+
   function init(){
     load();
     try { st.collapsed = (localStorage.getItem(KEY + '-collapsed') === '1'); } catch(e) {}
@@ -20040,7 +20066,7 @@ var personSwitch = (function(){
   }
   return {
     openMatrix: openMatrix, mxToggle: mxToggle, mxAll: mxAll, mxPick: mxPick,
-    go: go, remove: remove, resetAll: resetAll, cycleMark: cycleMark, setMark: setMark, markDefault: markDefault, markDefaultFor: markDefaultFor, mxFlip: mxFlip, mxResetOv: mxResetOv, markOfName: markOfName, addFriendPicked: addFriendPicked, toggleForm: toggleForm,
+    go: go, remove: remove, resetAll: resetAll, cycleMark: cycleMark, setMark: setMark, markDefault: markDefault, markDefaultFor: markDefaultFor, mxFlip: mxFlip, mxResetOv: mxResetOv, markOfName: markOfName, addFriendPicked: addFriendPicked, addPartnerFromInput: addPartnerFromInput, toggleForm: toggleForm,
     toggleEdit: toggleEdit, toggleCollapse: toggleCollapse, renameRow: renameRow, openFriendPicker: openFriendPicker, addManual: addManual,
     refreshActive: refreshActive, centerAll: centerAll, render: render, sync: sync, cardBarHTML: cardBarHTML, addCategory: addCategory, togglePanel: togglePanel, openPanel: openPanel, readOrPick: readOrPick, pick: pick, closePicker: closePicker
   };
