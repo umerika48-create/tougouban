@@ -1960,7 +1960,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-24 四柱推命Option：年柱の通変星／初対面の印象：比肩・劫財／23時0時の行に「入力へ」「年運サイクルへ」ボタン／年運サイクルにも移動ボタン／年柱・時柱にも★評価／相手を入れて鑑定したら複数人メンバーに追加／複数人メンバーを3段に／人を複数チェックしてまとめて追加／友達一覧：時間不明に⚠️／時間確定の人も0時・23時を見るだけ切替／月支に合う職業・仕事／命式に身強身弱・格局・用神のまとめと用神タブ・十神の偏り／名前の横に強・弱ラベル／日干ごとの持ち味と向く仕事／柱ごとの仕事の読み方（通変星・蔵干星）／月柱の地支は「環境・職業の軸」と表記</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-24 四柱推命Option：年柱の通変星／初対面の印象：比肩・劫財／23時0時の行に「入力へ」「年運サイクルへ」ボタン／年運サイクルにも移動ボタン／年柱・時柱にも★評価／相手を入れて鑑定したら複数人メンバーに追加／複数人メンバーを3段に／人を複数チェックしてまとめて追加／友達一覧：時間不明に⚠️／時間確定の人も0時・23時を見るだけ切替／月支に合う職業・仕事／命式に身強身弱・格局・用神のまとめと用神タブ・十神の偏り／名前の横に強・弱ラベル／日干ごとの持ち味と向く仕事／柱ごとの仕事の読み方（通変星・蔵干星）／月柱の地支は「環境・職業の軸」と表記／地支パネルの一番上に環境・本音の説明／適職に月支の環境</span>
   </footer>
 </div>
 
@@ -24990,6 +24990,7 @@ function hjRender(o) {
       return t;
     });
   }
+  if (o.top) h += o.top;
   if (o.friends) h += o.friends;
   if (_sho) h += _sho;
   if (_lbl) h += _lbl;
@@ -25745,6 +25746,36 @@ function shiJobHTML(shiName) {
     hjSec('ひとこと', hjP(d.say)) +
     '<div style="font-size:10px;color:var(--muted);line-height:1.7;margin-top:8px;">※月支（生まれ月の季節）だけで見た傾向の目安です。日干や格、用神でも変わるので、断定ではありません。</div>';
 }
+/* 地支ごとの「環境（月支のとき）」と「本音（日支のとき）」。傾向の目安 */
+var SHI_ENV_HONNE = {
+  '子': { season: '真冬（12月ごろ）', env: '一年でいちばん寒く、静かに力をためる時期。目立つより、じっくり考えて準備する人が評価される環境です。ひとりで集中する時間や、情報・知識を扱う場に縁があります。', honne: '人前では穏やかでも、頭の中ではいつも何かを考えています。感受性が強く、気持ちを自分の中にためこみやすい人。' },
+  '丑': { season: '晩冬（1月ごろ）', env: '寒さの底で、春に向けて土の中で準備をする時期。コツコツ積み上げる人が信頼される環境です。ルールや手順がはっきりした、地道な職場が合います。', honne: '粘り強く、がまん強い性格。弱音を人に見せず、ひとりで耐えてしまいやすい人。本当は認められたい気持ちを持っています。' },
+  '寅': { season: '初春（2月ごろ）', env: '春が始まり、新しい芽が動き出す時期。新規事業や立ち上げなど、チャレンジを任される環境です。行動力が評価され、成長を実感しやすい場に縁があります。', honne: '人前では落ち着いて見えても、内心は挑戦したい気持ちでいっぱい。じっとしているのが苦手で、いつも新しいことを探しています。' },
+  '卯': { season: '春（3月ごろ）', env: '草花がのびのび育つ、おだやかな春の盛り。人と調和しながら、感性やセンスを生かせる環境です。美しさや人あたりのよさが評価されやすい場に縁があります。', honne: 'やさしく穏やかに見えて、実は繊細で傷つきやすい人。人に合わせすぎて疲れやすく、本当はマイペースでいたい気持ちがあります。' },
+  '辰': { season: '晩春（4月ごろ）', env: '草木が一気に伸び、春から夏へ移る節目の時期。変化と成長のただ中にある環境です。土の気が強く、まとめる・整える・育てる場面が多めで、いろいろな役割を任されやすい傾向があります。中には木・水・土の気が混ざっているので、多様な経験が求められ、学ぶ・考える環境にも恵まれやすい。', honne: '人前では穏やかでも、内側には強い野心や理想を持っています。「もっと大きなことをしたい」という気持ちを抱えやすく、思いを表に出さず内側にためる面もあります。' },
+  '巳': { season: '初夏（5月ごろ）', env: '暑さが始まり、勢いがぐっと強まる時期。頭の回転や専門性、スピードが評価される環境です。ひとつの分野を深く追求できる場に縁があります。', honne: '冷静に見えて、内側には強い情熱と探究心。納得するまで追いかける人。人に見せない執着心や、こだわりを持っています。' },
+  '午': { season: '真夏（6月ごろ）', env: '太陽が最も高く、エネルギーが最大になる時期。人前で表現したり、場を盛り上げたりする仕事が似合う、華やかな環境です。反応がすぐ返ってくる場に縁があります。', honne: '明るく元気に見えて、実は気分の波が大きく、感情が表に出やすい人。ほめられたい、注目されたい気持ちが強めです。' },
+  '未': { season: '晩夏（7月ごろ）', env: '暑さのピークから、実りへ向かう時期。人を支え、世話をする仕事に向く、あたたかい環境です。チームで助け合う場や、お客様に寄り添う場に縁があります。', honne: '面倒見がよく穏やかですが、内側では頑固で、譲れない一線があります。気を遣いすぎて疲れ、ひとりで抱え込みやすい人。' },
+  '申': { season: '初秋（8月ごろ）', env: '暑さの中に秋の気配が入る、切り替わりの時期。技術やスキル、スピードが評価される環境です。腕を磨くほど評価に直結する、実力主義の場に縁があります。', honne: '器用でさっぱりして見えて、内側では好き嫌いがはっきり。理屈で考える冷静さと、いざというときの決断力を持つ人。' },
+  '酉': { season: '秋（9月ごろ）', env: '実りを収穫する、秋のまっただ中。質や美しさ、正確さにこだわる環境です。仕上げを丁寧にする仕事や、品のある場に縁があります。', honne: '上品で整って見えて、実は完璧主義で自分に厳しい人。細かいところが気になり、理想と現実の差に悩みやすい面があります。' },
+  '戌': { season: '晩秋（10月ごろ）', env: '収穫が終わり、冬への備えをする時期。責任感と誠実さが評価される環境です。ルールのある安定した組織や、守る仕事に縁があります。', honne: '義理がたく、約束を守る人。でも内側は意外と頑固で、人を簡単には信用しません。心を許した人にはとことん尽くします。' },
+  '亥': { season: '初冬（11月ごろ）', env: '寒さが始まり、水の気が強まる時期。ひとつの場所に縛られず、広く動ける環境です。旅や貿易、研究、発信など、スケールの大きな仕事に縁があります。', honne: '思い立ったらすぐ動く行動力と、まっすぐな正義感。内側は情熱的で、こうと決めたらてこでも動かない面があります。' }
+};
+function shiEnvHonneHTML(shiName, colIdx) {
+  var d = SHI_ENV_HONNE[shiName];
+  if (!d) return '';
+  var box = function (title, text, hi) {
+    return '<div class="hj-box"' + (hi ? ' style="border-left:3px solid var(--sk-gold-light);"' : '') + '><div class="hj-bt">' + title + '</div><div class="hj-p">' + text + '</div></div>';
+  };
+  var env = '🌍 環境（' + d.season + '）', hon = '🔑 本音（素の自分）';
+  if (colIdx === 1) {
+    var fit = (typeof SHI_JOB_DESC !== 'undefined' && SHI_JOB_DESC[shiName]) ? SHI_JOB_DESC[shiName].style : '';
+    return box(env + '　★月支はここ', d.env, true) + (fit ? box('✅ こんな環境が合う', fit, false) : '');
+  }
+  if (colIdx === 2) return box(hon + '　★日支はここ', d.honne, true);
+  return box(env, d.env, false) + box(hon, d.honne, false) +
+    '<div style="font-size:10px;color:var(--muted);margin:-4px 0 8px;">※月支なら「環境」、日支なら「本音」を読みます。</div>';
+}
 function openShiPanel(shiName, colIdx, dayKan){
   var d = SHI12_DETAIL[shiName];
   if(!d) return;
@@ -25885,8 +25916,9 @@ function openShiPanel(shiName, colIdx, dayKan){
       }
     }
   }
-  var shiDetailTab = (mainDesc ? hjSec('干支の詳細・解説', hjP(mainDesc)) : '') + seasonHTML + chokoShiHTML;
+  var shiDetailTab = (colIdx2 === 1 && SHI_ENV_HONNE[shiName] ? hjSec('🌍 月支の環境（' + SHI_ENV_HONNE[shiName].season + '）', hjP(SHI_ENV_HONNE[shiName].env) + ((typeof SHI_JOB_DESC !== 'undefined' && SHI_JOB_DESC[shiName]) ? hjP('✅ こんな環境が合う：' + SHI_JOB_DESC[shiName].style) : '')) : '') + (mainDesc ? hjSec('干支の詳細・解説', hjP(mainDesc)) : '') + seasonHTML + chokoShiHTML;
   hjRender({
+    top: shiEnvHonneHTML(shiName, colIdx2),
     friends: shiFriendHTML,
     hero: shiHero,
     heroLabel: shiHeroLabel,
@@ -26746,6 +26778,15 @@ function showTsuuhenseiJobFit(nik, pKan, pShi) {
       (pk.ys.need ? (pk.ys.need === '火' ? '冬生まれなので、火（温め）の要素を補うと力が出やすい。' : '夏生まれなので、水（冷まし）の要素を補うと力が出やすい。') : '') +
       '</div>';
   html += groupBiasHTML(results);
+  /* 月支の環境（働く場の空気・合う環境） */
+  var _mShi = SHI12[pShi[1]], _eh = SHI_ENV_HONNE[_mShi], _jd = SHI_JOB_DESC[_mShi];
+  if (_eh) {
+    html += '<div style="margin-bottom:14px;padding:10px 12px;background:rgba(120,200,150,0.08);border:1px solid rgba(120,200,150,0.35);border-radius:10px;">' +
+      '<div style="font-size:11px;font-weight:700;color:#8fe0b0;margin-bottom:4px;">🌍 合う職場の環境（月支：' + _mShi + '・' + _eh.season + '）</div>' +
+      '<div style="font-size:12px;line-height:1.8;color:var(--text);">' + _eh.env + '</div>' +
+      (_jd ? '<div style="font-size:12px;line-height:1.8;color:var(--text);margin-top:6px;">✅ <b>こんな環境が合う</b>：' + _jd.style + '<br>💼 <b>向く仕事の例</b>：' + _jd.jobs.join('、') + '</div>' : '') +
+      '</div>';
+  }
   /* 学生さんに伝えるなら */
   var t1 = JOB_STUDENT[top3[0].name], t2 = JOB_STUDENT[top3[1].name];
   html += '<div style="margin-bottom:14px;padding:10px 12px;background:rgba(244,114,182,0.08);border:1px solid rgba(244,114,182,0.35);border-radius:10px;">' +
