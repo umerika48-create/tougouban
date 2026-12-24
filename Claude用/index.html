@@ -1968,7 +1968,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-25 命式表・年運・月運に空亡の印</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-25 命式表・年運・月運に空亡の印／追加した項目を上に・移動できる／適職は月柱で計算／月支の環境・本音を地支パネルと適職に追加（短い文）／「生まれた時間が確定しています」の説明を削除／格局に「大切にすること」／まとめを折りたたみに・月干の通変星を追加／月柱のまとめ・月柱の天干（表の顔）と通変星（働き方）を分けて表示／月柱のまとめを一文に／まとめの文に月干の印象を追加／仕事まわりを整理（ボタン3つ・言葉をやさしく）／強・弱のマークをタップで点数が見られる／相手を入れても複数人メンバーに自動で入らない</span>
   </footer>
 </div>
 
@@ -13185,7 +13185,6 @@ function autoCalculate() {
   syncCompatBirthdate();
   var bdB = document.getElementById('compat-birthdate').value;
   if (bdB) {
-    try { personSwitch.addPartnerFromInput(); } catch (_ep) {}
     calculateCompat();
   } else {
     calculate();
@@ -19943,7 +19942,7 @@ var personSwitch = (function(){
     if(apply(it)) run();
   }
 
-  /* 入力画面で「相手」まで入れて鑑定したら、相手も複数人メンバーに入れる（選んでいる人は変えない） */
+  /* （使わなくなった：相手を入れて鑑定しても、複数人メンバーには自動で入れない。2026-12-25） */
   function addPartnerFromInput(){
     var hid = document.getElementById('compat-birthdate');
     var tx = document.getElementById('compat-bd-text');
@@ -22613,7 +22612,7 @@ function renderResult(year_p, month_p, day_p, hour_p, birthStr, unknownTime, hid
   var _skBadge = '';
   try {
     var _skP = calcShinkyouPct(nik, _rebuildPillarsForEngine(nik, [year_p ? year_p.kan : -1, month_p.kan, day_p.kan, hour_p ? hour_p.kan : -1], [year_p ? year_p.shi : -1, month_p.shi, day_p.shi, hour_p ? hour_p.shi : -1]));
-    if (_skP) _skBadge = '<span title="' + _skP.level + '（' + _skP.strong + '%）" style="display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;font-size:0.7rem;letter-spacing:0;font-weight:700;vertical-align:middle;' + (_skP.isStrong ? 'color:#ff9d5c;border:1px solid rgba(255,157,92,.6);background:rgba(255,157,92,.12);' : 'color:#8fb8ff;border:1px solid rgba(143,184,255,.6);background:rgba(143,184,255,.12);') + '">' + (_skP.isStrong ? '強' : '弱') + '</span>';
+    if (_skP) _skBadge = '<span onclick="showShinkyouDetail(' + nik + ',[' + [year_p ? year_p.kan : -1, month_p.kan, day_p.kan, hour_p ? hour_p.kan : -1].join(',') + '],[' + [year_p ? year_p.shi : -1, month_p.shi, day_p.shi, hour_p ? hour_p.shi : -1].join(',') + '])" title="' + _skP.level + '（' + _skP.strong + '%）" style="cursor:pointer;display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;font-size:0.7rem;letter-spacing:0;font-weight:700;vertical-align:middle;' + (_skP.isStrong ? 'color:#ff9d5c;border:1px solid rgba(255,157,92,.6);background:rgba(255,157,92,.12);' : 'color:#8fb8ff;border:1px solid rgba(143,184,255,.6);background:rgba(143,184,255,.12);') + '">' + (_skP.isStrong ? '強' : '弱') + '</span>';
   } catch (e) { _skBadge = ''; }
   var _engArgs = nik + ',[' + [year_p ? year_p.kan : -1, month_p.kan, day_p.kan, hour_p ? hour_p.kan : -1].join(',') + '],[' + [year_p ? year_p.shi : -1, month_p.shi, day_p.shi, hour_p ? hour_p.shi : -1].join(',') + ']';
   // 五行バランスカードへジャンプするための、このカード専用の一意なID
@@ -23029,7 +23028,7 @@ function renderResult(year_p, month_p, day_p, hour_p, birthStr, unknownTime, hid
   if (_bsSolar) _birthDisplay += '（真太陽時 ' + _bsSolar + '）';
   if (_bsPlace) _birthDisplay += '（' + _bsPlace + '）';
   if (_bsAge) _birthDisplay += '（' + _bsAge + '）';
-  var html = (hideTabs ? '' : _toggleHTML) + "\n  <div class=\"result-title fade-in\">\n    <h2>\u547D \u5F0F \u8868</h2>\n    <div class=\"person-name\">".concat(_birthDisplay, "\u751F").concat(personName ? '' : _skBadge, "</div>\n    ").concat(personName ? '<div style="font-size:0.75rem;letter-spacing:0.3em;color:var(--sk-silver);margin-top:0.4rem;">' + personName + _skBadge + '</div>' : '', "\n  </div>\n\n  <div class=\"meishiki-wrapper fade-in\">\n    <table class=\"meishiki-table ").concat(noHourClass, "\">\n      ").concat(tableRows, "\n    </table>\n  </div>\n\n  ").concat(_jobStrip, "\n  <div style=\"display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:10px 0;\">\n    <button onclick=\"showTsuuhenseiRanking(").concat(_engArgs, ")\" style=\"padding:5px 14px;border-radius:12px;border:1px solid rgba(184,150,46,.4);background:rgba(184,150,46,.1);color:var(--sk-gold-light);font-size:11px;font-weight:700;cursor:pointer;\">\uD83D\uDCCA \u8A55\u4FA1</button>\n    <button onclick=\"showTsuuhenseiFullAnalysis(").concat(_engArgs, ")\" style=\"padding:5px 14px;border-radius:12px;border:1px solid rgba(168,154,255,.5);background:rgba(168,154,255,.1);color:#b8a8ff;font-size:11px;font-weight:700;cursor:pointer;\">\uD83D\uDD0D \u89E3\u6790</button>\n    <button onclick=\"showYongshinJob(").concat(_engArgs, ")\" style=\"padding:5px 14px;border-radius:12px;border:1px solid rgba(255,215,120,.5);background:rgba(255,215,120,.1);color:#ffd778;font-size:11px;font-weight:700;cursor:pointer;\">\uD83C\uDF3F \u7528\u795E</button>\n    <button onclick=\"showTsuuhenseiJobFit(").concat(_engArgs, ")\" style=\"padding:5px 14px;border-radius:12px;border:1px solid rgba(120,200,150,.5);background:rgba(120,200,150,.1);color:#8fe0b0;font-size:11px;font-weight:700;cursor:pointer;\">\uD83D\uDCBC \u9069\u8077</button>\n    <button onclick=\"showTsuuhenseiPartnerFit(").concat(_engArgs, ")\" style=\"padding:5px 14px;border-radius:12px;border:1px solid rgba(240,150,180,.5);background:rgba(240,150,180,.1);color:#f5a8c0;font-size:11px;font-weight:700;cursor:pointer;\">\uD83D\uDC91 \u5408\u3046\u4EBA</button>\n  </div>\n\n  <div class=\"kuubo-card fade-in\">\n    <div class=\"kuubo-title\">\u7A7A \u4EA1\uFF08\u5929 \u4E2D \u6BBA\uFF09</div>\n    <div class=\"kuubo-content\">\n      <div class=\"kuubo-shi\">\n        ").concat(kuuboNames.map(function (s) {
+  var html = (hideTabs ? '' : _toggleHTML) + "\n  <div class=\"result-title fade-in\">\n    <h2>\u547D \u5F0F \u8868</h2>\n    <div class=\"person-name\">".concat(_birthDisplay, "\u751F").concat(personName ? '' : _skBadge, "</div>\n    ").concat(personName ? '<div style="font-size:0.75rem;letter-spacing:0.3em;color:var(--sk-silver);margin-top:0.4rem;">' + personName + _skBadge + '</div>' : '', "\n  </div>\n\n  <div class=\"meishiki-wrapper fade-in\">\n    <table class=\"meishiki-table ").concat(noHourClass, "\">\n      ").concat(tableRows, "\n    </table>\n  </div>\n\n  ").concat(_jobStrip, "\n  <div style=\"display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:10px 0;\">\n    <button onclick=\"showTsuuhenseiFullAnalysis(").concat(_engArgs, ")\" style=\"padding:5px 14px;border-radius:12px;border:1px solid rgba(168,154,255,.5);background:rgba(168,154,255,.1);color:#b8a8ff;font-size:11px;font-weight:700;cursor:pointer;\">\uD83D\uDD0D \u89E3\u6790</button>\n    <button onclick=\"showTsuuhenseiJobFit(").concat(_engArgs, ")\" style=\"padding:5px 14px;border-radius:12px;border:1px solid rgba(120,200,150,.5);background:rgba(120,200,150,.1);color:#8fe0b0;font-size:11px;font-weight:700;cursor:pointer;\">\uD83D\uDCBC \u9069\u8077</button>\n    <button onclick=\"showTsuuhenseiPartnerFit(").concat(_engArgs, ")\" style=\"padding:5px 14px;border-radius:12px;border:1px solid rgba(240,150,180,.5);background:rgba(240,150,180,.1);color:#f5a8c0;font-size:11px;font-weight:700;cursor:pointer;\">\uD83D\uDC91 \u5408\u3046\u4EBA</button>\n  </div>\n\n  <div class=\"kuubo-card fade-in\">\n    <div class=\"kuubo-title\">\u7A7A \u4EA1\uFF08\u5929 \u4E2D \u6BBA\uFF09</div>\n    <div class=\"kuubo-content\">\n      <div class=\"kuubo-shi\">\n        ").concat(kuuboNames.map(function (s) {
     return "<span class=\"kuubo-badge\">".concat(s, "</span>");
   }).join('<span class="kuubo-sep">・</span>'), "\n      </div>\n      <div class=\"kuubo-note\">").concat(_kbNote, "\n      </div>\n    </div>\n  </div>\n\n  <div class=\"interp-grid fade-in\">\n    <div class=\"interp-card\">\n      <div style=\"display:flex;justify-content:space-between;align-items:flex-start;\">\n        <div class=\"interp-card-title\">\u57FA\u672C\u6027\u683C</div>\n        <span onclick=\"openNikkanBasicPanel('").concat(nichikan, "')\" style=\"font-size:10px;color:var(--sk-gold-light);cursor:pointer;text-decoration:underline;white-space:nowrap;margin-left:8px;margin-top:2px;\">\u57FA\u672C</span>\n      </div>\n      <div style=\"display:flex;align-items:baseline;gap:8px;margin-bottom:0.3rem;\">\n        <div class=\"nichikan-name ").concat(kanClass(nik), "\">").concat(nichikan, "</div>\n        <div class=\"").concat(shiClass(month_shi_name), "\" style=\"font-size:2rem;font-weight:300;\">").concat(month_shi_name, "</div>\n        ").concat(typeof MOON_SHI_LABEL !== 'undefined' && MOON_SHI_LABEL[nichikan] && MOON_SHI_LABEL[nichikan][month_shi_name] ? '<button onclick="showMoonShiDetail(\'' + nichikan + '\',\'' + month_shi_name + '\')" style="display:inline-block;margin-left:6px;padding:3px 10px;border-radius:12px;font-size:11px;background:rgba(184,150,46,0.15);border:1px solid rgba(184,150,46,0.4);color:var(--sk-gold-light);cursor:pointer;vertical-align:middle;">' + MOON_SHI_LABEL[nichikan][month_shi_name].label.split('・')[0] + '</button>' : '', "\n      </div>\n      <div style=\"display:flex;justify-content:flex-end;gap:6px;margin-bottom:6px;\">\n        <button onclick=\"generateNikkanAI('").concat(nichikan, "','").concat(month_shi_name, "','").concat(day_shi_name, "','").concat(month_p ? KAN10[month_p.kan] : '', "')\" style=\"padding:2px 10px;border-radius:10px;font-size:10px;cursor:pointer;border:1px solid var(--sk-gold);background:transparent;color:var(--sk-gold);\">\u2728 AI\u9451\u5B9A\u6587</button>\n        <button onclick=\"showNikkanReason('").concat(nichikan, "','").concat(month_shi_name, "','").concat(day_shi_name, "','").concat(month_p ? KAN10[month_p.kan] : '', "')\" style=\"padding:2px 10px;border-radius:10px;font-size:10px;cursor:pointer;border:1px solid rgba(255,255,255,0.2);background:transparent;color:var(--muted);\">\uD83D\uDCD6 \u7406\u7531</button>\n      </div>\n      <div id=\"nikkan-ai-result\" class=\"nichikan-desc\">").concat(getNikkanMessage(nichikan, month_shi_name, day_shi_name, month_p ? KAN10[month_p.kan] : '', hensei) || ndesc.desc, "</div>\n      ").concat(month_shi_name ? '<div style="font-size:10px;color:var(--sk-silver-dim);margin-top:6px;">' + nichikan + '（' + month_shi_name + '月・' + day_shi_name + '日支）</div>' : '', "\n\n    </div>\n\n    <div class=\"interp-card\" id=\"").concat(_cardUid, "\">\n      <div class=\"interp-card-title\">\u4E94 \u884C \u30D0 \u30E9 \u30F3 \u30B9</div>\n      ").concat(balHtml, "\n      ").concat(_gogyoTieBadgesHtml, "\n      <div style=\"margin-top:1rem;\">\n        <div class=\"interp-card-title\" style=\"margin-bottom:0.5rem;\">\u5929 \u5E72 \u4E00 \u89A7</div>\n        <div style=\"font-size:0.68rem;color:var(--sk-silver-dim);margin-bottom:0.5rem;\">\u30BF\u30C3\u30D7\u3067\u8A73\u7D30\u3092\u5C55\u958B</div>\n        <div class=\"tenkan-list\">").concat(tenkanList.join(''), "</div>\n        ").concat(usedKan.map(function (k) {
     var d = TENKAN_DETAIL[k];
@@ -25969,14 +25968,10 @@ function openShiPanel(shiName, colIdx, dayKan){
     heroLabel: shiHeroLabel,
     fold: true,
     sub: juniunHTML,
-    tabs: (colIdx2 === 1 ? [
-      { t: '特徴', html: shiLabelHTML },
-      { t: '詳細・解説', html: shiDetailTab },
-      { t: '💼 仕事', html: shiJobHTML(shiName) }
-    ] : [
+    tabs: [
       { t: '特徴', html: shiLabelHTML },
       { t: '詳細・解説', html: shiDetailTab }
-    ])
+    ]
   });
   document.getElementById('hjContext').innerHTML = '';
   document.getElementById('hjTitle').dataset.memoKey = 'memo_shi_' + shiName + '_' + colIdx2;
@@ -26526,13 +26521,14 @@ function calcShinkyouPct(nik, pillars) {
   var koku = {'木':'土','火':'金','土':'水','金':'木','水':'火'};     /* 日主が剋す五行（財） */
   var dayEl = stemEl[KAN[nik]];
   var sup = [dayEl, genBy[dayEl]];
-  var total = 0, got = 0, monthOk = false, rootInfo = [];
+  var total = 0, got = 0, monthOk = false, rootInfo = [], bd = { month: null, root: { got: 0, total: 0 }, kan: { got: 0, total: 0 } };
   /* 得令：月支の五行（丑辰未戌は土）と日主の関係 */
   var mp = pillars[1];
   if (mp) {
     var mEl = { '0':'水','1':'土','2':'木','3':'木','4':'土','5':'火','6':'火','7':'土','8':'金','9':'金','10':'土','11':'水' }[String(mp.shi)];
     var st = (mEl === dayEl) ? 1.0 : (genBy[dayEl] === mEl) ? 0.85 : (genTo[dayEl] === mEl) ? 0.3 : (koku[dayEl] === mEl) ? 0.15 : 0.0;
     total += 40; got += 40 * st; monthOk = st >= 0.85;
+    bd.month = { got: 40 * st, total: 40 };
   }
   /* 得地：蔵干（本気0.6・中気0.3・余気0.1）のうち、日主を助けるものの割合 */
   var rw = [0.1, 0.3, 0.6], shiW = { 0: 7, 2: 15, 3: 8 };
@@ -26546,19 +26542,20 @@ function calcShinkyouPct(nik, pillars) {
       if (sup.indexOf(stemEl[KAN[zg[r]]]) >= 0) sw += rw[r];
     }
     total += shiW[i]; if (tw) got += shiW[i] * sw / tw;
+    bd.root.total += shiW[i]; if (tw) bd.root.got += shiW[i] * sw / tw;
   });
   /* 得勢：天干（日干は除く） */
   var kanW = { 0: 8, 1: 12, 3: 10 };
   [0, 1, 3].forEach(function (i) {
     var p = pillars[i];
     if (!p) return;
-    total += kanW[i];
-    if (sup.indexOf(stemEl[KAN[p.kan]]) >= 0) got += kanW[i];
+    total += kanW[i]; bd.kan.total += kanW[i];
+    if (sup.indexOf(stemEl[KAN[p.kan]]) >= 0) { got += kanW[i]; bd.kan.got += kanW[i]; }
   });
   if (!total) return null;
   var strong = Math.round(got * 100 / total);
   var level = strong >= 65 ? '身強' : strong >= 50 ? 'やや身強' : strong >= 35 ? 'やや身弱' : '身弱';
-  return { support: got, total: total, strong: strong, isStrong: strong >= 50, monthOk: monthOk, level: level };
+  return { support: got, total: total, strong: strong, isStrong: strong >= 50, monthOk: monthOk, level: level, bd: bd };
 }
 /* 格：月支の蔵干（本気・中気・余気）のうち、年干・月干・時干に現れているものを取る（本気を優先）。無ければ本気 */
 function calcKakuHensei(nik, pillars) {
@@ -26607,17 +26604,20 @@ function _pctBar(label, pct, color) {
 function showTsuuhenseiFullAnalysis(nik, pKan, pShi) {
   var pillars = _rebuildPillarsForEngine(nik, pKan, pShi);
   var results = calcTsuuhenseiEngine(nik, pillars);
-  var html = '<div style="font-size:15px;font-weight:700;color:var(--sk-gold-light);margin-bottom:12px;">通変星・出現度 解析</div>';
+  var html = '<div style="font-size:15px;font-weight:700;color:var(--sk-gold-light);margin-bottom:12px;">通変星の解析</div>';
   var pcMap = calcHenseiPercents(results);
+  html += '<div style="margin-bottom:14px;padding:8px 10px;background:rgba(255,255,255,0.03);border-radius:8px;font-size:12px;line-height:1.9;color:var(--text);">' +
+    '<div><span style="color:#ff9d5c;font-weight:700;">🔥 強く出る</span>：' + results.slice(0, 3).map(function (r) { return r.name; }).join('・') + '</div>' +
+    '<div><span style="color:#8fb8ff;font-weight:700;">🌙 弱く出る</span>：' + results.slice(-3).reverse().map(function (r) { return r.name; }).join('・') + '</div></div>';
   var sk = calcShinkyouPct(nik, pillars);
   if (sk) {
     html += '<div style="margin-bottom:14px;padding:8px 10px;background:rgba(255,255,255,0.03);border-radius:8px;">' +
-      '<div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:4px;">身強・身弱の度合い</div>' +
-      _pctBar('身強', sk.strong, '#ff9d5c') + _pctBar('身弱', 100 - sk.strong, '#8fb8ff') +
-      '<div style="font-size:11px;color:var(--muted);line-height:1.6;margin-top:4px;">→ <b>' + (sk.isStrong ? '身強' : '身弱') + '</b>（' + sk.level + '）の傾向。得令（生まれ月）・得地（地支の根）・得勢（天干）で判定。' + (sk.monthOk ? '生まれ月は日主を助ける季節です' : '生まれ月は日主を助けない季節です') + '。</div></div>';
+      '<div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:4px;">エネルギーの強さ</div>' +
+      _pctBar('強め', sk.strong, '#ff9d5c') + _pctBar('控えめ', 100 - sk.strong, '#8fb8ff') +
+      '<div style="font-size:11px;color:var(--muted);line-height:1.6;margin-top:4px;">→ <b>' + energyLabel(sk.level) + '</b>。' + (sk.monthOk ? '生まれ月は自分を助ける季節です' : '生まれ月は自分を助けない季節です') + '。</div></div>';
   }
   html += '<div style="margin-bottom:14px;padding:8px 10px;background:rgba(255,255,255,0.03);border-radius:8px;">' +
-    '<div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:4px;">十神の割合（10星で合計100%）</div>';
+    '<div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:4px;">10星の割合（合計100%）</div>';
   results.forEach(function (r) { html += _pctBar(r.name, pcMap[r.name], r.star >= 4 ? 'var(--sk-gold-light)' : r.star <= 2 ? '#8fb8ff' : '#a8b8c8'); });
   html += '</div>';
   html += groupBiasHTML(results);
@@ -26628,9 +26628,10 @@ function showTsuuhenseiFullAnalysis(nik, pKan, pShi) {
       '<span style="font-size:13px;font-weight:700;color:var(--text);">' + r.name + '<span style="font-size:11px;font-weight:400;color:var(--muted);margin-left:6px;">' + pcMap[r.name] + '%</span></span>' +
       '<span style="font-size:12px;letter-spacing:1px;color:var(--sk-gold-light);">' + starText + '</span>' +
       '</div>' +
-      buildTsuuhenseiReasonHTML(r, results) +
+      '<details><summary style="font-size:11px;color:var(--muted);cursor:pointer;">理由を見る</summary>' + buildTsuuhenseiReasonHTML(r, results) + '</details>' +
       '</div>';
   });
+  html += pillarWorkReadHTML(nik, pKan, pShi);
   html += '<div style="font-size:10px;color:var(--sk-silver-dim);margin-top:4px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);">※あくまで傾向の目安で、断定ではありません。<br>※五行としての強さ・配置構造としての強さ・命式内での相対的な出現度を分けて分析しています。存在しない配置は理由に含めていません。</div>';
   showModal(html);
 }
@@ -26692,7 +26693,7 @@ function groupBiasHTML(results, pcOverride, title) {
   var g = calcGroupPercents(results, pcOverride), keys = Object.keys(g);
   keys.sort(function (a, b) { return g[b] - g[a]; });
   var h = '<div style="margin-bottom:14px;padding:8px 10px;background:rgba(255,255,255,0.03);border-radius:8px;">' +
-    '<div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:4px;">🧭 ' + (title || '十神の偏り（5つのグループ）') + '</div>';
+    '<div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:4px;">🧭 ' + (title || '星のかたより（5つのグループ）') + '</div>';
   keys.forEach(function (k) { h += _pctBar(k, g[k], k === keys[0] ? 'var(--sk-gold-light)' : '#a8b8c8'); });
   var t = GROUP_JOB[keys[0]], t2 = GROUP_JOB[keys[1]];
   h += '<div style="font-size:12px;color:var(--text);line-height:1.8;margin-top:6px;">いちばん多いのは<b>「' + keys[0] + '」（' + t.t + '）</b>。' + t.d + '</div>' +
@@ -26735,8 +26736,8 @@ var PILLAR_WORK = [
 function pillarWorkReadHTML(nik, pKan, pShi) {
   var ROLE = ['余気', '中気', '正気'];
   var h = '<details style="margin-top:6px;border-radius:8px;background:rgba(255,255,255,0.04);padding:6px 8px;">' +
-    '<summary style="font-size:11px;font-weight:700;color:var(--sk-gold-light);cursor:pointer;">📖 柱ごとの仕事の読み方（タップで開く）</summary>' +
-    '<div style="font-size:10px;color:var(--muted);line-height:1.7;margin:6px 0;">🌟 <b>通変星</b>＝外から見える、表の働き方<br>🌱 <b>蔵干星</b>＝地支に隠れた、内側の素質・底力（主役の「正気」がいちばん強い）<br>※月柱だけは別で、地支は「社会そのもの（環境）」。職業の軸（格局）になります</div>';
+    '<summary style="font-size:11px;font-weight:700;color:var(--sk-gold-light);cursor:pointer;">📖 柱ごとの仕事の読み方（勉強用）</summary>' +
+    '<div style="font-size:10px;color:var(--muted);line-height:1.7;margin:6px 0;">🌟 <b>通変星</b>＝表の働き方<br>🌱 <b>地支の中の星</b>＝内側の素質（「正気」がいちばん強い）<br>※月柱の地支だけは「環境」を表し、仕事のタイプになります</div>';
   var monthSum = '';
   for (var i = 0; i < 4; i++) {
     if (pKan[i] === -1) continue;
@@ -26754,11 +26755,11 @@ function pillarWorkReadHTML(nik, pKan, pShi) {
     h += '<div style="margin-bottom:6px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.03);border-left:3px solid ' + (isM ? 'var(--sk-gold-light)' : 'rgba(255,255,255,0.2)') + ';">' +
       '<div style="font-size:11px;font-weight:700;color:' + (isM ? 'var(--sk-gold-light)' : 'var(--text)') + ';">' + PILLAR_WORK[i].n + (isM ? '　★ここが一番大事' : '') + '</div>' +
       '<div style="font-size:10px;color:var(--muted);margin-bottom:3px;">' + PILLAR_WORK[i].w + '</div>' +
-      '<div style="font-size:11px;color:var(--text);line-height:1.6;">🌟 表（通変星）：' + (i === 2 ? '日主（自分自身）' : '<b>' + star + '</b><span style="color:var(--muted);"> … ' + (STAR_WORK[star] || '') + '</span>') + '</div>' +
-      '<div style="font-size:10px;color:var(--muted);margin-top:2px;">' + (isM ? '🌱 環境・職業の軸（蔵干星）' : '🌱 内側（蔵干星）') + '</div>' + zl + '</div>';
-    if (isM) monthSum = (star ? '表は<b>「' + star + '」</b>（' + STAR_WORK[star] + '）' : '') + (mainZ ? '、環境・職業の軸は<b>「' + mainZ + '」</b>（' + STAR_WORK[mainZ] + '）' : '') + '。';
+      '<div style="font-size:11px;color:var(--text);line-height:1.6;">🌟 表の働き方：' + (i === 2 ? '日主（自分自身）' : '<b>' + star + '</b><span style="color:var(--muted);"> … ' + (STAR_WORK[star] || '') + '</span>') + '</div>' +
+      '<div style="font-size:10px;color:var(--muted);margin-top:2px;">' + (isM ? '🌱 環境・仕事のタイプ（地支の中の星）' : '🌱 内側（地支の中の星）') + '</div>' + zl + '</div>';
+    if (isM) monthSum = (star ? '表は<b>「' + star + '」</b>（' + STAR_WORK[star] + '）' : '') + (mainZ ? '、仕事のタイプは<b>「' + mainZ + '」</b>（' + STAR_WORK[mainZ] + '）' : '') + '。';
   }
-  if (monthSum) h += '<div style="font-size:11px;color:var(--text);line-height:1.8;padding:6px 8px;border-radius:8px;background:rgba(184,150,46,0.08);">💡 月柱のまとめ：' + monthSum + '<br><span style="font-size:10px;color:var(--muted);">表と職業の軸が同じ星なら、まっすぐ出やすい。違う星なら、両方を組み合わせた働き方が合います。</span></div>';
+  if (monthSum) h += '<div style="font-size:11px;color:var(--text);line-height:1.8;padding:6px 8px;border-radius:8px;background:rgba(184,150,46,0.08);">💡 月柱：' + monthSum + '<br><span style="font-size:10px;color:var(--muted);">同じ星ならまっすぐ出る。違う星なら両方を組み合わせて働く。</span></div>';
   h += '<div style="font-size:9px;color:var(--muted);margin-top:4px;">※傾向の目安で、断定ではありません。</div></details>';
   return h;
 }
@@ -26791,7 +26792,7 @@ function monthSummaryBox(nik, pKan, pShi, kaku) {
   return '<div style="margin:0 0 8px;padding:8px 10px;border-radius:8px;background:rgba(184,150,46,0.1);border-left:3px solid var(--sk-gold-light);">' +
     '<div style="font-size:11px;font-weight:700;color:var(--sk-gold-light);margin-bottom:2px;">📌 月柱のまとめ（仕事）</div>' +
     '<div style="font-size:13px;line-height:1.9;color:var(--text);">' + txt + '</div>' +
-    '<div style="font-size:9px;color:var(--muted);margin-top:2px;">印象（月干）／働き方（月干の通変星）／環境（月支）／価値観（格局）をまとめた傾向の目安です。</div></div>';
+    '<div style="font-size:9px;color:var(--muted);margin-top:2px;">月柱から作った目安です。</div></div>';
 }
 function monthKanJobRow(nik, pKan) {
   if (pKan[1] === -1 || pKan[1] === undefined) return '';
@@ -26809,6 +26810,39 @@ function dayKanJobRow(nik) {
     '<div style="font-size:9px;color:var(--muted);margin-bottom:2px;">日干「' + dk + '」の持ち味と向く仕事</div>' +
     '<div style="font-size:10px;color:var(--text);line-height:1.6;">' + d.mochi + '<br><span style="color:var(--sk-gold-light);">' + d.jobs.join('／') + '</span></div></div>';
 }
+function showShinkyouDetail(nik, pKan, pShi) {
+  var pillars = _rebuildPillarsForEngine(nik, pKan, pShi);
+  var sk = calcShinkyouPct(nik, pillars);
+  if (!sk) return;
+  var bd = sk.bd, c = sk.isStrong ? '#ff9d5c' : '#8fb8ff';
+  function rd(v) { return Math.round(v * 10) / 10; }
+  function row(label, note, o) {
+    if (!o) return '';
+    return '<div style="display:flex;justify-content:space-between;align-items:baseline;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.08);">' +
+      '<span style="font-size:12px;color:var(--text);">' + label + '<br><span style="font-size:10px;color:var(--muted);">' + note + '</span></span>' +
+      '<span style="font-size:14px;font-weight:700;color:var(--sk-gold-light);">' + rd(o.got) + '<span style="font-size:10px;font-weight:400;color:var(--muted);"> / ' + o.total + '点</span></span></div>';
+  }
+  var diff = sk.strong >= 50 ? sk.strong - 50 : 50 - sk.strong;
+  var h = '<div style="font-size:15px;font-weight:700;color:var(--sk-gold-light);margin-bottom:8px;">エネルギーの強さ</div>' +
+    '<div style="padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.04);border-left:3px solid ' + c + ';margin-bottom:10px;">' +
+    '<div style="font-size:20px;font-weight:700;color:' + c + ';">' + energyLabel(sk.level) + '</div>' +
+    '<div style="font-size:12px;color:var(--text);margin-top:2px;">' + sk.strong + '点（100点中）／ 50点以上で「強め」</div>' +
+    '<div style="font-size:11px;color:var(--muted);margin-top:2px;">（命式の言い方では「' + sk.level + '」）</div></div>' +
+    _pctBar('強め', sk.strong, '#ff9d5c') + _pctBar('控えめ', 100 - sk.strong, '#8fb8ff') +
+    '<div style="font-size:12px;font-weight:700;color:var(--text);margin:12px 0 2px;">点数のでどころ</div>' +
+    row('① 生まれ月', '季節が自分を助けてくれるか', bd.month) +
+    row('② 足もとの根', '年・日・時の地支の中に仲間がいるか', bd.root) +
+    row('③ まわりの仲間', '年・月・時の天干に仲間がいるか', bd.kan) +
+    '<div style="font-size:11px;color:var(--muted);line-height:1.8;margin-top:10px;">' +
+    (sk.strong >= 65 ? '65点以上は「強め」。エネルギーたっぷりです。' : sk.strong >= 50 ? '50〜64点は「やや強め」。強めに少し寄っています。' : sk.strong >= 35 ? '35〜49点は「やや控えめ」。ほぼ半分半分で、控えめに少し寄っています。' : '35点未満は「控えめ」。支える力が得意です。') +
+    '</div>' +
+    '<div style="font-size:10px;color:var(--sk-silver-dim);margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);">※傾向の目安で、断定ではありません。</div>';
+  showModal(h);
+}
+function energyLabel(level) {
+  var m = { '身強': '強め', 'やや身強': 'やや強め', 'やや身弱': 'やや控えめ', '身弱': '控えめ' };
+  return m[level] || level;
+}
 function buildJobStripHTML(nik, pKan, pShi) {
   var pillars = _rebuildPillarsForEngine(nik, pKan, pShi);
   if (!pillars[1]) return '';
@@ -26822,17 +26856,17 @@ function buildJobStripHTML(nik, pKan, pShi) {
   var big = 'font-size:13px;font-weight:700;color:var(--sk-gold-light);';
   var sm = 'font-size:10px;color:var(--text);line-height:1.5;margin-top:2px;';
   var h = '<details style="margin:10px 0 4px;padding:8px;border:1px solid rgba(184,150,46,0.25);border-radius:10px;background:rgba(184,150,46,0.05);">' +
-    '<summary style="font-size:12px;font-weight:700;color:var(--sk-gold-light);cursor:pointer;margin-bottom:6px;">💼 仕事の見方のまとめ（タップで開く）</summary>' +
+    '<summary style="font-size:12px;font-weight:700;color:var(--sk-gold-light);cursor:pointer;margin-bottom:6px;">💼 仕事の見方（タップで開く）</summary>' +
     monthSummaryBox(nik, pKan, pShi, kaku) +
     '<div style="display:flex;gap:6px;">' +
-    '<div style="' + cell + '"><div style="' + lab + '">身強・身弱</div><div style="' + big + 'color:' + (sk.isStrong ? '#ff9d5c' : '#8fb8ff') + ';">' + sk.level + '</div>' +
-      '<div style="' + sm + '">' + sk.strong + '%｜' + (sk.isStrong ? '自分で動かす・リーダー・独立向き' : '支える・専門職・組織の中で力が出る') + '</div></div>' +
-    '<div style="' + cell + '"><div style="' + lab + '">格局（職業の軸）</div><div style="' + big + '">' + (kaku ? kaku + '格' : '—') + '</div>' +
+    '<div style="' + cell + '"><div style="' + lab + '">エネルギー</div><div style="' + big + 'color:' + (sk.isStrong ? '#ff9d5c' : '#8fb8ff') + ';">' + energyLabel(sk.level) + '</div>' +
+      '<div style="' + sm + '">' + sk.strong + '%｜' + (sk.isStrong ? '自分で動く・リーダー・独立向き' : '支える・専門職・組織で力が出る') + '</div></div>' +
+    '<div style="' + cell + '"><div style="' + lab + '">仕事のタイプ</div><div style="' + big + '">' + (kaku ? kaku + 'タイプ' : '—') + '</div>' +
       '<div style="' + sm + '">' + (kaku ? (KAKU_JOB[kaku] || '') : '') + '</div>' +
       (kaku && KAKU_VALUE[kaku] ? '<div style="' + sm + 'color:var(--sk-gold-light);">💎 大切にすること：' + KAKU_VALUE[kaku] + '</div>' : '') + '</div>' +
-    '<div onclick="showYongshinJob(' + nik + ',[' + pKan.join(',') + '],[' + pShi.join(',') + '])" style="' + cell + 'cursor:pointer;"><div style="' + lab + '">用神（助ける五行）👆</div><div style="' + big + '">' + ye.top + '</div>' +
+    '<div onclick="showYongshinJob(' + nik + ',[' + pKan.join(',') + '],[' + pShi.join(',') + '])" style="' + cell + 'cursor:pointer;"><div style="' + lab + '">力になる五行 👆</div><div style="' + big + '">' + ye.top + '</div>' +
       '<div style="' + sm + '">' + EL_JOB[ye.top].fields + '</div></div>' +
-    '</div>' + monthKanJobRow(nik, pKan) + dayKanJobRow(nik) + pillarWorkReadHTML(nik, pKan, pShi) + '</details>';
+    '</div>' + dayKanJobRow(nik) + '</details>';
   return h;
 }
 /* 🌿用神のタブ（モーダル） */
@@ -26843,22 +26877,22 @@ function showYongshinJob(nik, pKan, pShi) {
   var sk = ye.ys.sk, need = ye.ys.need, kaku = calcKakuHensei(nik, pillars);
   var head = 'font-size:11px;font-weight:700;margin:10px 0 2px;color:var(--sk-gold-light);';
   var body = 'font-size:12px;color:var(--text);line-height:1.8;';
-  var h = '<div style="font-size:15px;font-weight:700;color:var(--sk-gold-light);margin-bottom:6px;">🌿 用神（あなたを助ける五行）と仕事の分野</div>';
+  var h = '<div style="font-size:15px;font-weight:700;color:var(--sk-gold-light);margin-bottom:6px;">🌿 力になる五行と仕事の分野</div>';
   h += '<div style="padding:10px 12px;border-radius:10px;background:rgba(184,150,46,0.08);border-left:3px solid var(--sk-gold-light);margin-bottom:10px;">' +
-    '<div style="font-size:11px;color:var(--muted);">用神</div>' +
+    '<div style="font-size:11px;color:var(--muted);">力になる五行</div>' +
     '<div style="font-size:20px;font-weight:700;color:var(--sk-gold-light);">' + ye.top + '</div>' +
     '<div style="' + body + '">' + EL_JOB[ye.top].fields + '</div></div>';
   h += '<div style="' + head + '">🔎 なぜ「' + ye.top + '」？</div><div style="' + body + '">' +
-    (sk ? '日主は「' + sk.level + '（' + sk.strong + '%）」。' + (sk.isStrong ? '力があり余っているので、その力を出す先（表現・お金・仕事）や、整える五行が助けになります。' : '力が足りないので、支えてくれる五行（学び・仲間・自分と同じ気）が助けになります。') : '') +
-    (need ? (need === '火' ? '冬生まれなので、温める「火」も助けになります。' : '夏生まれなので、冷ます「水」も助けになります。') : '') + '</div>';
-  h += '<div style="' + head + '">💼 ' + ye.top + 'の分野（用神）</div><div style="' + body + '">' + EL_JOB[ye.top].more + '</div>';
+    (sk ? 'エネルギーは「' + energyLabel(sk.level) + '（' + sk.strong + '%）」。' + (sk.isStrong ? '力が余っているので、出す先（表現・お金・仕事）が助けになる。' : '力が足りないので、支えてくれるもの（学び・仲間）が助けになる。') : '') +
+    (need ? (need === '火' ? '冬生まれなので、「火」も力になる。' : '夏生まれなので、「水」も力になる。') : '') + '</div>';
+  h += '<div style="' + head + '">💼 ' + ye.top + 'の分野</div><div style="' + body + '">' + EL_JOB[ye.top].more + '</div>';
   h += '<div style="' + head + '">➕ 次点：' + ye.second + '</div><div style="' + body + '">' + EL_JOB[ye.second].fields + '。' + EL_JOB[ye.second].more + '</div>';
-  h += '<div style="' + head + '">⚠️ 力みやすい分野：' + ye.low + '</div><div style="font-size:12px;color:var(--muted);line-height:1.8;">' + EL_JOB[ye.low].fields + '。向かないわけではなく、頑張りすぎると疲れやすい分野です。</div>';
+  h += '<div style="' + head + '">⚠️ 疲れやすい分野：' + ye.low + '</div><div style="font-size:12px;color:var(--muted);line-height:1.8;">' + EL_JOB[ye.low].fields + '。向かないわけではなく、がんばりすぎると疲れやすい分野。</div>';
   var _dk = KAN10[nik], _dj = DAYKAN_JOB[_dk];
   if (_dj) h += '<div style="' + head + '">🌟 日干「' + _dk + '」の持ち味</div><div style="' + body + '">' + _dj.mochi + '。<br>向く仕事の例：' + _dj.jobs.join('、') + '</div>';
-  h += '<div style="' + head + '">🏛 格局（職業の軸）</div><div style="' + body + '">' + (kaku ? '「' + kaku + '格」…' + (KAKU_JOB[kaku] || '') : '—') + '</div>';
+  h += '<div style="' + head + '">🏛 仕事のタイプ</div><div style="' + body + '">' + (kaku ? '「' + kaku + 'タイプ」…' + (KAKU_JOB[kaku] || '') : '—') + '</div>';
   h += '<div style="margin-top:12px;">' + groupBiasHTML(results) + '</div>';
-  h += '<div style="font-size:10px;color:var(--sk-silver-dim);margin-top:4px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);line-height:1.7;">※用神は、身強・身弱の扶抑と、冬・夏生まれの調候から出した目安です。日干の仕事は、持ち味から見た代表例です。<br>※傾向の目安で、断定ではありません。仕事の分野は代表例です。</div>';
+  h += '<div style="font-size:10px;color:var(--sk-silver-dim);margin-top:4px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);line-height:1.7;">※エネルギーの強さと、生まれた季節から出した目安です。<br>※傾向の目安で、断定ではありません。</div>';
   showModal(h);
 }
 
@@ -26973,45 +27007,28 @@ function showTsuuhenseiJobFit(nik, pKan, pShi) {
   var top3Pc = _pctInts(wts);
   var head = 'font-size:11px;font-weight:700;margin:8px 0 2px;color:var(--sk-gold-light);';
   var html = '<div style="font-size:15px;font-weight:700;color:var(--sk-gold-light);margin-bottom:4px;">向いている仕事・適職</div>' +
-    '<div style="font-size:11px;color:var(--muted);line-height:1.7;margin-bottom:10px;">命式全体では「' + (sk ? sk.level + '（' + sk.strong + '%）' : (isShinkyou ? '身強' : '身弱')) + '」の傾向。' +
-      (pk.kaku ? '生まれ月の主役（格）は「' + pk.kaku + '」。' : '') +
-      (pk.ys.need ? (pk.ys.need === '火' ? '冬生まれなので、火（温め）の要素を補うと力が出やすい。' : '夏生まれなので、水（冷まし）の要素を補うと力が出やすい。') : '') +
+    '<div style="font-size:11px;color:var(--muted);line-height:1.7;margin-bottom:10px;">エネルギー：' + (sk ? energyLabel(sk.level) + '（' + sk.strong + '%）' : (isShinkyou ? '強め' : '控えめ')) + '。' +
+      (pk.kaku ? '仕事のタイプ：' + pk.kaku + 'タイプ。' : '') +
+      (pk.ys.need ? (pk.ys.need === '火' ? '冬生まれ：火の要素が力になる。' : '夏生まれ：水の要素が力になる。') : '') +
       '</div>';
-  html += groupBiasHTML(results, calcJobMonthPercents(nik, pillars), '十神の偏り（月柱のみ・5つのグループ）');
-  /* 月支の環境（働く場の空気・合う環境） */
-  var _mShi = SHI12[pShi[1]], _eh = SHI_ENV_HONNE[_mShi], _jd = SHI_JOB_DESC[_mShi];
-  if (_eh) {
-    html += '<div style="margin-bottom:14px;padding:10px 12px;background:rgba(120,200,150,0.08);border:1px solid rgba(120,200,150,0.35);border-radius:10px;">' +
-      '<div style="font-size:11px;font-weight:700;color:#8fe0b0;margin-bottom:4px;">🌍 合う職場の環境（月支：' + _mShi + '・' + _eh.season + '）</div>' +
-      '<div style="font-size:12px;line-height:1.8;color:var(--text);">' + _eh.env + '</div>' +
-      (_jd ? '<div style="font-size:12px;line-height:1.8;color:var(--text);margin-top:6px;">💼 <b>向く仕事の例</b>：' + _jd.jobs.join('、') + '</div>' : '') +
-      '</div>';
-  }
-  /* 学生さんに伝えるなら */
-  var t1 = JOB_STUDENT[top3[0].name], t2 = JOB_STUDENT[top3[1].name];
-  html += '<div style="margin-bottom:14px;padding:10px 12px;background:rgba(244,114,182,0.08);border:1px solid rgba(244,114,182,0.35);border-radius:10px;">' +
-    '<div style="font-size:11px;font-weight:700;color:#f9a8d4;margin-bottom:4px;">🎓 学生さんに伝えるなら</div>' +
-    '<div style="font-size:13px;line-height:1.8;color:var(--text);">' + (t1 ? t1.say : '') + '<br>' + (t2 ? t2.say : '') + '</div></div>';
+  html += groupBiasHTML(results, calcJobMonthPercents(nik, pillars), '星のかたより（月柱のみ）');
   top3.forEach(function (r, i) {
-    var d = JOB_STUDENT[r.name] || { jobs: [], strength: '', style: '', study: '', say: '' };
+    var d = JOB_STUDENT[r.name] || { jobs: [], say: '' };
     var starText = new Array(r.star + 1).join('★') + new Array(6 - r.star).join('☆');
     var tagColor = r.label === '吉' ? '#5fd98a' : (r.label === '注意' ? '#e0855c' : '#a8b8c8');
     var chips = d.jobs.map(function (j) { return '<span style="display:inline-block;margin:2px 4px 2px 0;padding:2px 9px;border-radius:12px;font-size:11px;background:rgba(255,255,255,0.07);color:var(--text);">' + j + '</span>'; }).join('');
     html += '<div style="margin-bottom:14px;padding:10px 12px;background:rgba(255,255,255,0.03);border-radius:10px;border-left:3px solid var(--sk-gold-light);">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
-      '<span style="font-size:14px;font-weight:700;color:var(--text);">' + (i + 1) + '. ' + r.name + '<span style="font-size:10px;font-weight:400;color:' + tagColor + ';margin-left:6px;">（' + (r.label === '吉' ? '力が出やすい' : r.label === '注意' ? '無理は禁物' : 'ふつう') + '）</span><span style="font-size:13px;font-weight:700;color:var(--sk-gold-light);margin-left:8px;">' + top3Pc[i] + '%</span>' + (r.isKaku ? '<span style="font-size:10px;font-weight:700;color:#f9a8d4;margin-left:6px;">生まれ月の主役</span>' : '') + '</span>' +
+      '<span style="font-size:14px;font-weight:700;color:var(--text);">' + (i + 1) + '. ' + r.name + '<span style="font-size:10px;font-weight:400;color:' + tagColor + ';margin-left:6px;">（' + (r.label === '吉' ? '力が出やすい' : r.label === '注意' ? '無理は禁物' : 'ふつう') + '）</span><span style="font-size:13px;font-weight:700;color:var(--sk-gold-light);margin-left:8px;">' + top3Pc[i] + '%</span></span>' +
       '<span style="font-size:12px;letter-spacing:1px;color:var(--sk-gold-light);">' + starText + '</span></div>' +
-      '<div style="' + head + '">💼 向く仕事の例</div><div>' + chips + '</div>' +
-      '<div style="' + head + '">✨ 得意なこと</div><div style="font-size:12px;color:var(--muted);line-height:1.7;">' + d.strength + '</div>' +
-      '<div style="' + head + '">🧭 向く働き方</div><div style="font-size:12px;color:var(--muted);line-height:1.7;">' + d.style + '</div>' +
-      '<div style="' + head + '">📚 進路・勉強のヒント</div><div style="font-size:12px;color:var(--muted);line-height:1.7;">' + d.study + '</div>' +
+      '<div style="' + head + '">💼 向く仕事</div><div>' + chips + '</div>' +
+      '<div style="' + head + '">💬 一言</div><div style="font-size:13px;color:var(--text);line-height:1.8;">' + d.say + '</div>' +
       '</div>';
   });
   html += '<div style="font-size:10px;color:var(--sk-silver-dim);margin-top:4px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);line-height:1.7;">' +
-    '※％は、ここに出している上位3つの中での割合（合計100%）です。<br>' +
-    '※出現度は<b>月柱だけ</b>（月干の星＋月支の蔵干の星）で数えています。仕事の中心が月柱で、日柱はプライベート、年柱・時柱は仕事の中心ではない（時柱は生まれた時間のずれも出やすい）ためです。<br>' +
-    '※身強・身弱は、得令（生まれ月）・得地（地支の根）・得勢（天干）で判定。星は、用神の方向（身強・身弱の扶抑と、冬・夏生まれの調候）・格（生まれ月の主役の星）・出現度を合わせて選んでいます。<br>' +
-    '※あくまで傾向の目安で、断定ではありません。実際の鑑定では、格局や季節のバランス（調候）、運の流れも合わせて見ます。仕事の例は代表的なもので、これ以外の道もあります。</div>';
+    '※％は、上位3つの中での割合です。<br>' +
+    '※星の数は月柱だけで数えています（仕事の中心が月柱のため）。<br>' +
+    '※傾向の目安で、断定ではありません。仕事の例は代表例で、これ以外の道もあります。</div>';
   showModal(html);
 }
 
