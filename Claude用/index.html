@@ -1960,7 +1960,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-24 四柱推命Option：年柱の通変星／初対面の印象：比肩・劫財／23時0時の行に「入力へ」「年運サイクルへ」ボタン／年運サイクルにも移動ボタン／年柱・時柱にも★評価／相手を入れて鑑定したら複数人メンバーに追加／複数人メンバーを3段に／人を複数チェックしてまとめて追加／友達一覧：時間不明に⚠️／時間確定の人も0時・23時を見るだけ切替／月支に合う職業・仕事／命式に身強身弱・格局・用神のまとめと用神タブ・十神の偏り／名前の横に強・弱ラベル／日干ごとの持ち味と向く仕事</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-24 四柱推命Option：年柱の通変星／初対面の印象：比肩・劫財／23時0時の行に「入力へ」「年運サイクルへ」ボタン／年運サイクルにも移動ボタン／年柱・時柱にも★評価／相手を入れて鑑定したら複数人メンバーに追加／複数人メンバーを3段に／人を複数チェックしてまとめて追加／友達一覧：時間不明に⚠️／時間確定の人も0時・23時を見るだけ切替／月支に合う職業・仕事／命式に身強身弱・格局・用神のまとめと用神タブ・十神の偏り／名前の横に強・弱ラベル／日干ごとの持ち味と向く仕事／柱ごとの仕事の読み方（通変星・蔵干星）</span>
   </footer>
 </div>
 
@@ -26540,6 +26540,55 @@ var DAYKAN_JOB = {
   '癸': { mochi: '雨や霧のように感受性が豊かで、静かに考える知性', jobs: ['研究・学問・資格職','カウンセラー・占い','作家・ライター','医療・看護','芸術・音楽'] }
 };
 /* 命式のすぐ下に出す「身強・身弱／格／用神」のまとめ */
+/* 柱ごとの仕事の読み方（通変星＝表に出る働き方／蔵干星＝内側の素質） */
+var STAR_WORK = {
+  '比肩': '自分のペースで進める・独立向き',
+  '劫財': '競争や勝負に強い・人を巻き込む',
+  '食神': '好きを形にする・のびのび表現',
+  '傷官': '独自のセンス・専門技術',
+  '偏財': '商売・人脈・広く稼ぐ',
+  '正財': '堅実・コツコツ・数字に強い',
+  '偏官': '責任やプレッシャーに強い・攻めの姿勢',
+  '正官': '組織・ルール・信頼を大切にする',
+  '偏印': '独自の専門性・研究・考える力',
+  '印綬': '学び・資格・人を育てる'
+};
+var PILLAR_WORK = [
+  { n: '年柱', w: '若い頃の仕事運・世間や会社への第一印象' },
+  { n: '月柱', w: '仕事の中心。社会での表の顔・働き方のスタイル（一番重視）' },
+  { n: '日柱', w: '本音・仕事へのこだわり・素の姿' },
+  { n: '時柱', w: '将来の仕事・晩年の成果・裏で育つ才能' }
+];
+function pillarWorkReadHTML(nik, pKan, pShi) {
+  var ROLE = ['余気', '中気', '正気'];
+  var h = '<details style="margin-top:6px;border-radius:8px;background:rgba(255,255,255,0.04);padding:6px 8px;">' +
+    '<summary style="font-size:11px;font-weight:700;color:var(--sk-gold-light);cursor:pointer;">📖 柱ごとの仕事の読み方（タップで開く）</summary>' +
+    '<div style="font-size:10px;color:var(--muted);line-height:1.7;margin:6px 0;">🌟 <b>通変星</b>＝外から見える、表の働き方<br>🌱 <b>蔵干星</b>＝地支に隠れた、内側の素質・底力（主役の「正気」がいちばん強い）</div>';
+  var monthSum = '';
+  for (var i = 0; i < 4; i++) {
+    if (pKan[i] === -1) continue;
+    var star = (i === 2) ? '' : getHensei(nik, pKan[i]);
+    var zr = ZOUGAN[pShi[i]] || [null, null, null];
+    var zl = '';
+    var mainZ = '';
+    for (var k = 2; k >= 0; k--) {
+      if (zr[k] === null || zr[k] === undefined) continue;
+      var zn = getHensei(nik, zr[k]);
+      if (k === 2) mainZ = zn;
+      zl += '<div style="font-size:11px;color:var(--text);line-height:1.6;">' + (k === 2 ? '<b>' : '') + ROLE[k] + '：' + KAN10[zr[k]] + '（' + zn + '）' + (k === 2 ? '</b>' : '') + '<span style="color:var(--muted);"> … ' + (STAR_WORK[zn] || '') + '</span></div>';
+    }
+    var isM = (i === 1);
+    h += '<div style="margin-bottom:6px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.03);border-left:3px solid ' + (isM ? 'var(--sk-gold-light)' : 'rgba(255,255,255,0.2)') + ';">' +
+      '<div style="font-size:11px;font-weight:700;color:' + (isM ? 'var(--sk-gold-light)' : 'var(--text)') + ';">' + PILLAR_WORK[i].n + (isM ? '　★ここが一番大事' : '') + '</div>' +
+      '<div style="font-size:10px;color:var(--muted);margin-bottom:3px;">' + PILLAR_WORK[i].w + '</div>' +
+      '<div style="font-size:11px;color:var(--text);line-height:1.6;">🌟 表（通変星）：' + (i === 2 ? '日主（自分自身）' : '<b>' + star + '</b><span style="color:var(--muted);"> … ' + (STAR_WORK[star] || '') + '</span>') + '</div>' +
+      '<div style="font-size:10px;color:var(--muted);margin-top:2px;">🌱 内側（蔵干星）</div>' + zl + '</div>';
+    if (isM) monthSum = (star ? '表は<b>「' + star + '」</b>（' + STAR_WORK[star] + '）' : '') + (mainZ ? '、内側は<b>「' + mainZ + '」</b>（' + STAR_WORK[mainZ] + '）' : '') + '。';
+  }
+  if (monthSum) h += '<div style="font-size:11px;color:var(--text);line-height:1.8;padding:6px 8px;border-radius:8px;background:rgba(184,150,46,0.08);">💡 月柱のまとめ：' + monthSum + '<br><span style="font-size:10px;color:var(--muted);">表と内側が同じ星なら、まっすぐ出やすい。違う星なら、両方を組み合わせた働き方が合います。</span></div>';
+  h += '<div style="font-size:9px;color:var(--muted);margin-top:4px;">※傾向の目安で、断定ではありません。</div></details>';
+  return h;
+}
 function dayKanJobRow(nik) {
   var dk = KAN10[nik], d = DAYKAN_JOB[dk];
   if (!d) return '';
@@ -26568,7 +26617,7 @@ function buildJobStripHTML(nik, pKan, pShi) {
       '<div style="' + sm + '">' + (kaku ? (KAKU_JOB[kaku] || '') : '') + '</div></div>' +
     '<div onclick="showYongshinJob(' + nik + ',[' + pKan.join(',') + '],[' + pShi.join(',') + '])" style="' + cell + 'cursor:pointer;"><div style="' + lab + '">用神（助ける五行）👆</div><div style="' + big + '">' + ye.top + '</div>' +
       '<div style="' + sm + '">' + EL_JOB[ye.top].fields + '</div></div>' +
-    '</div>' + dayKanJobRow(nik) + '</div>';
+    '</div>' + dayKanJobRow(nik) + pillarWorkReadHTML(nik, pKan, pShi) + '</div>';
   return h;
 }
 /* 🌿用神のタブ（モーダル） */
