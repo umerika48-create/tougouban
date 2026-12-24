@@ -22601,7 +22601,7 @@ function renderResult(year_p, month_p, day_p, hour_p, birthStr, unknownTime, hid
     var shiName = SHI12[p.shi];
     var sc = shiClass(shiName);
     var kbOn = _kbShis.indexOf(p.shi) !== -1;
-    return "<td class=\"".concat(cols[i], " shi", kbOn ? " kuubo-on" : "", "\">\n        <span class=\"shi-pill ").concat(sc, "\" onclick=\"openShiPanel('").concat(shiName, "',").concat(i, ",'").concat(day_p ? KAN10[day_p.kan] : "", "')\">").concat(shiName, "</span>").concat(kbOn ? '<span class="kuubo-mark">空亡</span>' : '', "\n      </td>");
+    return "<td class=\"".concat(cols[i], " shi", kbOn ? " kuubo-on" : "", "\">\n        <span class=\"shi-pill ").concat(sc, "\" onclick=\"openShiPanel('").concat(shiName, "',").concat(i, ",'").concat(day_p ? KAN10[day_p.kan] : "", "')\">").concat(shiName, "</span>").concat(kbOn ? '<span class="kuubo-mark" style="cursor:pointer;" onclick="event.stopPropagation();showKuuboPillar(' + i + ',\'' + shiName + '\')">空亡</span>' : '', "\n      </td>");
   }).join(''), "\n  </tr>");
 
   // 5行目: 通変星（天干）
@@ -26408,6 +26408,34 @@ function showZouganStar(nik, pKan, pShi, name, role, pillarIdx) {
     + '<div style="margin-bottom:6px;">' + (sk ? henseiPlusMinusBadge(name, sk.isStrong, true) : '') + '</div>'
     + '<div style="font-size:11px;color:var(--muted);line-height:1.7;">蔵干の星は、表には出にくい「内側の素質」で、価値観や仕事の軸になります。' + (role === '正気' ? '正気は、その中でいちばん強い星です。' : role === '中気' ? '中気は、2番目の強さの星です。' : '余気は、いちばん弱い星です。') + '</div>'
     + henseiStrengthHTML(name, sk, undefined, true);
+  showModal(html);
+}
+/* 空亡の印をタップした時：その柱の状況に合わせた説明（年柱・月柱・時柱で違う） */
+var KUUBO_PILLAR_DESC = {
+  0: { who: '生まれた家・親・目上の人・ご先祖', mean: '家や親、目上の人とのご縁が「うすく」感じやすい柱です。',
+       tend: ['親や目上の人にたよれず、早くから自分で道を決めやすい', '育った環境や家のこだわりから、自由になりやすい'],
+       tip: '親の期待にこたえすぎなくて大丈夫。自分の道を選ぶほうがうまくいきます。' },
+  1: { who: '仕事・社会・職場の環境', mean: '仕事や社会での居場所が「定まりにくい」柱です。',
+       tend: ['職場や仕事の環境が変わりやすい', '会社や肩書きに、長くしばられにくい'],
+       tip: '一つの職場や役割にこだわらず、力をぬくとうまくいきます。' },
+  2: { who: '自分自身・パートナー', mean: '自分や身近なパートナーとのかかわり方が「つかみにくい」柱です。',
+       tend: ['自分の本音が分かりにくい', 'パートナーとの距離がつかみにくい'],
+       tip: '無理に形にこだわらず、ゆっくり関係を作ると安定します。' },
+  3: { who: '子ども・晩年・本音', mean: '子どもや先のことが「思い通りにならない」と感じやすい柱です。',
+       tend: ['子どもや部下を、思い通りにしようとしてつかれやすい', '将来や晩年の目標が、ぼんやりしやすい'],
+       tip: '結果をあせらず、手ばなすほど気持ちがラクになります。' }
+};
+function showKuuboPillar(i, shiName) {
+  var d = KUUBO_PILLAR_DESC[i];
+  if (!d) return;
+  var labels = ['年柱', '月柱', '日柱', '時柱'];
+  var html = '<div style="font-size:15px;font-weight:700;color:var(--sk-gold-light);margin-bottom:4px;">' + labels[i] + 'の「' + shiName + '」が空亡</div>'
+    + '<div style="font-size:11px;color:var(--muted);line-height:1.7;margin-bottom:8px;">空亡は「空っぽ」の意味。悪いことではなく、こだわりがぬけて、形にしにくくなる状態です。</div>'
+    + '<div style="padding:8px 10px;border-radius:8px;background:rgba(255,255,255,0.04);margin-bottom:8px;">'
+    + '<div style="font-size:11px;color:var(--muted);">この柱が表すもの</div><div style="font-size:13px;color:var(--text);line-height:1.7;">' + d.who + '</div></div>'
+    + '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin:8px 0 2px;">どういう柱？</div><div style="font-size:13px;line-height:1.8;color:var(--text);">' + d.mean + '</div>'
+    + '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin:8px 0 2px;">こうなりやすい</div><div style="font-size:13px;line-height:1.8;color:var(--text);">' + d.tend.map(function (t) { return '・' + t; }).join('<br>') + '</div>'
+    + '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin:8px 0 2px;">コツ</div><div style="font-size:13px;line-height:1.8;color:var(--text);">' + d.tip + '</div>';
   showModal(html);
 }
 /* 通変星 × 身弱／身強 の出方（★タップの詳細に出す。その人の身強・身弱のほうを光らせる） */
