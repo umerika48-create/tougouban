@@ -1960,7 +1960,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-24 四柱推命Option：年柱の通変星／初対面の印象：比肩・劫財／23時0時の行に「入力へ」「年運サイクルへ」ボタン／年運サイクルにも移動ボタン／年柱・時柱にも★評価／相手を入れて鑑定したら複数人メンバーに追加／複数人メンバーを3段に</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-24 四柱推命Option：年柱の通変星／初対面の印象：比肩・劫財／23時0時の行に「入力へ」「年運サイクルへ」ボタン／年運サイクルにも移動ボタン／年柱・時柱にも★評価／相手を入れて鑑定したら複数人メンバーに追加／複数人メンバーを3段に／人を複数チェックしてまとめて追加</span>
   </footer>
 </div>
 
@@ -6160,6 +6160,8 @@ function showFriendSearchPopup(target) {
     cats = _friendApplyCatOrder(cats, 1);
   })();
   var currentCat = 'すべて';
+  var pickSel = {};   /* 「人を切り替える」用：チェックした人（友達ID→1）。カテゴリーをまたいで残る */
+  function pickN(){ var n = 0, k; for(k in pickSel){ if(Object.prototype.hasOwnProperty.call(pickSel, k)) n++; } return n; }
 
   function buildList(filterCat) {
     var sorted = FRIEND_DATA.filter(function(f){
@@ -6195,7 +6197,7 @@ function showFriendSearchPopup(target) {
       var displayDate = f.date + (f.time ? ' ' + f.time : '（時刻不明）') + (f.place ? '　' + f.place : '');
       var fsUnknown = !f.time || f.timeUnknown;
       html += '<div class="fsp-friend-item" data-target="' + target + '" data-date="' + f.date + '" data-time="' + (f.time||'') + '" data-place="' + (f.place||'').replace(/"/g,'&quot;') + '" data-name="' + f.name.replace(/"/g,'&quot;') + '" data-id="' + String(f.id||'').replace(/"/g,'&quot;') + '" style="padding:8px 12px;margin-bottom:5px;border-radius:10px;' + bgStyle + 'cursor:pointer;">' +
-        '<div style="font-size:13px;font-weight:700;' + colorStyle + '">' + f.name + (fsUnknown ? '⚠️' : '') + '</div>' +
+        '<div style="font-size:13px;font-weight:700;' + colorStyle + '">' + (target === 'switch' ? '<span class="fsp-ck" style="margin-right:6px;font-weight:400;">' + (pickSel[String(f.id||'')] ? '☑' : '☐') + '</span>' : '') + f.name + (fsUnknown ? '⚠️' : '') + '</div>' +
         '<div style="font-size:10px;color:var(--muted);margin-top:2px;">' + displayDate + '</div>' +
         '</div>';
     });
@@ -6222,7 +6224,42 @@ function showFriendSearchPopup(target) {
       var _cn = FRIEND_DATA.filter(function(f){ return !f.hidden && f.date && f.category === cat; }).length;
       if(_cn > 0) _catAll = '<button type="button" id="fsp-add-cat" style="width:100%;margin:0 0 10px;padding:8px 12px;border-radius:12px;border:1px solid rgba(232,201,106,.7);background:rgba(232,201,106,.16);color:#f1dc8f;font-size:12px;font-weight:700;cursor:pointer;">👥 「' + cat + '」の' + _cn + '人を全員、切り替えリストに入れる</button>';
     }
-    descEl.innerHTML = buildTabs(cat) + _catAll + '<div id="fsp-list">' + buildList(cat) + '</div>';
+    var _multi = '';
+    if(target === 'switch'){
+      _multi = '<div style="display:flex;gap:6px;margin:0 0 10px;">' +
+        '<button type="button" id="fsp-chk-cat" style="flex:0 0 auto;padding:8px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);color:var(--text);font-size:11px;cursor:pointer;">☑ この分類を全部チェック／外す</button>' +
+        '<button type="button" id="fsp-add-picked" style="flex:1 1 auto;padding:8px 10px;border-radius:12px;border:1px solid rgba(232,201,106,.7);background:rgba(232,201,106,.16);color:#f1dc8f;font-size:12px;font-weight:700;cursor:pointer;"></button></div>';
+    }
+    descEl.innerHTML = buildTabs(cat) + _multi + _catAll + '<div id="fsp-list">' + buildList(cat) + '</div>';
+    var _apb = document.getElementById('fsp-add-picked');
+    function _refreshPickBtn(){
+      if(!_apb) return;
+      var n = pickN();
+      _apb.textContent = n ? ('✅ チェックした ' + n + '人を、切り替えリストに入れる') : 'チェックした人をまとめて入れる（人をタップして選ぶ）';
+      _apb.style.opacity = n ? '1' : '.55';
+    }
+    _refreshPickBtn();
+    if(_apb) _apb.addEventListener('click', function(){
+      var ids = [], k;
+      for(k in pickSel){ if(Object.prototype.hasOwnProperty.call(pickSel, k)) ids.push(k); }
+      if(!ids.length) return;
+      document.getElementById('hjPanel').classList.remove('open');
+      document.getElementById('hjOverlay').classList.remove('open');
+      if(window.personSwitch) personSwitch.addFriendsByIds(ids);
+    });
+    var _ccb = document.getElementById('fsp-chk-cat');
+    if(_ccb) _ccb.addEventListener('click', function(){
+      var items = descEl.querySelectorAll('.fsp-friend-item'), allOn = true, q;
+      for(q = 0; q < items.length; q++){ if(!pickSel[items[q].getAttribute('data-id') || '']) allOn = false; }
+      for(q = 0; q < items.length; q++){
+        var id2 = items[q].getAttribute('data-id') || '';
+        if(!id2) continue;
+        if(allOn) delete pickSel[id2]; else pickSel[id2] = 1;
+        var ck2 = items[q].querySelector('.fsp-ck'); if(ck2) ck2.textContent = pickSel[id2] ? '☑' : '☐';
+        items[q].style.outline = pickSel[id2] ? '1px solid rgba(232,201,106,.8)' : '';
+      }
+      _refreshPickBtn();
+    });
     var _acb = document.getElementById('fsp-add-cat');
     if(_acb) _acb.addEventListener('click', function(){
       document.getElementById('hjPanel').classList.remove('open');
@@ -6237,7 +6274,18 @@ function showFriendSearchPopup(target) {
     });
     // 友達アイテムのクリック
     descEl.querySelectorAll('.fsp-friend-item').forEach(function(el){
+      var _sid = el.getAttribute('data-id') || '';
+      if(target === 'switch' && pickSel[_sid]) el.style.outline = '1px solid rgba(232,201,106,.8)';
       el.addEventListener('click', function(){
+        if(target === 'switch'){
+          var id3 = this.getAttribute('data-id') || '';
+          if(!id3){ selectFriendForInput(this.getAttribute('data-target'), this.getAttribute('data-date'), this.getAttribute('data-time'), this.getAttribute('data-place'), this.getAttribute('data-name'), id3); return; }
+          if(pickSel[id3]) delete pickSel[id3]; else pickSel[id3] = 1;
+          var ck3 = this.querySelector('.fsp-ck'); if(ck3) ck3.textContent = pickSel[id3] ? '☑' : '☐';
+          this.style.outline = pickSel[id3] ? '1px solid rgba(232,201,106,.8)' : '';
+          _refreshPickBtn();
+          return;
+        }
         selectFriendForInput(
           this.getAttribute('data-target'),
           this.getAttribute('data-date'),
@@ -19723,6 +19771,26 @@ var personSwitch = (function(){
     d.addEventListener('contextmenu', function(e){ if(drag && drag.started) e.preventDefault(); }, false);
   }
 
+  /* チェックした友達を、まとめて足す（IDで重複を除く。選んでいる人は変えない。リストは100人まで） */
+  function addFriendsByIds(ids){
+    var i, j, added = 0, skipped = 0, full = false;
+    if(typeof FRIEND_DATA === 'undefined') return;
+    for(i = 0; i < ids.length; i++){
+      var f = null;
+      for(j = 0; j < FRIEND_DATA.length; j++){ if(FRIEND_DATA[j].id === ids[i]){ f = FRIEND_DATA[j]; break; } }
+      if(!f || f.hidden || !f.date) continue;
+      var dup = false;
+      for(j = 0; j < st.list.length; j++){ if(st.list[j].src === 'friend' && st.list[j].fid === f.id){ dup = true; break; } }
+      if(dup){ skipped++; continue; }
+      if(st.list.length >= 100){ full = true; continue; }
+      mutate({ t: 'add', item: { id: newId(), src: 'friend', fid: f.id || '', name: f.name || '', date: f.date, time: f.time || '', place: f.place || '' } });
+      added++;
+    }
+    openPanel();
+    st.msgOk = !full;
+    st.msg = 'チェックした人から ' + added + '人を追加しました' + (skipped ? '（すでにいる ' + skipped + '人は除く）' : '') + (full ? '。リストは100人までなので、入りきらない分は入れていません' : '');
+    render();
+  }
   /* 友達データ帳のカテゴリーを選んで、その全員を一度に足す（IDで重複を除く。リストは100人まで） */
   function addCategory(cat){
     var i, added = 0, skipped = 0, full = false;
@@ -20069,7 +20137,7 @@ var personSwitch = (function(){
     openMatrix: openMatrix, mxToggle: mxToggle, mxAll: mxAll, mxPick: mxPick,
     go: go, remove: remove, resetAll: resetAll, cycleMark: cycleMark, setMark: setMark, markDefault: markDefault, markDefaultFor: markDefaultFor, mxFlip: mxFlip, mxResetOv: mxResetOv, markOfName: markOfName, addFriendPicked: addFriendPicked, addPartnerFromInput: addPartnerFromInput, toggleForm: toggleForm,
     toggleEdit: toggleEdit, toggleCollapse: toggleCollapse, renameRow: renameRow, openFriendPicker: openFriendPicker, addManual: addManual,
-    refreshActive: refreshActive, centerAll: centerAll, render: render, sync: sync, cardBarHTML: cardBarHTML, addCategory: addCategory, togglePanel: togglePanel, openPanel: openPanel, readOrPick: readOrPick, pick: pick, closePicker: closePicker
+    refreshActive: refreshActive, centerAll: centerAll, render: render, sync: sync, cardBarHTML: cardBarHTML, addCategory: addCategory, addFriendsByIds: addFriendsByIds, togglePanel: togglePanel, openPanel: openPanel, readOrPick: readOrPick, pick: pick, closePicker: closePicker
   };
 })();
 /* ======= 人物の切り替え END ======= */
