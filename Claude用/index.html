@@ -1960,7 +1960,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-24 四柱推命Option：年柱の通変星／初対面の印象：比肩・劫財／23時0時の行に「入力へ」「年運サイクルへ」ボタン／年運サイクルにも移動ボタン／年柱・時柱にも★評価／相手を入れて鑑定したら複数人メンバーに追加／複数人メンバーを3段に／人を複数チェックしてまとめて追加／友達一覧：時間不明に⚠️／時間確定の人も0時・23時を見るだけ切替／月支に合う職業・仕事／命式に身強身弱・格局・用神のまとめと用神タブ・十神の偏り／名前の横に強・弱ラベル</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-24 四柱推命Option：年柱の通変星／初対面の印象：比肩・劫財／23時0時の行に「入力へ」「年運サイクルへ」ボタン／年運サイクルにも移動ボタン／年柱・時柱にも★評価／相手を入れて鑑定したら複数人メンバーに追加／複数人メンバーを3段に／人を複数チェックしてまとめて追加／友達一覧：時間不明に⚠️／時間確定の人も0時・23時を見るだけ切替／月支に合う職業・仕事／命式に身強身弱・格局・用神のまとめと用神タブ・十神の偏り／名前の横に強・弱ラベル／日干ごとの持ち味と向く仕事</span>
   </footer>
 </div>
 
@@ -26526,7 +26526,27 @@ function groupBiasHTML(results) {
     '<div style="font-size:11px;color:var(--muted);line-height:1.7;margin-top:4px;">次に多いのは「' + keys[1] + '」（' + t2.t + '）。' + t2.d + '</div></div>';
   return h;
 }
+/* 日干ごとの「持ち味」と向く仕事（日主＝その人そのものの性質。傾向の目安） */
+var DAYKAN_JOB = {
+  '甲': { mochi: '大樹のようにまっすぐで、人を引っ張る力', jobs: ['経営・起業','教育・指導','建築・木材・林業','企画・リーダー職','出版・編集'] },
+  '乙': { mochi: '草花のようにしなやかで、人に寄り添う調整力', jobs: ['花・植物・園芸','美容・アパレル','保育・福祉','接客・販売','デザイン・インテリア'] },
+  '丙': { mochi: '太陽のように明るく、周りを照らす華やかさ', jobs: ['芸能・表現','広報・PR・発信','イベント・司会','教育・講師','エネルギー・IT'] },
+  '丁': { mochi: '灯火のように繊細で、深く寄り添う集中力', jobs: ['カウンセラー・占い','料理・飲食','美容・エステ','研究・専門職','ものづくり・工芸'] },
+  '戊': { mochi: '大きな山のようにどっしりして、頼られる安定感', jobs: ['不動産・建築','管理職・経営','農業・土木','公務員・組織の要','商社・まとめ役'] },
+  '己': { mochi: '畑の土のように、人を育てる面倒見のよさ', jobs: ['教育・保育・介護','農業・食品','事務・経理・サポート','医療・福祉','接客・サービス'] },
+  '庚': { mochi: '鋼のように決断が早く、やり遂げる力', jobs: ['技術・機械・製造','法律・警察・自衛官','金融・営業','スポーツ・格闘','外科系医療'] },
+  '辛': { mochi: '宝石のように繊細で、質と美しさを見抜く目', jobs: ['アパレル・ファッション（バイヤー・スタイリスト）','ジュエリー・時計・貴金属','美容・エステ','デザイン・アート','品質管理・鑑定・金融'] },
+  '壬': { mochi: '大河のように視野が広く、柔軟に動く行動力', jobs: ['貿易・旅行・物流','IT・情報・メディア','研究・コンサル','飲食・サービス','営業・企画'] },
+  '癸': { mochi: '雨や霧のように感受性が豊かで、静かに考える知性', jobs: ['研究・学問・資格職','カウンセラー・占い','作家・ライター','医療・看護','芸術・音楽'] }
+};
 /* 命式のすぐ下に出す「身強・身弱／格／用神」のまとめ */
+function dayKanJobRow(nik) {
+  var dk = KAN10[nik], d = DAYKAN_JOB[dk];
+  if (!d) return '';
+  return '<div style="margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.04);">' +
+    '<div style="font-size:9px;color:var(--muted);margin-bottom:2px;">日干「' + dk + '」の持ち味と向く仕事</div>' +
+    '<div style="font-size:10px;color:var(--text);line-height:1.6;">' + d.mochi + '<br><span style="color:var(--sk-gold-light);">' + d.jobs.join('／') + '</span></div></div>';
+}
 function buildJobStripHTML(nik, pKan, pShi) {
   var pillars = _rebuildPillarsForEngine(nik, pKan, pShi);
   if (!pillars[1]) return '';
@@ -26548,7 +26568,7 @@ function buildJobStripHTML(nik, pKan, pShi) {
       '<div style="' + sm + '">' + (kaku ? (KAKU_JOB[kaku] || '') : '') + '</div></div>' +
     '<div onclick="showYongshinJob(' + nik + ',[' + pKan.join(',') + '],[' + pShi.join(',') + '])" style="' + cell + 'cursor:pointer;"><div style="' + lab + '">用神（助ける五行）👆</div><div style="' + big + '">' + ye.top + '</div>' +
       '<div style="' + sm + '">' + EL_JOB[ye.top].fields + '</div></div>' +
-    '</div></div>';
+    '</div>' + dayKanJobRow(nik) + '</div>';
   return h;
 }
 /* 🌿用神のタブ（モーダル） */
@@ -26570,9 +26590,11 @@ function showYongshinJob(nik, pKan, pShi) {
   h += '<div style="' + head + '">💼 ' + ye.top + 'の分野（用神）</div><div style="' + body + '">' + EL_JOB[ye.top].more + '</div>';
   h += '<div style="' + head + '">➕ 次点：' + ye.second + '</div><div style="' + body + '">' + EL_JOB[ye.second].fields + '。' + EL_JOB[ye.second].more + '</div>';
   h += '<div style="' + head + '">⚠️ 力みやすい分野：' + ye.low + '</div><div style="font-size:12px;color:var(--muted);line-height:1.8;">' + EL_JOB[ye.low].fields + '。向かないわけではなく、頑張りすぎると疲れやすい分野です。</div>';
+  var _dk = KAN10[nik], _dj = DAYKAN_JOB[_dk];
+  if (_dj) h += '<div style="' + head + '">🌟 日干「' + _dk + '」の持ち味</div><div style="' + body + '">' + _dj.mochi + '。<br>向く仕事の例：' + _dj.jobs.join('、') + '</div>';
   h += '<div style="' + head + '">🏛 格局（職業の軸）</div><div style="' + body + '">' + (kaku ? '「' + kaku + '格」…' + (KAKU_JOB[kaku] || '') : '—') + '</div>';
   h += '<div style="margin-top:12px;">' + groupBiasHTML(results) + '</div>';
-  h += '<div style="font-size:10px;color:var(--sk-silver-dim);margin-top:4px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);line-height:1.7;">※用神は、身強・身弱の扶抑と、冬・夏生まれの調候から出した目安です。<br>※傾向の目安で、断定ではありません。仕事の分野は代表例です。</div>';
+  h += '<div style="font-size:10px;color:var(--sk-silver-dim);margin-top:4px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);line-height:1.7;">※用神は、身強・身弱の扶抑と、冬・夏生まれの調候から出した目安です。日干の仕事は、持ち味から見た代表例です。<br>※傾向の目安で、断定ではありません。仕事の分野は代表例です。</div>';
   showModal(h);
 }
 
