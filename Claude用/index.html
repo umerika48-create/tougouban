@@ -1960,7 +1960,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-25 追加した項目を上に・移動できる／適職は月柱で計算／月支の環境・本音を地支パネルと適職に追加（短い文）／「生まれた時間が確定しています」の説明を削除</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-25 追加した項目を上に・移動できる／適職は月柱で計算／月支の環境・本音を地支パネルと適職に追加（短い文）／「生まれた時間が確定しています」の説明を削除／格局に「大切にすること」</span>
   </footer>
 </div>
 
@@ -25761,7 +25761,7 @@ var SHI_ENV_HONNE = {
   '戌': { season: '晩秋（10月ごろ）', env: '責任感と誠実さが評価される職場。ルールのある安定した環境が合う。', honne: '義理がたく約束を守る。内心は頑固で、人を簡単には信用しない。' },
   '亥': { season: '初冬（11月ごろ）', env: '一か所に縛られず広く動ける職場。スケールの大きな仕事の環境が合う。', honne: '思い立ったらすぐ動く。まっすぐで、決めたら曲げない。' }
 };
-function shiEnvHonneHTML(shiName, colIdx) {
+function shiEnvHonneHTML(shiName, colIdx, dayKan) {
   var d = SHI_ENV_HONNE[shiName];
   if (!d) return '';
   var box = function (title, text, hi) {
@@ -25769,7 +25769,15 @@ function shiEnvHonneHTML(shiName, colIdx) {
   };
   var env = '🌍 環境（' + d.season + '）', hon = '🔑 本音（素の自分）';
   if (colIdx === 1) {
-    return box(env + '　★月支はここ', d.env, true);
+    var val = '';
+    try {
+      var di = KAN10.indexOf(dayKan), zg = ZOUGAN[SHI12.indexOf(shiName)];
+      if (di >= 0 && zg && zg[2] !== null && zg[2] !== undefined) {
+        var st = getHensei(di, zg[2]);
+        if (KAKU_VALUE[st]) val = box('💎 仕事で大切にすること（月支の主役の星：' + st + '）', KAKU_VALUE[st], false);
+      }
+    } catch (e) { val = ''; }
+    return box(env + '　★月支はここ', d.env, true) + val;
   }
   if (colIdx === 2) return box(hon + '　★日支はここ', d.honne, true);
   return box(env, d.env, false) + box(hon, d.honne, false) +
@@ -25917,7 +25925,7 @@ function openShiPanel(shiName, colIdx, dayKan){
   }
   var shiDetailTab = (colIdx2 === 1 && SHI_ENV_HONNE[shiName] ? hjSec('🌍 月支の環境（' + SHI_ENV_HONNE[shiName].season + '）', hjP(SHI_ENV_HONNE[shiName].env)) : '') + (mainDesc ? hjSec('干支の詳細・解説', hjP(mainDesc)) : '') + seasonHTML + chokoShiHTML;
   hjRender({
-    top: shiEnvHonneHTML(shiName, colIdx2),
+    top: shiEnvHonneHTML(shiName, colIdx2, dayKan),
     friends: shiFriendHTML,
     hero: shiHero,
     heroLabel: shiHeroLabel,
@@ -26518,6 +26526,18 @@ var KAKU_JOB = {
   '偏印': '研究・特殊な専門分野・占い／芸術など、独自性のある仕事',
   '印綬': '学問・教育・資格・医療／福祉など、知識や心づかいを生かす仕事'
 };
+var KAKU_VALUE = {
+  '比肩': '自分のペース・自立',
+  '劫財': '勝負・仲間と競い合うこと',
+  '食神': '楽しさ・好きなことを形にすること',
+  '傷官': 'こだわり・自分らしさ・独自性',
+  '偏財': '成果・人脈・広く稼ぐこと',
+  '正財': '安定・堅実・コツコツ積むこと',
+  '偏官': '成果・挑戦・やり抜くこと',
+  '正官': '責任・信頼・ルールを守ること',
+  '偏印': '専門性・自分の世界を持つこと',
+  '印綬': '学び・人の役に立つこと'
+};
 var EL_JOB = {
   '木': { fields: '教育・植物・出版・福祉', more: '育てる・伸ばす仕事。先生、保育、花や農業、本や出版、人の成長を支える仕事。' },
   '火': { fields: '表現・IT・美容・発信', more: '光や熱、伝える仕事。芸能、美容、広報、映像、IT、SNSなど、目立つ・伝える仕事。' },
@@ -26645,7 +26665,8 @@ function buildJobStripHTML(nik, pKan, pShi) {
     '<div style="' + cell + '"><div style="' + lab + '">身強・身弱</div><div style="' + big + 'color:' + (sk.isStrong ? '#ff9d5c' : '#8fb8ff') + ';">' + sk.level + '</div>' +
       '<div style="' + sm + '">' + sk.strong + '%｜' + (sk.isStrong ? '自分で動かす・リーダー・独立向き' : '支える・専門職・組織の中で力が出る') + '</div></div>' +
     '<div style="' + cell + '"><div style="' + lab + '">格局（職業の軸）</div><div style="' + big + '">' + (kaku ? kaku + '格' : '—') + '</div>' +
-      '<div style="' + sm + '">' + (kaku ? (KAKU_JOB[kaku] || '') : '') + '</div></div>' +
+      '<div style="' + sm + '">' + (kaku ? (KAKU_JOB[kaku] || '') : '') + '</div>' +
+      (kaku && KAKU_VALUE[kaku] ? '<div style="' + sm + 'color:var(--sk-gold-light);">💎 大切にすること：' + KAKU_VALUE[kaku] + '</div>' : '') + '</div>' +
     '<div onclick="showYongshinJob(' + nik + ',[' + pKan.join(',') + '],[' + pShi.join(',') + '])" style="' + cell + 'cursor:pointer;"><div style="' + lab + '">用神（助ける五行）👆</div><div style="' + big + '">' + ye.top + '</div>' +
       '<div style="' + sm + '">' + EL_JOB[ye.top].fields + '</div></div>' +
     '</div>' + dayKanJobRow(nik) + pillarWorkReadHTML(nik, pKan, pShi) + '</div>';
