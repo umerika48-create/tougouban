@@ -1355,6 +1355,14 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
     color: var(--sk-gold);
   }
 
+  /* 命式表の空亡の印 */
+  .meishiki-table td.kuubo-on { background: rgba(150,100,220,0.22); }
+  .kuubo-mark { display: block; width: fit-content; margin: 4px auto 0; padding: 1px 8px; border-radius: 9px; background: #8a5fd0; color: #fff; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; }
+  .kuubo-line { margin-bottom: 4px; }
+  .kuubo-cyc { margin: 2px auto 4px; padding: 2px 4px; border-radius: 9px; background: #8a5fd0; color: #fff; font-size: 11px; font-weight: 700; text-align: center; line-height: 1.3; }
+  .kuubo-cyc span { display: block; font-size: 9px; font-weight: 400; }
+  .kuubo-line b { color: rgba(200,160,240,0.95); }
+
   /* 空亡カード */
   .kuubo-card {
     margin: 1rem 0 0.5rem;
@@ -1960,7 +1968,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-25 追加した項目を上に・移動できる／適職は月柱で計算／月支の環境・本音を地支パネルと適職に追加（短い文）／「生まれた時間が確定しています」の説明を削除／格局に「大切にすること」／まとめを折りたたみに・月干の通変星を追加／月柱のまとめ・月柱の天干（表の顔）と通変星（働き方）を分けて表示／月柱のまとめを一文に／まとめの文に月干の印象を追加</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-25 命式表・年運・月運に空亡の印</span>
   </footer>
 </div>
 
@@ -7695,6 +7703,25 @@ function calcShichuuYearScore(birthdate, targetYear) {
   }
 }
 
+/* 年運・月運のマスに出す空亡の印。kind='y' は年（target=西暦）、'm' は月（target=西暦, mo=月）。
+   月は月運の点数と同じく、その月の15日の月支（節入りで切り替わる）で判定する */
+function kuuboCycleHTML(birthdate, kind, target, mo) {
+  try {
+    if (!birthdate) return '';
+    var day = getNatalPillarsForBd(birthdate).day_p;
+    var diff = (day.shi - day.kan + 12) % 12;
+    var shi;
+    if (kind === 'm') {
+      var dt = new Date((mo === 1) ? target + 1 : target, mo - 1, 15, 12, 0);
+      shi = calcGetschu(dt, calcNenchu(dt).kan).shi;
+    } else {
+      shi = calcNenchu(new Date(target, 4, 1, 12, 0)).shi;
+    }
+    if (shi !== (diff + 10) % 12 && shi !== (diff + 11) % 12) return '';
+    return '<div class="kuubo-cyc">空亡<span>見直し・準備</span></div>';
+  } catch (e) { return ''; }
+}
+
 /* 四柱推命 月運スコア（流月：日主から見た月柱の通変星・十二運・合冲刑害破） */
 function calcShichuuMonthScore(birthdate, kYear, mo) {
   try {
@@ -8572,6 +8599,7 @@ function buildNineYearHTML(honmei, targetYear, birthdate) {
         (c.isTarget ? '<div class="cycle-now-badge">占いたい年</div>' : '')+
         (c.isRecommended ? '<div style="position:absolute;top:4px;right:6px;font-size:6px;color:var(--gold);background:rgba(201,168,76,.15);border:1px solid rgba(201,168,76,.4);border-radius:6px;padding:1px 4px;">★おすすめ</div>' : '')+
         '<div class="cycle-year" style="color:'+(c.isTarget?'var(--gold-light)':'var(--muted)')+'">'+c.yr+'</div>'+
+        kuuboCycleHTML(birthdate, 'y', c.yr)+
         '<div class="cycle-rank '+c.kyuseiLevel+'" style="display:flex;align-items:baseline;gap:3px;justify-content:center;">'+c.kyuseiRank+'<span style="font-size:6px;font-weight:400;opacity:.55;">(気学)</span></div>'+
         '<div style="font-size:9px;text-align:center;letter-spacing:1px;margin-bottom:2px;color:'+(c.kyuseiLevel==='ex'?'#ffd700':c.kyuseiLevel==='good'?'#b8a8ff':c.kyuseiLevel==='mid'?'#80b8ff':'#ff9999')+';">'+
         (c.kyuseiLevel==='ex'?'★★★★★':c.kyuseiLevel==='good'?'★★★★☆':c.kyuseiLevel==='mid'?'★★★☆☆':(c.kyuseiScore>=14?'★★☆☆☆':'★☆☆☆☆'))+
@@ -9775,6 +9803,7 @@ function buildMonthCycleHTML(honmei, kYear, kMonth, birthdate) {
            '-webkit-tap-highlight-color:transparent;">'+
         (m.isCurrent?'<div class="cycle-now-badge">今月</div>':'')+
         '<div class="cycle-year" style="color:'+(m.isCurrent?'var(--gold-light)':isJan?'var(--gold)':'var(--muted)')+'">'+janLabel+'</div>'+
+        kuuboCycleHTML(birthdate, 'm', kYear, m.mo)+
         '<div class="cycle-rank '+m.kyuseiLevel+'" style="display:flex;align-items:baseline;gap:3px;justify-content:center;cursor:pointer;" onclick="event.stopPropagation();toggleScoreBreakdownMonth(\'mscore-'+m.mo+'\',event);">'+m.kyuseiRank+'<span style="font-size:6px;font-weight:400;opacity:.55;">(気学)</span><span style="font-size:11px;font-weight:700;opacity:1;color:'+(m.cLevel==='ex'?'#ffd700':m.cLevel==='good'?'#e8e8e8':m.cLevel==='mid'?'#ffb347':'#ff5555')+';">'+m.combined+'<span style="font-size:6px;font-weight:400;opacity:.7;">(総合)</span></span></div>'+
         '<div style="font-size:9px;text-align:center;letter-spacing:1px;margin-bottom:2px;color:'+(m.kyuseiLevel==='ex'?'#ffd700':m.kyuseiLevel==='good'?'#b8a8ff':m.kyuseiLevel==='mid'?'#80b8ff':'#ff9999')+';">'+
         (m.kyuseiLevel==='ex'?'★★★★★':m.kyuseiLevel==='good'?'★★★★☆':m.kyuseiLevel==='mid'?'★★★☆☆':(m.kyuseiScore>=14?'★★☆☆☆':'★☆☆☆☆'))+
@@ -22565,12 +22594,14 @@ function renderResult(year_p, month_p, day_p, hour_p, birthStr, unknownTime, hid
     return "<td class=\"".concat(cols[i], " kan").concat(dayEx, " ").concat(kc, "\" style=\"position:relative;\">\n        ").concat(dayStarMark).concat(monthStarMark, "\n        <span class=\"kan-pill\" onclick=\"openKanPanel('").concat(kanName, "',").concat(i, ",'").concat(month_p ? SHI12[month_p.shi] : "", "','").concat([year_p, month_p, day_p, hour_p][i] ? SHI12[[year_p, month_p, day_p, hour_p][i].shi] : "", "')\">").concat(kanName, "</span>\n      </td>");
   }).join(''), "\n  </tr>");
 
-  // 3行目: 地支（タップで中央ポップアップ）
+  // 3行目: 地支（タップで中央ポップアップ）。空亡の地支には印を付ける
+  var _kbShis = day_p ? calcKuubo(day_p.offset) : [];
   tableRows += "<tr>\n    <td class=\"col-label\" style=\"cursor:pointer;\" onclick=\"openRowLabelPanel('\u5730\u652F')\">\u2464\u5730\u652F</td>\n    ".concat(pillars.map(function (p, i) {
     if (!p) return "<td class=\"".concat(cols[i], " hour-col shi\" style=\"color:var(--sk-silver-dim);\">\u2014</td>");
     var shiName = SHI12[p.shi];
     var sc = shiClass(shiName);
-    return "<td class=\"".concat(cols[i], " shi\">\n        <span class=\"shi-pill ").concat(sc, "\" onclick=\"openShiPanel('").concat(shiName, "',").concat(i, ",'").concat(day_p ? KAN10[day_p.kan] : "", "')\">").concat(shiName, "</span>\n      </td>");
+    var kbOn = _kbShis.indexOf(p.shi) !== -1;
+    return "<td class=\"".concat(cols[i], " shi", kbOn ? " kuubo-on" : "", "\">\n        <span class=\"shi-pill ").concat(sc, "\" onclick=\"openShiPanel('").concat(shiName, "',").concat(i, ",'").concat(day_p ? KAN10[day_p.kan] : "", "')\">").concat(shiName, "</span>").concat(kbOn ? '<span class="kuubo-mark">空亡</span>' : '', "\n      </td>");
   }).join(''), "\n  </tr>");
 
   // 5行目: 通変星（天干）
@@ -22688,6 +22719,14 @@ function renderResult(year_p, month_p, day_p, hour_p, birthStr, unknownTime, hid
   var kuuboInPillars = pillars.filter(Boolean).filter(function (p) {
     return kuuboShis.indexOf(p.shi) !== -1;
   });
+  // 空亡カードの一言（どの柱にあるか・どうすればいいか）
+  var _kbWord = ['親・目上の人のことは、頑張りすぎない', '仕事・家庭のことは、力を抜くとうまくいく', '', '子ども・この先のことは、思い通りにしようとしない'];
+  var _kbLines = pillars.map(function (p, i) {
+    if (!p || kuuboShis.indexOf(p.shi) === -1 || !_kbWord[i]) return '';
+    return '<div class="kuubo-line"><b>' + ['年柱', '月柱', '日柱', '時柱'][i] + 'の' + SHI12[p.shi] + '</b>　' + _kbWord[i] + '</div>';
+  }).join('');
+  var _kbNote = (_kbLines || '<div class="kuubo-line">命式の中に空亡はありません</div>')
+    + '<div class="kuubo-line"><b>' + kuuboNames.join('・') + 'の年と月</b>　始めるより、見直し・準備向き</div>';
   var nichikan = KAN10[nik];
   var ndesc = NICHIKAN_DESC[nichikan];
 
@@ -22991,9 +23030,7 @@ function renderResult(year_p, month_p, day_p, hour_p, birthStr, unknownTime, hid
   if (_bsAge) _birthDisplay += '（' + _bsAge + '）';
   var html = (hideTabs ? '' : _toggleHTML) + "\n  <div class=\"result-title fade-in\">\n    <h2>\u547D \u5F0F \u8868</h2>\n    <div class=\"person-name\">".concat(_birthDisplay, "\u751F").concat(personName ? '' : _skBadge, "</div>\n    ").concat(personName ? '<div style="font-size:0.75rem;letter-spacing:0.3em;color:var(--sk-silver);margin-top:0.4rem;">' + personName + _skBadge + '</div>' : '', "\n  </div>\n\n  <div class=\"meishiki-wrapper fade-in\">\n    <table class=\"meishiki-table ").concat(noHourClass, "\">\n      ").concat(tableRows, "\n    </table>\n  </div>\n\n  ").concat(_jobStrip, "\n  <div style=\"display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:10px 0;\">\n    <button onclick=\"showTsuuhenseiRanking(").concat(_engArgs, ")\" style=\"padding:5px 14px;border-radius:12px;border:1px solid rgba(184,150,46,.4);background:rgba(184,150,46,.1);color:var(--sk-gold-light);font-size:11px;font-weight:700;cursor:pointer;\">\uD83D\uDCCA \u8A55\u4FA1</button>\n    <button onclick=\"showTsuuhenseiFullAnalysis(").concat(_engArgs, ")\" style=\"padding:5px 14px;border-radius:12px;border:1px solid rgba(168,154,255,.5);background:rgba(168,154,255,.1);color:#b8a8ff;font-size:11px;font-weight:700;cursor:pointer;\">\uD83D\uDD0D \u89E3\u6790</button>\n    <button onclick=\"showYongshinJob(").concat(_engArgs, ")\" style=\"padding:5px 14px;border-radius:12px;border:1px solid rgba(255,215,120,.5);background:rgba(255,215,120,.1);color:#ffd778;font-size:11px;font-weight:700;cursor:pointer;\">\uD83C\uDF3F \u7528\u795E</button>\n    <button onclick=\"showTsuuhenseiJobFit(").concat(_engArgs, ")\" style=\"padding:5px 14px;border-radius:12px;border:1px solid rgba(120,200,150,.5);background:rgba(120,200,150,.1);color:#8fe0b0;font-size:11px;font-weight:700;cursor:pointer;\">\uD83D\uDCBC \u9069\u8077</button>\n    <button onclick=\"showTsuuhenseiPartnerFit(").concat(_engArgs, ")\" style=\"padding:5px 14px;border-radius:12px;border:1px solid rgba(240,150,180,.5);background:rgba(240,150,180,.1);color:#f5a8c0;font-size:11px;font-weight:700;cursor:pointer;\">\uD83D\uDC91 \u5408\u3046\u4EBA</button>\n  </div>\n\n  <div class=\"kuubo-card fade-in\">\n    <div class=\"kuubo-title\">\u7A7A \u4EA1\uFF08\u5929 \u4E2D \u6BBA\uFF09</div>\n    <div class=\"kuubo-content\">\n      <div class=\"kuubo-shi\">\n        ").concat(kuuboNames.map(function (s) {
     return "<span class=\"kuubo-badge\">".concat(s, "</span>");
-  }).join('<span class="kuubo-sep">・</span>'), "\n      </div>\n      <div class=\"kuubo-note\">\n        \u65E5\u67F1\u300C").concat(KAN10[day_p.kan]).concat(SHI12[day_p.shi], "\u300D\u304C\u5C5E\u3059\u308B\u65EC\u306E\u7A7A\u4EA1\u5730\u652F\u3067\u3059\u3002\n        ").concat(kuuboInPillars.length > 0 ? "\u547D\u5F0F\u4E2D\u306B\u7A7A\u4EA1\u5730\u652F\uFF08".concat(kuuboInPillars.map(function (p) {
-    return SHI12[p.shi];
-  }).join('・'), "\uFF09\u304C\u542B\u307E\u308C\u3066\u3044\u307E\u3059\u3002") : '命式中に空亡地支は含まれていません。', "\n      </div>\n    </div>\n  </div>\n\n  <div class=\"interp-grid fade-in\">\n    <div class=\"interp-card\">\n      <div style=\"display:flex;justify-content:space-between;align-items:flex-start;\">\n        <div class=\"interp-card-title\">\u57FA\u672C\u6027\u683C</div>\n        <span onclick=\"openNikkanBasicPanel('").concat(nichikan, "')\" style=\"font-size:10px;color:var(--sk-gold-light);cursor:pointer;text-decoration:underline;white-space:nowrap;margin-left:8px;margin-top:2px;\">\u57FA\u672C</span>\n      </div>\n      <div style=\"display:flex;align-items:baseline;gap:8px;margin-bottom:0.3rem;\">\n        <div class=\"nichikan-name ").concat(kanClass(nik), "\">").concat(nichikan, "</div>\n        <div class=\"").concat(shiClass(month_shi_name), "\" style=\"font-size:2rem;font-weight:300;\">").concat(month_shi_name, "</div>\n        ").concat(typeof MOON_SHI_LABEL !== 'undefined' && MOON_SHI_LABEL[nichikan] && MOON_SHI_LABEL[nichikan][month_shi_name] ? '<button onclick="showMoonShiDetail(\'' + nichikan + '\',\'' + month_shi_name + '\')" style="display:inline-block;margin-left:6px;padding:3px 10px;border-radius:12px;font-size:11px;background:rgba(184,150,46,0.15);border:1px solid rgba(184,150,46,0.4);color:var(--sk-gold-light);cursor:pointer;vertical-align:middle;">' + MOON_SHI_LABEL[nichikan][month_shi_name].label.split('・')[0] + '</button>' : '', "\n      </div>\n      <div style=\"display:flex;justify-content:flex-end;gap:6px;margin-bottom:6px;\">\n        <button onclick=\"generateNikkanAI('").concat(nichikan, "','").concat(month_shi_name, "','").concat(day_shi_name, "','").concat(month_p ? KAN10[month_p.kan] : '', "')\" style=\"padding:2px 10px;border-radius:10px;font-size:10px;cursor:pointer;border:1px solid var(--sk-gold);background:transparent;color:var(--sk-gold);\">\u2728 AI\u9451\u5B9A\u6587</button>\n        <button onclick=\"showNikkanReason('").concat(nichikan, "','").concat(month_shi_name, "','").concat(day_shi_name, "','").concat(month_p ? KAN10[month_p.kan] : '', "')\" style=\"padding:2px 10px;border-radius:10px;font-size:10px;cursor:pointer;border:1px solid rgba(255,255,255,0.2);background:transparent;color:var(--muted);\">\uD83D\uDCD6 \u7406\u7531</button>\n      </div>\n      <div id=\"nikkan-ai-result\" class=\"nichikan-desc\">").concat(getNikkanMessage(nichikan, month_shi_name, day_shi_name, month_p ? KAN10[month_p.kan] : '', hensei) || ndesc.desc, "</div>\n      ").concat(month_shi_name ? '<div style="font-size:10px;color:var(--sk-silver-dim);margin-top:6px;">' + nichikan + '（' + month_shi_name + '月・' + day_shi_name + '日支）</div>' : '', "\n\n    </div>\n\n    <div class=\"interp-card\" id=\"").concat(_cardUid, "\">\n      <div class=\"interp-card-title\">\u4E94 \u884C \u30D0 \u30E9 \u30F3 \u30B9</div>\n      ").concat(balHtml, "\n      ").concat(_gogyoTieBadgesHtml, "\n      <div style=\"margin-top:1rem;\">\n        <div class=\"interp-card-title\" style=\"margin-bottom:0.5rem;\">\u5929 \u5E72 \u4E00 \u89A7</div>\n        <div style=\"font-size:0.68rem;color:var(--sk-silver-dim);margin-bottom:0.5rem;\">\u30BF\u30C3\u30D7\u3067\u8A73\u7D30\u3092\u5C55\u958B</div>\n        <div class=\"tenkan-list\">").concat(tenkanList.join(''), "</div>\n        ").concat(usedKan.map(function (k) {
+  }).join('<span class="kuubo-sep">・</span>'), "\n      </div>\n      <div class=\"kuubo-note\">").concat(_kbNote, "\n      </div>\n    </div>\n  </div>\n\n  <div class=\"interp-grid fade-in\">\n    <div class=\"interp-card\">\n      <div style=\"display:flex;justify-content:space-between;align-items:flex-start;\">\n        <div class=\"interp-card-title\">\u57FA\u672C\u6027\u683C</div>\n        <span onclick=\"openNikkanBasicPanel('").concat(nichikan, "')\" style=\"font-size:10px;color:var(--sk-gold-light);cursor:pointer;text-decoration:underline;white-space:nowrap;margin-left:8px;margin-top:2px;\">\u57FA\u672C</span>\n      </div>\n      <div style=\"display:flex;align-items:baseline;gap:8px;margin-bottom:0.3rem;\">\n        <div class=\"nichikan-name ").concat(kanClass(nik), "\">").concat(nichikan, "</div>\n        <div class=\"").concat(shiClass(month_shi_name), "\" style=\"font-size:2rem;font-weight:300;\">").concat(month_shi_name, "</div>\n        ").concat(typeof MOON_SHI_LABEL !== 'undefined' && MOON_SHI_LABEL[nichikan] && MOON_SHI_LABEL[nichikan][month_shi_name] ? '<button onclick="showMoonShiDetail(\'' + nichikan + '\',\'' + month_shi_name + '\')" style="display:inline-block;margin-left:6px;padding:3px 10px;border-radius:12px;font-size:11px;background:rgba(184,150,46,0.15);border:1px solid rgba(184,150,46,0.4);color:var(--sk-gold-light);cursor:pointer;vertical-align:middle;">' + MOON_SHI_LABEL[nichikan][month_shi_name].label.split('・')[0] + '</button>' : '', "\n      </div>\n      <div style=\"display:flex;justify-content:flex-end;gap:6px;margin-bottom:6px;\">\n        <button onclick=\"generateNikkanAI('").concat(nichikan, "','").concat(month_shi_name, "','").concat(day_shi_name, "','").concat(month_p ? KAN10[month_p.kan] : '', "')\" style=\"padding:2px 10px;border-radius:10px;font-size:10px;cursor:pointer;border:1px solid var(--sk-gold);background:transparent;color:var(--sk-gold);\">\u2728 AI\u9451\u5B9A\u6587</button>\n        <button onclick=\"showNikkanReason('").concat(nichikan, "','").concat(month_shi_name, "','").concat(day_shi_name, "','").concat(month_p ? KAN10[month_p.kan] : '', "')\" style=\"padding:2px 10px;border-radius:10px;font-size:10px;cursor:pointer;border:1px solid rgba(255,255,255,0.2);background:transparent;color:var(--muted);\">\uD83D\uDCD6 \u7406\u7531</button>\n      </div>\n      <div id=\"nikkan-ai-result\" class=\"nichikan-desc\">").concat(getNikkanMessage(nichikan, month_shi_name, day_shi_name, month_p ? KAN10[month_p.kan] : '', hensei) || ndesc.desc, "</div>\n      ").concat(month_shi_name ? '<div style="font-size:10px;color:var(--sk-silver-dim);margin-top:6px;">' + nichikan + '（' + month_shi_name + '月・' + day_shi_name + '日支）</div>' : '', "\n\n    </div>\n\n    <div class=\"interp-card\" id=\"").concat(_cardUid, "\">\n      <div class=\"interp-card-title\">\u4E94 \u884C \u30D0 \u30E9 \u30F3 \u30B9</div>\n      ").concat(balHtml, "\n      ").concat(_gogyoTieBadgesHtml, "\n      <div style=\"margin-top:1rem;\">\n        <div class=\"interp-card-title\" style=\"margin-bottom:0.5rem;\">\u5929 \u5E72 \u4E00 \u89A7</div>\n        <div style=\"font-size:0.68rem;color:var(--sk-silver-dim);margin-bottom:0.5rem;\">\u30BF\u30C3\u30D7\u3067\u8A73\u7D30\u3092\u5C55\u958B</div>\n        <div class=\"tenkan-list\">").concat(tenkanList.join(''), "</div>\n        ").concat(usedKan.map(function (k) {
     var d = TENKAN_DETAIL[k];
     var gc = kanClass(KAN10.indexOf(k));
     var gogyoColorMap2 = {
