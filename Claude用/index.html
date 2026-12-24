@@ -1960,7 +1960,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-25 追加した項目を上に・移動できる／適職は月柱で計算／月支の環境・本音を地支パネルと適職に追加（短い文）／「生まれた時間が確定しています」の説明を削除／格局に「大切にすること」／まとめを折りたたみに・月干の通変星を追加</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-25 追加した項目を上に・移動できる／適職は月柱で計算／月支の環境・本音を地支パネルと適職に追加（短い文）／「生まれた時間が確定しています」の説明を削除／格局に「大切にすること」／まとめを折りたたみに・月干の通変星を追加／月柱のまとめ・月柱の天干（表の顔）と通変星（働き方）を分けて表示／月柱のまとめを一文に／まとめの文に月干の印象を追加</span>
   </footer>
 </div>
 
@@ -26640,14 +26640,45 @@ function pillarWorkReadHTML(nik, pKan, pShi) {
   h += '<div style="font-size:9px;color:var(--muted);margin-top:4px;">※傾向の目安で、断定ではありません。</div></details>';
   return h;
 }
+var MS_WORK = {
+  '比肩': '自分のペースで進める人', '劫財': '競争や勝負に強く、人を巻き込む人', '食神': '好きなことを形にする人',
+  '傷官': '独自のセンスや技術で勝負する人', '偏財': '人脈と商才で広く動く人', '正財': '堅実にコツコツ積み上げる人',
+  '偏官': '責任とプレッシャーに強い人', '正官': '組織の中で信頼を積み上げる人', '偏印': '専門性で勝負する人', '印綬': '学びを生かして人を支える人'
+};
+var MS_KAN = {
+  '甲': 'まっすぐで頼りがいのある印象の', '乙': 'しなやかで気配りのできる印象の', '丙': '明るく華やかな印象の', '丁': '繊細で落ち着いた印象の',
+  '戊': 'どっしりして安心感のある印象の', '己': '面倒見がよく穏やかな印象の', '庚': '決断が早く頼もしい印象の', '辛': '繊細で上品な印象の',
+  '壬': '視野が広く柔軟な印象の', '癸': '感受性が豊かで物静かな印象の'
+};
+var MS_ENV = {
+  '子': '静かに集中できる環境で', '丑': 'ルールのはっきりした地道な環境で', '寅': '挑戦を任される環境で', '卯': '穏やかに人と調和できる環境で',
+  '辰': '変化の多い環境で', '巳': '専門性を深く追える環境で', '午': '人前で表現できる華やかな環境で', '未': 'チームで助け合える環境で',
+  '申': '実力が評価される環境で', '酉': '質や正確さが評価される環境で', '戌': '責任感が評価される安定した環境で', '亥': '広く自由に動ける環境で'
+};
+var MS_VALUE = {
+  '比肩': '自分のペースと自立', '劫財': '勝負と仲間', '食神': '楽しさと好きなこと', '傷官': 'こだわりと自分らしさ', '偏財': '成果と人脈',
+  '正財': '安定と堅実さ', '偏官': '成果と挑戦', '正官': '責任と信頼', '偏印': '専門性と自分の世界', '印綬': '学びと人の役に立つこと'
+};
+function monthSummaryBox(nik, pKan, pShi, kaku) {
+  if (pKan[1] === -1 || pKan[1] === undefined) return '';
+  var st = getHensei(nik, pKan[1]), ms = SHI12[pShi[1]];
+  if (!MS_WORK[st] || !MS_ENV[ms]) return '';
+  var kanPh = MS_KAN[KAN10[pKan[1]]] || '';
+  var txt = (kanPh ? '<b>' + kanPh + '</b>、' : '') + '<b>' + MS_WORK[st] + '</b>が、<b>' + MS_ENV[ms] + '</b>、' +
+    (kaku && MS_VALUE[kaku] ? '<b>' + MS_VALUE[kaku] + '</b>を大切にして' : '') + '働くタイプです。';
+  return '<div style="margin:0 0 8px;padding:8px 10px;border-radius:8px;background:rgba(184,150,46,0.1);border-left:3px solid var(--sk-gold-light);">' +
+    '<div style="font-size:11px;font-weight:700;color:var(--sk-gold-light);margin-bottom:2px;">📌 月柱のまとめ（仕事）</div>' +
+    '<div style="font-size:13px;line-height:1.9;color:var(--text);">' + txt + '</div>' +
+    '<div style="font-size:9px;color:var(--muted);margin-top:2px;">印象（月干）／働き方（月干の通変星）／環境（月支）／価値観（格局）をまとめた傾向の目安です。</div></div>';
+}
 function monthKanJobRow(nik, pKan) {
   if (pKan[1] === -1 || pKan[1] === undefined) return '';
-  var st = getHensei(nik, pKan[1]);
-  if (!STAR_WORK[st]) return '';
+  var st = getHensei(nik, pKan[1]), dk = KAN10[pKan[1]], dj = DAYKAN_JOB[dk];
+  if (!STAR_WORK[st] || !dj) return '';
   return '<div style="margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.04);">' +
-    '<div style="font-size:9px;color:var(--muted);margin-bottom:2px;">月柱の天干「' + KAN10[pKan[1]] + '」の通変星（仕事での表の顔）</div>' +
-    '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);">' + st + '</div>' +
-    '<div style="font-size:10px;color:var(--text);line-height:1.6;">' + STAR_WORK[st] + '</div></div>';
+    '<div style="font-size:9px;color:var(--muted);margin-bottom:2px;">月柱の天干と通変星（仕事での見せ方と働き方）</div>' +
+    '<div style="font-size:11px;color:var(--text);line-height:1.7;">🎭 <b>表の顔</b>：天干「' + dk + '」… ' + dj.mochi + '</div>' +
+    '<div style="font-size:11px;color:var(--text);line-height:1.7;">🛠 <b>働き方</b>：通変星「<b style="color:var(--sk-gold-light);">' + st + '</b>」… ' + STAR_WORK[st] + '</div></div>';
 }
 function dayKanJobRow(nik) {
   var dk = KAN10[nik], d = DAYKAN_JOB[dk];
@@ -26670,6 +26701,7 @@ function buildJobStripHTML(nik, pKan, pShi) {
   var sm = 'font-size:10px;color:var(--text);line-height:1.5;margin-top:2px;';
   var h = '<details style="margin:10px 0 4px;padding:8px;border:1px solid rgba(184,150,46,0.25);border-radius:10px;background:rgba(184,150,46,0.05);">' +
     '<summary style="font-size:12px;font-weight:700;color:var(--sk-gold-light);cursor:pointer;margin-bottom:6px;">💼 仕事の見方のまとめ（タップで開く）</summary>' +
+    monthSummaryBox(nik, pKan, pShi, kaku) +
     '<div style="display:flex;gap:6px;">' +
     '<div style="' + cell + '"><div style="' + lab + '">身強・身弱</div><div style="' + big + 'color:' + (sk.isStrong ? '#ff9d5c' : '#8fb8ff') + ';">' + sk.level + '</div>' +
       '<div style="' + sm + '">' + sk.strong + '%｜' + (sk.isStrong ? '自分で動かす・リーダー・独立向き' : '支える・専門職・組織の中で力が出る') + '</div></div>' +
