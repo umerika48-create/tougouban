@@ -27390,7 +27390,7 @@ var TEXTEDIT = (function () {
     if (!t || !t.closest) return;
     if (t.closest('#te-overlay') || t.closest('#cl-colwin') || t.closest('#cl-cwin') || t.closest('#hjEdit') || t.closest('.hj-fold-arrow') || t.closest('#te-fab') || t.closest('#te-bar') || t.closest('#te-toast')) return;
     // 「＋項目を追加」などのボタンと、足した項目の入力画面は、文章の編集にしない
-    if (t.closest('.cl-add') || t.closest('#cl-xwin') || t.closest('.cl-xroot') || t.closest('.cl-xadded') || t.closest('.hj-tab')) return;
+    if (t.closest('.cl-add') || t.closest('#cl-xwin') || t.closest('.cl-xroot') || t.closest('.hj-tab')) return;
     var m = findMatch(t);
     if (!m) return;       // 編集できる文章ではない → ふだんどおりの動作（パネルを開くなど）
     ev.preventDefault();
@@ -27739,37 +27739,57 @@ var CUSTOMLABEL = (function () {
     return k.slice(0, 200);
   }
   function extraBodyHTML(it) { return '<div class="hj-p" style="line-height:1.8;">' + textHTML(it.text) + '</div>'; }
+  // 足した項目の下に出す操作ボタン（編集モードのときだけ見える）
+  function extraCtlHTML(it, pos, len, isTab) {
+    var id = esc(it.id);
+    function b(act, label, off) {
+      return '<button type="button" class="cl-xbtn' + (act === 'xdel' ? ' cl-xbtn-del' : '') + '" data-act="' + act + '" data-xid="' + id + '"' + (off ? ' disabled' : '') + '>' + label + '</button>';
+    }
+    return '<div class="cl-add cl-xctl">' + b('xup', isTab ? '◀' : '▲', pos === 0) + b('xdown', isTab ? '▶' : '▼', pos === len - 1) + b('xedit', '✏️ 編集') + b('xdel', '削除') + '</div>';
+  }
+  // 足した項目は、パネルのいちばん上（友達の欄があればその下）に出す。もとからある説明は下
   function decoratePanel() {
     var d = document.getElementById('hjDesc');
     if (!d || d.querySelector('.cl-xroot')) return;
     var key = panelKey();
     if (!key) return;
-    var items = (state.data.extras && state.data.extras[key]) || [], i, secs = '', tabs = [];
-    for (i = 0; i < items.length; i++) {
-      var it = items[i];
-      if (it.type === 'tab') tabs.push(it);
-      else secs += '<div class="hj-box"><div class="hj-bt">' + esc(it.title) + ' <span class="cl-add" data-act="xedit" data-xid="' + esc(it.id) + '" style="cursor:pointer;margin-left:6px;">✏️</span></div>' + extraBodyHTML(it) + '</div>';
+    var items = (state.data.extras && state.data.extras[key]) || [], i, secs = [], tabs = [], h = '';
+    for (i = 0; i < items.length; i++) (items[i].type === 'tab' ? tabs : secs).push(items[i]);
+    for (i = 0; i < secs.length; i++) {
+      h += '<div class="hj-box"><div class="hj-bt">' + esc(secs[i].title) + '</div>' + extraBodyHTML(secs[i]) + extraCtlHTML(secs[i], i, secs.length, false) + '</div>';
     }
-    var root = el('div', null, secs);
-    root.className = 'cl-xroot';
     if (tabs.length) {
-      var tbtn = '', tpane = '', existing = d.querySelector('.hj-tabwrap');
-      var base = existing ? existing.querySelectorAll('.hj-tab').length : 0;
+      var tbtn = '', tpane = '';
       for (i = 0; i < tabs.length; i++) {
-        tbtn += '<button type="button" class="hj-tab' + (existing ? ' cl-xadded' : '') + ((!existing && i === 0) ? ' on' : '') + '" onclick="hjTab(this,' + (base + i) + ')">' + esc(tabs[i].title) + '</button>';
-        tpane += '<div class="hj-pane' + (existing ? ' cl-xadded' : '') + ((!existing && i === 0) ? ' on' : '') + '">' + extraBodyHTML(tabs[i])
-          + '<div class="cl-add" style="margin-top:6px;"><span data-act="xedit" data-xid="' + esc(tabs[i].id) + '" style="cursor:pointer;font-size:11px;color:#e8c96a;">✏️ このタブを編集</span></div></div>';
+        tbtn += '<button type="button" class="hj-tab' + (i === 0 ? ' on' : '') + '" onclick="hjTab(this,' + i + ')">' + esc(tabs[i].title) + '</button>';
+        tpane += '<div class="hj-pane' + (i === 0 ? ' on' : '') + '">' + extraBodyHTML(tabs[i]) + extraCtlHTML(tabs[i], i, tabs.length, true) + '</div>';
       }
-      if (existing) {
-        existing.querySelector('.hj-tabs').insertAdjacentHTML('beforeend', tbtn);
-        existing.insertAdjacentHTML('beforeend', tpane);
-      } else {
-        root.insertAdjacentHTML('beforeend', '<div class="hj-tabwrap"><div class="hj-tabs">' + tbtn + '</div>' + tpane + '</div>');
-      }
+      h += '<div class="hj-tabwrap"><div class="hj-tabs">' + tbtn + '</div>' + tpane + '</div>';
     }
-    root.insertAdjacentHTML('beforeend', '<button type="button" class="cl-add cl-addbtn" data-act="xadd">＋ 項目を追加（セクション／タブ）</button>');
-    d.appendChild(root);
+    h += '<button type="button" class="cl-add cl-addbtn" data-act="xadd">＋ 項目を追加（セクション／タブ）</button>';
+    var root = el('div', null, h);
+    root.className = 'cl-xroot';
+    d.insertBefore(root, d.firstChild);
     decorateChips();
+  }
+  // 同じ種類（セクション同士・タブ同士）の中で、1つ前か後ろと入れ替える
+  function moveExtra(pkey, xid, dir) {
+    mutate(function (d) {
+      var list = d.extras[pkey] || [], i, at = -1, j;
+      for (i = 0; i < list.length; i++) if (list[i].id === xid) at = i;
+      if (at < 0) return false;
+      for (j = at + dir; j >= 0 && j < list.length; j += dir) {
+        if (list[j].type === list[at].type) { var t = list[at]; list[at] = list[j]; list[j] = t; return; }
+      }
+      return false;
+    }, '移動しました');
+  }
+  function deleteExtra(pkey, xid) {
+    if (!window.confirm('この項目を削除します。よろしいですか？')) return;
+    mutate(function (d) {
+      d.extras[pkey] = (d.extras[pkey] || []).filter(function (x) { return x.id !== xid; });
+      if (!d.extras[pkey].length) delete d.extras[pkey];
+    }, '削除しました');
   }
 
   /* ---------- パネルのチップ（「性格のラベル」など）に足すチップ ----------
@@ -27977,23 +27997,16 @@ var CUSTOMLABEL = (function () {
     };
   }
   /* 足した項目は、パネルを開き直したときに反映される（タブは既存のタブ群の中に入るため、その場では作り直さない） */
-  // 保存・削除のあと、開いているパネルをその場で描き直す
+  // 保存・削除・移動のあと、開いているパネルをその場で描き直す（開いていたタブはそのまま）
   function redecoratePanel() {
     var d = document.getElementById('hjDesc');
-    if (!d || !d.querySelector('.cl-xroot')) return;
-    var wrap = d.querySelector('.hj-tabwrap'), onIdx = -1, i;
-    if (wrap) {
-      var btns = wrap.querySelectorAll('.hj-tab');
-      for (i = 0; i < btns.length; i++) if (/(^| )on( |$)/.test(btns[i].className)) onIdx = i;
-    }
-    var old = d.querySelectorAll('.cl-xadded, .cl-xroot');
-    for (i = 0; i < old.length; i++) if (old[i].parentNode) old[i].parentNode.removeChild(old[i]);
+    var root = d && d.querySelector('.cl-xroot');
+    if (!root) return;
+    var on = root.querySelector('.hj-tab.on'), onText = on ? on.textContent : '', i;
+    root.parentNode.removeChild(root);
     decoratePanel();
-    wrap = d.querySelector('.hj-tabwrap');
-    if (wrap && onIdx >= 0) {
-      var now = wrap.querySelectorAll('.hj-tab');
-      if (now.length) hjTab(now[Math.min(onIdx, now.length - 1)], Math.min(onIdx, now.length - 1));
-    }
+    var now = d.querySelectorAll('.cl-xroot .hj-tab');
+    for (i = 0; i < now.length; i++) if (now[i].textContent === onText) { hjTab(now[i], i); break; }
   }
 
   function openExtraEditor(pkey, xid) {
@@ -28039,6 +28052,8 @@ var CUSTOMLABEL = (function () {
     style.textContent = '.cl-block{margin:8px 0;}.cl-row{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}'
       + '.cl-t{font-size:11px;color:var(--muted,#9a93b8);}'
       + '#hjDesc .hj-chip.cl-hid{display:none !important;}body.te-on #hjDesc .hj-chips .hj-chip:not(.cl-add):not(.cl-chipadd)::after{content:"\u00d7";margin-left:9px;padding-left:9px;border-left:1px solid rgba(255,255,255,.25);color:#f99;font-weight:700;}.cl-chip{font-size:11px;padding:4px 10px;border-radius:14px;border:1px solid;background:transparent;cursor:pointer;}'
+      + '#hjDesc .cl-xroot .hj-box,#hjDesc .cl-xroot .hj-tabwrap{margin:0 0 10px;}#hjDesc .cl-xroot .cl-addbtn{margin-bottom:12px;}'
+      + 'body.te-on .cl-xctl{display:flex;gap:6px;margin-top:8px;}.cl-xbtn{flex:1 1 0;width:auto;min-width:44px;margin:0;padding:0 2px;letter-spacing:0;white-space:nowrap;min-height:38px;border-radius:8px;border:1px solid rgba(232,201,106,.55);background:transparent;color:#e8c96a;font-size:13px;}.cl-xbtn:disabled{opacity:.3;}.cl-xbtn-del{border-color:rgba(255,130,130,.55);color:#f99;}'
       + '.cl-add{display:none;}body.te-on .cl-add{display:inline-block;}body.te-on .cl-addbtn{display:block;width:100%;margin:6px 0 4px;padding:9px;border-radius:10px;border:1px dashed rgba(232,201,106,.7);background:transparent;color:#e8c96a;font-size:12px;}'
       + '.cl-tonebtn{padding:7px 12px;border-radius:14px;border:1px solid rgba(255,255,255,.35);color:#ddd;font-size:12px;cursor:pointer;}.cl-tonebtn.on{background:rgba(255,255,255,.18);font-weight:700;box-shadow:0 0 0 2px rgba(255,255,255,.5);}'
       + '.cl-tonebtn.cl-tone-pos{color:#a8eebb;border-color:#6fd68f;}.cl-tonebtn.cl-tone-neg{color:#ffa8a0;border-color:#ff7a70;}.cl-tonebtn.cl-tone-neu{color:#c4cde8;border-color:#8c9ac4;}'
@@ -28076,6 +28091,8 @@ var CUSTOMLABEL = (function () {
     else if (a === 'cedit') { if (document.body.classList.contains('te-on')) { ev.stopPropagation(); openChipEditor(act.getAttribute('data-ckey'), act.getAttribute('data-cid')); } }
     else if (a === 'xadd') { ev.stopPropagation(); openExtraEditor(panelKey(), null); }
     else if (a === 'xedit') { ev.stopPropagation(); openExtraEditor(panelKey(), act.getAttribute('data-xid')); }
+    else if (a === 'xup' || a === 'xdown') { ev.stopPropagation(); moveExtra(panelKey(), act.getAttribute('data-xid'), a === 'xup' ? -1 : 1); }
+    else if (a === 'xdel') { ev.stopPropagation(); deleteExtra(panelKey(), act.getAttribute('data-xid')); }
   },true);
 
   function init() {
