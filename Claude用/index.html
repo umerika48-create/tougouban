@@ -20204,6 +20204,7 @@ function openFriendDataManager(){
     + '<button onclick="syncFriendDataFromServer(true)" style="padding:6px 12px;border-radius:8px;border:1px solid rgba(126,231,135,.5);background:rgba(126,231,135,.1);color:#7ee787;font-size:11px;font-weight:700;cursor:pointer;">🔄 今すぐ同期</button>'
     + '</div>'
     + '<div id="friend-data-status" style="font-size:11px;color:#7ee787;margin-top:6px;min-height:16px;"></div>'
+    + '<div style="margin-top:6px;"><button type="button" onclick="showFriendsWithStar(1)" style="font-size:11px;padding:5px 12px;border-radius:12px;border:1px solid rgba(232,201,106,.5);background:rgba(232,201,106,.1);color:var(--sk-gold-light);cursor:pointer;">★1の星を持つ人を探す</button></div>'
     + '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;">'
     + '<button onclick="saveFriendDataFromPaste()" style="flex:1;padding:10px;border-radius:8px;border:none;background:var(--gold,#c9a84c);color:#241d10;font-weight:700;font-size:12px;cursor:pointer;">貼り付けた内容で上書き保存</button>'    + '<button onclick="resetAllFriendData()" style="padding:10px 14px;border-radius:8px;border:1px solid rgba(255,80,80,.4);background:rgba(255,80,80,.1);color:#ff8080;font-weight:700;font-size:12px;cursor:pointer;">全リセット</button>'
     + '</div>'
@@ -26363,6 +26364,44 @@ function _rebuildPillarsForEngine(nik, pKan, pShi) {
 }
 
 /* 月柱の通変星★評価をタップした時の、個別の判定理由ミニパネル */
+/* 友達全員の命式を調べて、年柱・月柱・時柱の通変星に指定の★の星がある人を一覧にする（0時／23時の両方を見る） */
+function showFriendsWithStar(starNum) {
+  var rows = [], modes = [false, true], total = 0, i, m;
+  for (m = 0; m < modes.length; m++) {
+    var list = getFriendMeishiki(modes[m]);
+    for (i = 0; i < list.length; i++) {
+      var r = list[i];
+      if (modes[m]) { if (!(r.border || !FRIEND_DATA[i].time)) continue; }
+      if (!r.month_p || !r.day_p) continue;
+      var nik = r.day_p.kan;
+      var pk = [r.year_p ? r.year_p.kan : -1, r.month_p.kan, r.day_p.kan, r.hour_p ? r.hour_p.kan : -1];
+      var ps = [r.year_p ? r.year_p.shi : -1, r.month_p.shi, r.day_p.shi, r.hour_p ? r.hour_p.shi : -1];
+      try {
+        var pillars = _rebuildPillarsForEngine(nik, pk, ps);
+        var res = calcTsuuhenseiEngine(nik, pillars);
+        var star = {};
+        res.forEach(function (e) { star[e.name] = e.star; });
+        var labels = ['年柱', '月柱', '日柱', '時柱'], hits = [], t;
+        for (t = 0; t < 4; t++) {
+          if (t === 2 || !pillars[t]) continue;
+          var hn = calcHensei(nik, pk[t]);
+          if (hn && star[hn] === starNum) hits.push(labels[t] + '「' + hn + '」');
+        }
+        if (hits.length) rows.push({ name: r.name, hits: hits, mode: modes[m] ? (FRIEND_DATA[i].time ? '23時の場合' : '時刻不明・23時の場合') : '' });
+      } catch (e) {}
+    }
+  }
+  var html = '<div style="font-size:15px;font-weight:700;color:var(--sk-gold-light);margin-bottom:4px;">★' + starNum + 'の星を持つ人</div>'
+    + '<div style="font-size:11px;color:var(--muted);margin-bottom:10px;">年柱・月柱・時柱の通変星が対象です。全' + FRIEND_DATA.length + '人を調べました。</div>';
+  if (!rows.length) html += '<div style="font-size:13px;">該当する人はいませんでした。</div>';
+  rows.forEach(function (x) {
+    html += '<div style="padding:7px 0;border-top:1px solid rgba(255,255,255,0.08);"><b>' + x.name + '</b>'
+      + (x.mode ? ' <span style="font-size:10px;color:#ff9d5c;">' + x.mode + '</span>' : '')
+      + '<div style="font-size:12px;color:var(--muted);">' + x.hits.join('、') + '</div></div>';
+  });
+  html += '<div style="font-size:11px;color:var(--muted);margin-top:10px;">' + rows.length + '件</div>';
+  showModal(html);
+}
 /* 通変星 × 身弱／身強 の出方（★タップの詳細に出す。その人の身強・身弱のほうを光らせる） */
 var HENSEI_STRENGTH_DESC = {
   '偏印': { grp: '偏印・印綬（自分を助ける）', weak: '味方になる。支えや学びが力になる', strong: '助けが多すぎて、頼りすぎ・考えすぎになる' },
