@@ -26363,6 +26363,35 @@ function _rebuildPillarsForEngine(nik, pKan, pShi) {
 }
 
 /* 月柱の通変星★評価をタップした時の、個別の判定理由ミニパネル */
+/* 通変星 × 身弱／身強 の出方（★タップの詳細に出す。その人の身強・身弱のほうを光らせる） */
+var HENSEI_STRENGTH_DESC = {
+  '偏印': { grp: '偏印・印綬（自分を助ける）', weak: '味方になる。支えや学びが力になる', strong: '助けが多すぎて、頼りすぎ・考えすぎになる' },
+  '印綬': { grp: '偏印・印綬（自分を助ける）', weak: '味方になる。支えや学びが力になる', strong: '助けが多すぎて、頼りすぎ・考えすぎになる' },
+  '比肩': { grp: '比肩・劫財（仲間・自分と同じ）', weak: '味方になる。仲間が心強い', strong: '競争やぶつかり合いになる' },
+  '劫財': { grp: '比肩・劫財（仲間・自分と同じ）', weak: '味方になる。仲間が心強い', strong: '競争やぶつかり合いになる' },
+  '食神': { grp: '食神・傷官（自分の力を出す）', weak: '力を使いすぎて消耗する', strong: '才能を出して発揮できる' },
+  '傷官': { grp: '食神・傷官（自分の力を出す）', weak: '力を使いすぎて消耗する', strong: '才能を出して発揮できる' },
+  '偏財': { grp: '偏財・正財（お金・現実）', weak: '負担になる（背負いきれない）', strong: '稼ぐ力として活かせる' },
+  '正財': { grp: '偏財・正財（お金・現実）', weak: '負担になる（背負いきれない）', strong: '稼ぐ力として活かせる' },
+  '偏官': { grp: '偏官・正官（責任・圧力）', weak: 'プレッシャーになる', strong: 'やりがいになる' },
+  '正官': { grp: '偏官・正官（責任・圧力）', weak: 'プレッシャーになる', strong: 'やりがいになる' }
+};
+function henseiStrengthHTML(name, sk) {
+  var d = HENSEI_STRENGTH_DESC[name];
+  if (!d) return '';
+  var isStrong = sk ? sk.isStrong : null;
+  function cell(label, text, on) {
+    return '<div style="flex:1;min-width:0;padding:9px 10px;border-radius:10px;border:1px solid ' + (on ? 'var(--sk-gold-light)' : 'rgba(255,255,255,0.12)') + ';'
+      + (on ? 'background:rgba(232,201,106,0.14);box-shadow:0 0 12px rgba(232,201,106,0.45);' : 'opacity:0.6;') + '">'
+      + '<div style="font-size:11px;font-weight:700;color:' + (on ? 'var(--sk-gold-light)' : 'var(--muted)') + ';margin-bottom:4px;">' + label + (on ? '　✨この人' : '') + '</div>'
+      + '<div style="font-size:12px;line-height:1.6;color:var(--text);">' + text + '</div></div>';
+  }
+  return '<div style="margin-top:14px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);">'
+    + '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin-bottom:2px;">身弱・身強での出方</div>'
+    + '<div style="font-size:11px;color:var(--muted);margin-bottom:8px;">' + d.grp + (sk ? '　／　この命式は「' + sk.level + '」' : '') + '</div>'
+    + '<div style="display:flex;gap:8px;">' + cell('身弱のとき', d.weak, isStrong === false) + cell('身強のとき', d.strong, isStrong === true) + '</div>'
+    + '</div>';
+}
 function showTsuuhenseiReason(nik, pKan, pShi, name) {
   var pillars = _rebuildPillarsForEngine(nik, pKan, pShi);
   var results = calcTsuuhenseiEngine(nik, pillars);
@@ -26375,6 +26404,7 @@ function showTsuuhenseiReason(nik, pKan, pShi, name) {
     '<div style="font-size:16px;letter-spacing:2px;color:var(--sk-gold-light);margin-bottom:10px;">' + starText + '</div>' +
     '<div style="font-size:11px;color:var(--muted);margin-bottom:10px;">五行としての強さ・配置構造としての強さ・命式内での相対的な出現度を分けて判定しています。</div>' +
     buildTsuuhenseiReasonHTML(entry, results) +
+    henseiStrengthHTML(name, calcShinkyouPct(nik, pillars)) +
     '<div style="font-size:10px;color:var(--sk-silver-dim);margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);">※★は「命式全体の中でどれだけ独立した存在感を持っているか」の相対評価です。五行バランス単体の強弱だけでは判断していません。</div>';
   showModal(html);
 }
