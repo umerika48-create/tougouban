@@ -26406,8 +26406,8 @@ function showZouganStar(nik, pKan, pShi, name, role, pillarIdx) {
   var labels = { 0: '年柱', 1: '月柱', 2: '日柱', 3: '時柱' };
   var html = '<div style="font-size:15px;font-weight:700;color:var(--sk-gold-light);margin-bottom:4px;">' + labels[pillarIdx] + 'の蔵干「' + name + '」（' + role + '）</div>'
     + '<div style="margin-bottom:6px;">' + (sk ? henseiPlusMinusBadge(name, sk.isStrong, true) : '') + '</div>'
-    + '<div style="font-size:11px;color:var(--muted);line-height:1.7;">蔵干の星は、表には出にくい「内側の素質」で、価値観や仕事の軸になります。' + (role === '正気' ? '正気は、その中でいちばん強い星です。' : role === '中気' ? '中気は、2番目の強さの星です。' : '余気は、いちばん弱い星です。') + '</div>'
-    + henseiStrengthHTML(name, sk, undefined, true);
+    + '<div style="font-size:11px;color:var(--muted);line-height:1.7;">蔵干の星は、表には出にくい「内側の素質」です。' + (role === '正気' ? '正気は、その中でいちばん強い星です。' : role === '中気' ? '中気は、2番目の強さの星です。' : '余気は、いちばん弱い星です。') + '</div>'
+    + henseiStrengthHTML(name, sk, pillarIdx, true);
   showModal(html);
 }
 /* 空亡の印をタップした時：その柱の状況に合わせた説明（年柱・月柱・時柱で違う） */
@@ -26425,6 +26425,20 @@ var KUUBO_PILLAR_DESC = {
        tend: ['子どもや部下を、思い通りにしようとしてつかれやすい', '将来や晩年の目標が、ぼんやりしやすい'],
        tip: '結果をあせらず、手ばなすほど気持ちがラクになります。' }
 };
+var KUUBO_MONTH_SHI = {
+  '子': ['頭の回転が速く、情報や知恵が持ち味の月です。', 'その速さが空まわりしやすく、考えがまとまりにくい。', 'ひらめきを、すぐ人に話して形にするとうまくいきます。'],
+  '丑': ['こつこつ努力する、がまん強い月です。', '努力しても評価されにくく、報われない気持ちになりやすい。', '評価を気にせず、自分のペースで続けると力になります。'],
+  '寅': ['行動力があり、新しく始める力が持ち味の月です。', '始めても手応えがうすく、やる気が空まわりしやすい。', '大きく始めるより、小さく試しながら進めるとうまくいきます。'],
+  '卯': ['人づきあいがやさしく、感性が豊かな月です。', '人間関係で気をつかいすぎたり、ご縁が変わりやすい。', '合わない人から無理に好かれようとせず、距離をとって大丈夫です。'],
+  '辰': ['理想が高く、大きな計画を立てる月です。', '計画や目標が、なかなか形になりにくい。', '大きな夢を、今日できる小さな一歩に分けるとうまくいきます。'],
+  '巳': ['才能があり、集中すると深く力を出せる月です。', '力を出す場所が定まらず、才能が表に出にくい。', '一つに絞って深めると、空亡の力が味方になります。'],
+  '午': ['情熱的で、目立つ力がある月です。', '熱はあるのに、空まわりして続けにくい。', '燃えつきないよう、休みながらゆっくり続けるといいです。'],
+  '未': ['やさしくて、世話をするのが得意な月です。', '世話をしても報われにくく、つかれやすい。', '見返りを期待せず、自分のためにも時間を使ってください。'],
+  '申': ['器用で、変化に強い月です。', '器用に動けても、一つに落ち着きにくい。', '広げるより、得意なことを一つ選んで続けると形になります。'],
+  '酉': ['こだわりが強く、完成度を求める月です。', 'こだわっても納得できず、成果が形にならない気がしやすい。', '完ぺきをめざさず、七割で出す気持ちがちょうどいいです。'],
+  '戌': ['責任感が強く、信念を守る月です。', '守るものや信じるものが定まりにくい。', '人に合わせず、自分の信じることを一つ決めると安定します。'],
+  '亥': ['自由で、流れに乗って動く月です。', '流れに任せすぎて、まとまりにくい。', 'ゆるい目標を一つだけ決めると、流れが整います。']
+};
 function showKuuboPillar(i, shiName) {
   var d = KUUBO_PILLAR_DESC[i];
   if (!d) return;
@@ -26435,7 +26449,15 @@ function showKuuboPillar(i, shiName) {
     + '<div style="font-size:11px;color:var(--muted);">この柱が表すもの</div><div style="font-size:13px;color:var(--text);line-height:1.7;">' + d.who + '</div></div>'
     + '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin:8px 0 2px;">どういう柱？</div><div style="font-size:13px;line-height:1.8;color:var(--text);">' + d.mean + '</div>'
     + '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin:8px 0 2px;">こうなりやすい</div><div style="font-size:13px;line-height:1.8;color:var(--text);">' + d.tend.map(function (t) { return '・' + t; }).join('<br>') + '</div>'
-    + '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin:8px 0 2px;">コツ</div><div style="font-size:13px;line-height:1.8;color:var(--text);">' + d.tip + '</div>';
+    + '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin:8px 0 2px;">コツ</div><div style="font-size:13px;line-height:1.8;color:var(--text);">' + d.tip + '</div>'
+    + (i === 1 && KUUBO_MONTH_SHI[shiName] ? (function () {
+        var m = KUUBO_MONTH_SHI[shiName];
+        return '<div style="margin-top:12px;padding:10px 12px;border-radius:10px;border:1px solid rgba(232,201,106,0.45);background:rgba(232,201,106,0.08);">'
+          + '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin-bottom:4px;">月支「' + shiName + '」が空亡だと</div>'
+          + '<div style="font-size:12px;color:var(--muted);line-height:1.7;">もともと：' + m[0] + '</div>'
+          + '<div style="font-size:13px;line-height:1.8;color:var(--text);margin-top:4px;">空亡だと：' + m[1] + '</div>'
+          + '<div style="font-size:13px;line-height:1.8;color:var(--text);margin-top:4px;">コツ：' + m[2] + '</div></div>';
+      })() : '');
   showModal(html);
 }
 /* 通変星 × 身弱／身強 の出方（★タップの詳細に出す。その人の身強・身弱のほうを光らせる） */
@@ -26558,6 +26580,19 @@ var HENSEI_ZOUGAN_DESC = {
   '偏官': ['負けたくない、やりとげたい気持ちが強い。ただ、プレッシャーを受けやすくつかれる', '挑戦や勝負を大切にする。きびしい場でこそ力が出るのが仕事の軸になる'],
   '正官': ['ルールやきちんとすることを大切にする。ただ、まじめさで自分をしばりやすい', '信用や役割を大切にする。責任ある立場で働くのが仕事の軸になる']
 };
+var HENSEI_ZOUGAN_PILLAR = {
+  '印綬': { 0: ['家で学びや愛情を受けとった素質がある。人に教わることが力になる', '守られて育った安心感が強い。あまえや、動きだしのおそさになりやすい'], 2: ['本音では、安心できる人に守られたい。パートナーにも支えを求める', '本音ではあまえたい気持ちが強い。パートナーに頼りすぎやすい'], 3: ['晩年は、学びや人の支えで安心して過ごしたい願いがある', '晩年は、守られた場所で動かず過ごしたい。ゆっくりしすぎることもある'] },
+  '偏印': { 0: ['家や先祖から、ふつうと違う感性やひらめきを受けついでいる。それが支えになる', '受けついだ独特な感性で、考えすぎたり、一人でかかえこみやすい'], 2: ['本音では、自分だけの世界や自由な時間を大切にする', '本音は複雑で、考えすぎてしまう。人に気持ちを見せにくい'], 3: ['晩年は、趣味や専門を深める、自分だけの時間を大切にしたい', '晩年は、一人で考えこむことが増えやすい'] },
+  '比肩': { 0: ['自分でやる力や、対等な仲間を大切にする気持ちを受けついでいる', '自分のやり方をゆずらない、がんこさを受けついでいる'], 2: ['本音では、対等な関係でいたい。パートナーとも並んで歩きたい', '本音では、ゆずりたくない。パートナーとも意地のはり合いになりやすい'], 3: ['晩年も自立して、対等な仲間と過ごしたい', '晩年も人に頼らず、がんばりすぎやすい'] },
+  '劫財': { 0: ['にぎやかで、人とのつながりを大切にする家の素質。ただお金は出ていきやすい', '負けずぎらいや、取り合いになりやすい気質を受けついでいる'], 2: ['本音では、人とのつながりや仲間を大切にする。ただお金や人間関係を持ち出しやすい', '本音では負けたくない。パートナーとも競争になりやすい'], 3: ['晩年は、仲間や人に囲まれて過ごしたい。お金の出入りは多め', '晩年も、勝負ごとやお金の出入りが多くなりやすい'] },
+  '食神': { 0: ['のんびり楽しむ家の空気を受けついでいる。ゆるさでつかれやすい', '食べることや楽しみを大切にする、おだやかな素質を受けついでいる'], 2: ['本音では、のんびり楽しく過ごしたい。ゆるくて動きにくいこともある', '本音では、いっしょに楽しく食べて笑える関係がいい'], 3: ['晩年はのんびり楽しみたい。力がぬけすぎないよう注意', '晩年は、食べることや楽しみを味わう、ゆったりした暮らしを願う'] },
+  '傷官': { 0: ['するどい感性を受けついでいるが、感じすぎて心がつかれやすい', '人と違う感性や表現力を受けついでいる。自分の道を行く素質'], 2: ['本音ではするどく感じていて、気をつかってつかれやすい', '本音では、自分らしくいたい。パートナーにも正直にぶつかりやすい'], 3: ['かくれた願いは、表現したいこと。感じすぎて、つかれやすい', 'かくれた願いは、自由に表現して生きたいこと。晩年も創作や発信を楽しめる'] },
+  '偏財': { 0: ['人づきあいやお金の動きが多い家の素質。かかえすぎて重くなりやすい', '商売や人づきあいが得意な素質を受けついでいる'], 2: ['本音では人を大切にするが、気をつかいすぎてつかれやすい', '本音では、人を楽しませたい。気前よくおごったり動いたりする'], 3: ['晩年も人づきあいが多く、いそがしくなりやすい', '晩年も、人とのつながりと、お金の流れを楽しみたい'] },
+  '正財': { 0: ['まじめで堅実な家の素質。責任をかかえこみやすい', 'こつこつ積み上げる堅実さを受けついでいる'], 2: ['本音では、まじめに尽くしすぎて、自分がつらくなりやすい', '本音では、安定したおだやかな関係を大切にする'], 3: ['晩年は、家族のために責任をかかえすぎやすい', '晩年は、堅実にためて、安定した暮らしをしたい'] },
+  '偏官': { 0: ['きびしい環境でつちかった強さ。プレッシャーを受けやすい', 'きびしさの中でたくましくなった、度胸と行動力の素質'], 2: ['本音では、プレッシャーを感じやすく、強い人に気をつかう', '本音では、刺激や挑戦がほしい。強いパートナーにひかれやすい'], 3: ['晩年も、プレッシャーややることが続きやすい', '晩年も現役で、挑戦を続けたい'] },
+  '正官': { 0: ['ルールやきちんとすることを大切にする家の素質。まじめさでつかれやすい', '礼儀や育ちのよさ、信用を大切にする素質を受けついでいる'], 2: ['本音では、きちんとしなくてはと自分をしばりやすい', '本音では、誠実でちゃんとした関係を大切にする'], 3: ['晩年も、世間体やルールを気にして、しばられやすい', '晩年は、信用や地位に守られた、きちんとした暮らしを願う'] }
+};
+var HENSEI_ZOUGAN_TITLE = { 0: '🌱 受けついだ素質（家系・幼いころ）', 1: '🧭 仕事の本質・価値観', 2: '💗 本音・パートナーへの気持ち', 3: '🌙 晩年・かくれた願い' };
 function henseiStrengthHTML(name, sk, pillarIdx, zougan) {
   var d = HENSEI_STRENGTH_DESC[name];
   if (!d) return '';
@@ -26575,8 +26610,12 @@ function henseiStrengthHTML(name, sk, pillarIdx, zougan) {
     + '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin-bottom:2px;">身弱・身強での出方</div>'
     + '<div style="font-size:11px;color:var(--muted);margin-bottom:8px;">' + d.grp + (sk ? '　／　この命式は「' + sk.level + '」' : '') + '</div>'
     + '<div style="display:flex;gap:8px;">' + cell('身弱のとき', d.weak, isStrong === false) + cell('身強のとき', d.strong, isStrong === true) + '</div>'
-    + (zougan && HENSEI_ZOUGAN_DESC[name] ? '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin:12px 0 6px;">🧭 内側の素質：価値観・仕事の軸</div>'
-      + '<div style="display:flex;gap:8px;">' + cell('身弱のとき', HENSEI_ZOUGAN_DESC[name][0], isStrong === false) + cell('身強のとき', HENSEI_ZOUGAN_DESC[name][1], isStrong === true) + '</div>'
+    + (zougan && HENSEI_ZOUGAN_DESC[name] ? (function () {
+        var zt = (pillarIdx !== undefined && pillarIdx !== 1 && HENSEI_ZOUGAN_PILLAR[name] && HENSEI_ZOUGAN_PILLAR[name][pillarIdx]) ? HENSEI_ZOUGAN_PILLAR[name][pillarIdx] : HENSEI_ZOUGAN_DESC[name];
+        var ttl = HENSEI_ZOUGAN_TITLE[pillarIdx === undefined ? 1 : pillarIdx];
+        return '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin:12px 0 6px;">' + ttl + '</div>'
+          + '<div style="display:flex;gap:8px;">' + cell('身弱のとき', zt[0], isStrong === false) + cell('身強のとき', zt[1], isStrong === true) + '</div>';
+      })()
       : psecs && pd ? psecs.map(function (sec) {
         var pr = pd[sec.k];
         return '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin:12px 0 6px;">' + HENSEI_PILLAR_NAME[pillarIdx] + 'の「' + name + '」：' + sec.t + '</div>'
