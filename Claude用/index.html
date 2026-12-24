@@ -26415,10 +26415,24 @@ var HENSEI_STRENGTH_DESC = {
   '偏官': { grp: '偏官・正官（責任・圧力）', weak: 'プレッシャーになる', strong: 'やりがいになる' },
   '正官': { grp: '偏官・正官（責任・圧力）', weak: 'プレッシャーになる', strong: 'やりがいになる' }
 };
+/* 通変星ひとつずつの、身弱／身強での出方（グループ表に追加で出す） */
+var HENSEI_STRENGTH_ONE = {
+  '印綬': { weak: '素直な学びや愛情に守られる。資格・勉強が力になる', strong: '甘えやすく、動くのが遅くなる。守られすぎ' },
+  '偏印': { weak: '独特な発想や直感が支えになる。ひらめきで救われる', strong: '考えすぎ・こじらせ。変わり者に寄りやすい' },
+  '比肩': { weak: '対等な仲間が支えてくれる。自立心が力になる', strong: '頑固になり、意地の張り合いになりやすい' },
+  '劫財': { weak: '強引なくらい頼れる仲間。ただお金の持ち出しも', strong: 'ライバル意識が強く、奪い合い・お金の出入りが激しい' },
+  '食神': { weak: '楽しみすぎ・力の抜きすぎで、ゆるく消耗する', strong: '穏やかな才能が自然に発揮できる。食や楽しみが運に' },
+  '傷官': { weak: '神経をすり減らす。繊細さで消耗が大きい', strong: '鋭い才能・表現力が発揮できる。反骨が武器になる' },
+  '偏財': { weak: '手を広げすぎて背負いきれない。人付き合いで疲れる', strong: '商売・投資・人脈で稼げる。流動的なお金を活かせる' },
+  '正財': { weak: '責任感で抱え込みすぎる。堅実さが重荷になる', strong: '堅実に稼ぎ、貯められる。真面目さが信用になる' },
+  '偏官': { weak: '強い圧力に押される。競争や厳しい上司が負担', strong: '挑戦で燃える。行動力と度胸が武器になる' },
+  '正官': { weak: '規則や評価が重荷になる。真面目さで疲れる', strong: '地位・信用・評価につながる。役割がやりがいに' }
+};
 function henseiStrengthHTML(name, sk) {
   var d = HENSEI_STRENGTH_DESC[name];
   if (!d) return '';
   var isStrong = sk ? sk.isStrong : null;
+  var o = HENSEI_STRENGTH_ONE[name];
   function cell(label, text, on) {
     return '<div style="flex:1;min-width:0;padding:9px 10px;border-radius:10px;border:1px solid ' + (on ? 'var(--sk-gold-light)' : 'rgba(255,255,255,0.12)') + ';'
       + (on ? 'background:rgba(232,201,106,0.14);box-shadow:0 0 12px rgba(232,201,106,0.45);' : 'opacity:0.6;') + '">'
@@ -26429,6 +26443,8 @@ function henseiStrengthHTML(name, sk) {
     + '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin-bottom:2px;">身弱・身強での出方</div>'
     + '<div style="font-size:11px;color:var(--muted);margin-bottom:8px;">' + d.grp + (sk ? '　／　この命式は「' + sk.level + '」' : '') + '</div>'
     + '<div style="display:flex;gap:8px;">' + cell('身弱のとき', d.weak, isStrong === false) + cell('身強のとき', d.strong, isStrong === true) + '</div>'
+    + (o ? '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin:12px 0 6px;">「' + name + '」だけで見ると</div>'
+      + '<div style="display:flex;gap:8px;">' + cell('身弱のとき', o.weak, isStrong === false) + cell('身強のとき', o.strong, isStrong === true) + '</div>' : '')
     + '</div>';
 }
 function showTsuuhenseiReason(nik, pKan, pShi, name) {
