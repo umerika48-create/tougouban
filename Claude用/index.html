@@ -22601,7 +22601,7 @@ function renderResult(year_p, month_p, day_p, hour_p, birthStr, unknownTime, hid
     var shiName = SHI12[p.shi];
     var sc = shiClass(shiName);
     var kbOn = _kbShis.indexOf(p.shi) !== -1;
-    return "<td class=\"".concat(cols[i], " shi", kbOn ? " kuubo-on" : "", "\">\n        <span class=\"shi-pill ").concat(sc, "\" onclick=\"openShiPanel('").concat(shiName, "',").concat(i, ",'").concat(day_p ? KAN10[day_p.kan] : "", "')\">").concat(shiName, "</span>").concat(kbOn ? '<span class="kuubo-mark" style="cursor:pointer;" onclick="event.stopPropagation();showKuuboPillar(' + i + ',\'' + shiName + '\')">空亡</span>' : '', "\n      </td>");
+    return "<td class=\"".concat(cols[i], " shi", kbOn ? " kuubo-on" : "", "\">\n        <span class=\"shi-pill ").concat(sc, "\" onclick=\"openShiPanel('").concat(shiName, "',").concat(i, ",'").concat(day_p ? KAN10[day_p.kan] : "", "')\">").concat(shiName, "</span>").concat(kbOn ? '<span class="kuubo-mark" style="cursor:pointer;" onclick="event.stopPropagation();showKuuboPillar(' + i + ',\'' + shiName + '\',' + nik + ',[' + [year_p ? year_p.kan : -1, month_p.kan, day_p.kan, hour_p ? hour_p.kan : -1].join(',') + '],[' + [year_p ? year_p.shi : -1, month_p.shi, day_p.shi, hour_p ? hour_p.shi : -1].join(',') + '])">空亡</span>' : '', "\n      </td>");
   }).join(''), "\n  </tr>");
 
   // 5行目: 通変星（天干）
@@ -26362,6 +26362,17 @@ function _rebuildPillarsForEngine(nik, pKan, pShi) {
 
 /* 月柱の通変星★評価をタップした時の、個別の判定理由ミニパネル */
 /* 友達全員の命式を調べて、年柱・月柱・時柱に空亡がある人を一覧にする（0時／23時の両方を見る） */
+/* 空亡検索の一覧に出す、ちいさな命式（年・月・日・時の干支。空亡の柱を色で目立たせる） */
+function kuuboMeishikiHTML(r, hiIdx) {
+  var ps = [r.year_p, r.month_p, r.day_p, r.hour_p], nm = ['年', '月', '日', '時'], h = '<div style="display:flex;gap:6px;margin-top:5px;">', t;
+  for (t = 0; t < 4; t++) {
+    var q = ps[t], hi = (t === hiIdx);
+    h += '<div style="flex:1;text-align:center;border-radius:8px;padding:3px 0;border:1px solid ' + (hi ? '#ff9d5c' : 'rgba(255,255,255,0.15)') + ';' + (hi ? 'background:rgba(255,157,92,0.12);' : '') + '">'
+      + '<div style="font-size:9px;color:var(--muted);">' + nm[t] + '柱' + (hi ? ' 空亡' : '') + '</div>'
+      + '<div style="font-size:15px;font-weight:700;line-height:1.3;">' + (q ? KAN10[q.kan] + SHI12[q.shi] : '？') + '</div></div>';
+  }
+  return h + '</div>';
+}
 function showFriendsWithKuubo() {
   var groups = { 0: [], 1: [], 3: [] }, modes = [false, true], m, i, seen = {};
   var labels = { 0: '年柱', 1: '月柱', 3: '時柱' };
@@ -26378,7 +26389,7 @@ function showFriendsWithKuubo() {
         var key = pp[0] + '|' + r.name + '|' + SHI12[pp[1].shi];
         if (seen[key]) return;
         seen[key] = 1;
-        groups[pp[0]].push({ name: r.name, shi: SHI12[pp[1].shi], mode: modes[m] ? (FRIEND_DATA[i].time ? '23時の場合' : '時刻不明・23時の場合') : '' });
+        groups[pp[0]].push({ name: r.name, shi: SHI12[pp[1].shi], mode: modes[m] ? (FRIEND_DATA[i].time ? '23時の場合' : '時刻不明・23時の場合') : '', meishiki: kuuboMeishikiHTML(r, pp[0]) });
       });
     }
   }
@@ -26390,7 +26401,7 @@ function showFriendsWithKuubo() {
     if (!groups[k].length) html += '<div style="font-size:12px;color:var(--muted);">いません</div>';
     groups[k].forEach(function (x) {
       html += '<div style="padding:5px 0;border-top:1px solid rgba(255,255,255,0.08);font-size:13px;"><b>' + x.name + '</b>　「' + x.shi + '」'
-        + (x.mode ? ' <span style="font-size:10px;color:#ff9d5c;">' + x.mode + '</span>' : '') + '</div>';
+        + (x.mode ? ' <span style="font-size:10px;color:#ff9d5c;">' + x.mode + '</span>' : '') + x.meishiki + '</div>';
     });
   });
   html += '<div style="font-size:11px;color:var(--muted);margin-top:10px;">のべ' + total + '件</div>';
@@ -26445,6 +26456,23 @@ function showZouganStar(nik, pKan, pShi, name, role, pillarIdx) {
     + henseiStrengthHTML(name, sk, pillarIdx, true);
   showModal(html);
 }
+/* 空亡の十二支の五行が、力になる五行（用神）と同じかどうか */
+var SHI_EL = { '子': '水', '丑': '土', '寅': '木', '卯': '木', '辰': '土', '巳': '火', '午': '火', '未': '土', '申': '金', '酉': '金', '戌': '土', '亥': '水' };
+function kuuboYongHTML(shiName, nik, pKan, pShi) {
+  if (nik === undefined || !pKan) return '';
+  try {
+    var pillars = _rebuildPillarsForEngine(nik, pKan, pShi);
+    var ye = calcYongElement(nik, pillars, calcTsuuhenseiEngine(nik, pillars));
+    var el = SHI_EL[shiName], msg, col;
+    if (el === ye.top) { msg = '空亡の五行と同じです。助けになる力が出にくく、空亡の影響が強めに出やすいです。'; col = '#ff8a8a'; }
+    else if (el === ye.second) { msg = '空亡の五行は、次点の五行と同じです。影響はやや出やすいです。'; col = '#ffb86b'; }
+    else { msg = '空亡の五行とはちがいます。助けになる力は残るので、空亡の影響はおさえられやすいです。'; col = '#7ee787'; }
+    return '<div style="margin-top:12px;padding:10px 12px;border-radius:10px;border:1px solid ' + col + ';">'
+      + '<div style="font-size:12px;font-weight:700;color:' + col + ';margin-bottom:4px;">🌿 力になる五行（用神）との関係</div>'
+      + '<div style="font-size:13px;line-height:1.8;color:var(--text);">空亡の「' + shiName + '」の五行：' + el + '<br>力になる五行：' + ye.top + '（次点：' + ye.second + '）</div>'
+      + '<div style="font-size:13px;line-height:1.8;color:var(--text);margin-top:4px;">' + msg + '</div></div>';
+  } catch (e) { return ''; }
+}
 /* 空亡の印をタップした時：その柱の状況に合わせた説明（年柱・月柱・時柱で違う） */
 var KUUBO_PILLAR_DESC = {
   0: { who: '生まれた家・親・目上の人・ご先祖', mean: '家や親、目上の人とのご縁が「うすく」感じやすい柱です。',
@@ -26479,7 +26507,7 @@ var KUUBO_ENV = {
   1: { '子': '情報や学びの多い職場とのご縁がうすい。頭で考える仕事が定まりにくい', '丑': '堅実で地道な職場とのご縁がうすい。コツコツ型の評価を受けにくい', '寅': '行動的で新しいことの多い職場とのご縁がうすい。独立や起業が定まりにくい', '卯': '人づきあいのおだやかな職場とのご縁がうすい。同僚との縁が変わりやすい', '辰': '規模が大きく変化の多い職場とのご縁がうすい。大きな組織に落ち着きにくい', '巳': '専門や技術の職場とのご縁がうすい。専門職が定まりにくい', '午': '華やかで活気のある職場とのご縁がうすい。表舞台の役が定まりにくい', '未': '世話や支えの職場とのご縁がうすい。人を支える役が報われにくい', '申': '変化が多く技術のいる職場とのご縁がうすい。職を変えやすい', '酉': 'きちんとして洗練された職場とのご縁がうすい。ルールの合う職場が定まりにくい', '戌': '責任や規律の強い職場とのご縁がうすい。組織にしばられにくい', '亥': '自由で流れの多い職場とのご縁がうすい。働き方が定まりにくい' },
   3: { '子': '学びや情報にかこまれた晩年とのご縁がうすい。子どもとは考え方が合いにくいこともある', '丑': '堅実で安定した晩年のイメージがつかみにくい。子どもは、のんびり育つ', '寅': 'にぎやかで活動的な晩年とのご縁がうすい。子どもは自立が早い', '卯': 'おだやかで人にかこまれた晩年のイメージがつかみにくい。子どもとの距離を感じやすい', '辰': '大きな夢のある晩年とのご縁がうすい。晩年の目標が定まりにくい', '巳': '静かに専門を深める晩年が定まりにくい。子どもとは、ほどよい距離', '午': '華やかで活気ある晩年とのご縁がうすい。子どもとは熱が空まわりしやすい', '未': '家庭的でゆったりした晩年のイメージがつかみにくい。子どもの世話が報われにくく感じる', '申': '変化の多い晩年になりやすい。子どもとも、動きが多い', '酉': 'きちんとした晩年とのご縁がうすい。子どもに完ぺきを求めすぎない', '戌': '責任を背負う晩年とのご縁がうすい。子どもを守りすぎない', '亥': '自由でのびのびした晩年になりやすい。子どもとは、ゆるい関係' }
 };
-function showKuuboPillar(i, shiName) {
+function showKuuboPillar(i, shiName, nik, pKan, pShi) {
   var d = KUUBO_PILLAR_DESC[i];
   if (!d) return;
   var labels = ['年柱', '月柱', '日柱', '時柱'];
@@ -26501,6 +26529,7 @@ function showKuuboPillar(i, shiName) {
           + '<div style="font-size:13px;line-height:1.8;color:var(--text);margin-top:4px;">🙋 自分に出やすいこと：' + m[1] + '</div>'
           + '<div style="font-size:13px;line-height:1.8;color:var(--text);margin-top:4px;">コツ：' + m[2] + '</div></div>';
       })() : '');
+  html += kuuboYongHTML(shiName, nik, pKan, pShi);
   showModal(html);
 }
 /* 通変星 × 身弱／身強 の出方（★タップの詳細に出す。その人の身強・身弱のほうを光らせる） */
