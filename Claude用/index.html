@@ -1960,7 +1960,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-24 四柱推命Option：年柱の通変星／初対面の印象：比肩・劫財／23時0時の行に「入力へ」「年運サイクルへ」ボタン／年運サイクルにも移動ボタン／年柱・時柱にも★評価／相手を入れて鑑定したら複数人メンバーに追加／複数人メンバーを3段に／人を複数チェックしてまとめて追加／友達一覧：時間不明に⚠️／時間確定の人も0時・23時を見るだけ切替／月支に合う職業・仕事／命式に身強身弱・格局・用神のまとめと用神タブ・十神の偏り／名前の横に強・弱ラベル／日干ごとの持ち味と向く仕事／柱ごとの仕事の読み方（通変星・蔵干星）／月柱の地支は「環境・職業の軸」と表記／地支パネルの一番上に環境・本音の説明／適職に月支の環境／適職の出現度は月柱だけで計算</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-25 追加した項目を上に・移動できる／適職は月柱で計算</span>
   </footer>
 </div>
 
@@ -27389,6 +27389,8 @@ var TEXTEDIT = (function () {
     var t = ev.target;
     if (!t || !t.closest) return;
     if (t.closest('#te-overlay') || t.closest('#cl-colwin') || t.closest('#cl-cwin') || t.closest('#hjEdit') || t.closest('.hj-fold-arrow') || t.closest('#te-fab') || t.closest('#te-bar') || t.closest('#te-toast')) return;
+    // 「＋項目を追加」などのボタンと、足した項目の入力画面は、文章の編集にしない
+    if (t.closest('.cl-add') || t.closest('#cl-xwin') || t.closest('.cl-xroot') || t.closest('.cl-xadded') || t.closest('.hj-tab')) return;
     var m = findMatch(t);
     if (!m) return;       // 編集できる文章ではない → ふだんどおりの動作（パネルを開くなど）
     ev.preventDefault();
@@ -27754,8 +27756,8 @@ var CUSTOMLABEL = (function () {
       var tbtn = '', tpane = '', existing = d.querySelector('.hj-tabwrap');
       var base = existing ? existing.querySelectorAll('.hj-tab').length : 0;
       for (i = 0; i < tabs.length; i++) {
-        tbtn += '<button type="button" class="hj-tab' + ((!existing && i === 0) ? ' on' : '') + '" onclick="hjTab(this,' + (base + i) + ')">' + esc(tabs[i].title) + '</button>';
-        tpane += '<div class="hj-pane' + ((!existing && i === 0) ? ' on' : '') + '">' + extraBodyHTML(tabs[i])
+        tbtn += '<button type="button" class="hj-tab' + (existing ? ' cl-xadded' : '') + ((!existing && i === 0) ? ' on' : '') + '" onclick="hjTab(this,' + (base + i) + ')">' + esc(tabs[i].title) + '</button>';
+        tpane += '<div class="hj-pane' + (existing ? ' cl-xadded' : '') + ((!existing && i === 0) ? ' on' : '') + '">' + extraBodyHTML(tabs[i])
           + '<div class="cl-add" style="margin-top:6px;"><span data-act="xedit" data-xid="' + esc(tabs[i].id) + '" style="cursor:pointer;font-size:11px;color:#e8c96a;">✏️ このタブを編集</span></div></div>';
       }
       if (existing) {
@@ -27975,7 +27977,24 @@ var CUSTOMLABEL = (function () {
     };
   }
   /* 足した項目は、パネルを開き直したときに反映される（タブは既存のタブ群の中に入るため、その場では作り直さない） */
-  function redecoratePanel() {}
+  // 保存・削除のあと、開いているパネルをその場で描き直す
+  function redecoratePanel() {
+    var d = document.getElementById('hjDesc');
+    if (!d || !d.querySelector('.cl-xroot')) return;
+    var wrap = d.querySelector('.hj-tabwrap'), onIdx = -1, i;
+    if (wrap) {
+      var btns = wrap.querySelectorAll('.hj-tab');
+      for (i = 0; i < btns.length; i++) if (/(^| )on( |$)/.test(btns[i].className)) onIdx = i;
+    }
+    var old = d.querySelectorAll('.cl-xadded, .cl-xroot');
+    for (i = 0; i < old.length; i++) if (old[i].parentNode) old[i].parentNode.removeChild(old[i]);
+    decoratePanel();
+    wrap = d.querySelector('.hj-tabwrap');
+    if (wrap && onIdx >= 0) {
+      var now = wrap.querySelectorAll('.hj-tab');
+      if (now.length) hjTab(now[Math.min(onIdx, now.length - 1)], Math.min(onIdx, now.length - 1));
+    }
+  }
 
   function openExtraEditor(pkey, xid) {
     var arr = (state.data.extras && state.data.extras[pkey]) || [], cur = null, i;
@@ -28001,7 +28020,7 @@ var CUSTOMLABEL = (function () {
         for (j = 0; j < list.length; j++) if (cur && list[j].id === cur.id) hit = j;
         var item = { id: cur ? cur.id : newId('x'), type: type, title: title, text: text };
         if (hit >= 0) list[hit] = item; else list.push(item);
-      }, '保存しました。パネルを閉じて開き直すと反映されます').then(function (ok) { if (ok) closeWin('cl-xwin'); });
+      }, '保存しました').then(function (ok) { if (ok) closeWin('cl-xwin'); });
     };
     var del = document.getElementById('cl-xdel');
     if (del) del.onclick = function () {
@@ -28009,7 +28028,7 @@ var CUSTOMLABEL = (function () {
       mutate(function (d) {
         d.extras[pkey] = (d.extras[pkey] || []).filter(function (x) { return x.id !== cur.id; });
         if (!d.extras[pkey].length) delete d.extras[pkey];
-      }, '削除しました。パネルを閉じて開き直すと反映されます').then(function (ok) { if (ok) closeWin('cl-xwin'); });
+      }, '削除しました').then(function (ok) { if (ok) closeWin('cl-xwin'); });
     };
   }
 
