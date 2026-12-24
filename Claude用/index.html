@@ -1960,7 +1960,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-24 四柱推命Option：年柱の通変星／初対面の印象：比肩・劫財／23時0時の行に「入力へ」「年運サイクルへ」ボタン／年運サイクルにも移動ボタン／年柱・時柱にも★評価／相手を入れて鑑定したら複数人メンバーに追加</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-24 四柱推命Option：年柱の通変星／初対面の印象：比肩・劫財／23時0時の行に「入力へ」「年運サイクルへ」ボタン／年運サイクルにも移動ボタン／年柱・時柱にも★評価／相手を入れて鑑定したら複数人メンバーに追加／複数人メンバーを3段に</span>
   </footer>
 </div>
 
@@ -19040,7 +19040,7 @@ function syncFriendDataFromServer(manual){
    - グローバル名は、✏️編集モード（大文字の名前を走査する）に拾われないよう、小文字始まりにしている */
 var personSwitch = (function(){
   var KEY = 'tougouban-people-switch';
-  var st = { list: [], cfg: { rows: ['', ''], marks: {}, pl: {} }, collapsed: false, dragging: false, active: '', edit: false, form: false, msg: '', pending: [], base: null, busy: false, again: false, syncText: '', lastPull: 0 };
+  var st = { list: [], cfg: { rows: ['', '', ''], marks: {}, pl: {} }, collapsed: false, dragging: false, active: '', edit: false, form: false, msg: '', pending: [], base: null, busy: false, again: false, syncText: '', lastPull: 0 };
   var API = '/api/people';
 
   function esc(s){
@@ -19061,6 +19061,7 @@ var personSwitch = (function(){
     st.list = [{ id: 'self', name: '自分', src: 'manual', text: (t && t.value) ? t.value : '' }];
     st.active = 'self';
   }
+  function rowOf(it){ return (it && it.row === 1) ? 1 : ((it && it.row === 2) ? 2 : 0); }
   function normCfg(c){
     var r = (c && c.rows && c.rows.length !== undefined) ? c.rows : [];
     var mk = {}, key, n = 0;
@@ -19075,11 +19076,11 @@ var personSwitch = (function(){
     if(c && c.pl && typeof c.pl === 'object'){
       for(key in c.pl){
         if(!Object.prototype.hasOwnProperty.call(c.pl, key)) continue;
-        if(c.pl[key] !== 1 || String(key).length > 60 || n2 >= 300) continue;
-        pl[key] = 1; n2++;
+        if((c.pl[key] !== 1 && c.pl[key] !== 2) || String(key).length > 60 || n2 >= 300) continue;
+        pl[key] = c.pl[key]; n2++;
       }
     }
-    return { rows: [String(r[0] || '').slice(0, 20), String(r[1] || '').slice(0, 20)], marks: mk, pl: pl };
+    return { rows: [String(r[0] || '').slice(0, 20), String(r[1] || '').slice(0, 20), String(r[2] || '').slice(0, 20)], marks: mk, pl: pl };
   }
   /* 人ごとの「覚え」のキー：友達データ帳の人はID、それ以外は名前。リストから外しても・リセットしても、この覚えは残る */
   function markKey(it){
@@ -19177,7 +19178,7 @@ var personSwitch = (function(){
       var mvIt = null, rest = [];
       for(i = 0; i < list.length; i++){ if(list[i].id === op.id) mvIt = list[i]; else rest.push(list[i]); }
       if(!mvIt) return list;
-      mvIt.row = (op.row === 1) ? 1 : 0;
+      mvIt.row = (op.row === 1) ? 1 : ((op.row === 2) ? 2 : 0);
       var at = -1;
       for(i = 0; i < rest.length; i++){ if(rest[i].id === op.anchor){ at = i; break; } }
       if(at < 0) rest.push(mvIt);
@@ -19213,7 +19214,7 @@ var personSwitch = (function(){
       } else if(ops[i].pk !== undefined){
         var pp = {}, k2;
         for(k2 in r.pl){ if(Object.prototype.hasOwnProperty.call(r.pl, k2)) pp[k2] = r.pl[k2]; }
-        if(ops[i].pv === 1) pp[ops[i].pk] = 1; else delete pp[ops[i].pk];
+        if(ops[i].pv === 1 || ops[i].pv === 2) pp[ops[i].pk] = ops[i].pv; else delete pp[ops[i].pk];
         r = normCfg({ rows: r.rows, marks: r.marks, pl: pp });
       } else if(ops[i].rows !== undefined){
         r = normCfg({ rows: ops[i].rows, marks: r.marks, pl: r.pl });
@@ -19230,7 +19231,7 @@ var personSwitch = (function(){
     }
     for(i = 0; i < st.list.length; i++){
       k = markKey(st.list[i]);
-      if(st.list[i].row === 1 && k && st.cfg.pl[k] !== 1) ops.push({ t: 'cfg', pk: k, pv: 1 });
+      if((st.list[i].row === 1 || st.list[i].row === 2) && k && st.cfg.pl[k] !== st.list[i].row) ops.push({ t: 'cfg', pk: k, pv: st.list[i].row });
     }
     if(!ops.length) return;
     st.cfg = applyCfg(st.cfg, ops);
@@ -19295,14 +19296,14 @@ var personSwitch = (function(){
       }
       if(op.t === 'add' && op.item && op.item.row === undefined){
         var _pk = markKey(op.item);
-        if(_pk && st.cfg.pl && st.cfg.pl[_pk] === 1) op.item.row = 1;   /* 2段目に置いていた人は、入れ直しても2段目に戻す */
+        if(_pk && st.cfg.pl && (st.cfg.pl[_pk] === 1 || st.cfg.pl[_pk] === 2)) op.item.row = st.cfg.pl[_pk];   /* 2・3段目に置いていた人は、入れ直しても同じ段に戻す */
       }
       st.list = applyOp(st.list, op);
       if(op.t === 'mv'){
         var _vi = null, _w;
         for(_w = 0; _w < st.list.length; _w++){ if(st.list[_w].id === op.id) _vi = st.list[_w]; }
         if(_vi){
-          var _vop = { t: 'cfg', pk: markKey(_vi), pv: (_vi.row === 1) ? 1 : 0 };
+          var _vop = { t: 'cfg', pk: markKey(_vi), pv: (_vi.row === 1) ? 1 : ((_vi.row === 2) ? 2 : 0) };
           st.cfg = applyCfg(st.cfg, [_vop]);
           st.pending.push(_vop);
         }
@@ -19365,9 +19366,9 @@ var personSwitch = (function(){
   }
   /* 2段ぶんのHTML。compact=命式カード内（名前の変更・外すボタンは出さない） */
   function rowsHTML(compact){
-    var rows = [[], []], i, r, h = '';
-    for(i = 0; i < st.list.length; i++){ rows[st.list[i].row === 1 ? 1 : 0].push(i); }
-    for(r = 0; r < 2; r++){
+    var rows = [[], [], []], i, r, h = '';
+    for(i = 0; i < st.list.length; i++){ rows[rowOf(st.list[i])].push(i); }
+    for(r = 0; r < 3; r++){
       var label = st.cfg.rows[r] || '';
       var show = (r === 0) || rows[r].length > 0 || !!label || (!compact && st.edit);
       h += '<div class="psw-rowwrap" data-row="' + r + '" style="' + (show ? '' : 'display:none;') + 'margin-bottom:4px;">';
@@ -19588,7 +19589,7 @@ var personSwitch = (function(){
     var v = prompt((r + 1) + '段目の名前（例：家族、お客様）\n空にすると名前なしになります', cur);
     if(v === null) return;
     v = String(v).replace(/^\s+|\s+$/g, '').slice(0, 20);
-    var rows = [st.cfg.rows[0], st.cfg.rows[1]];
+    var rows = [st.cfg.rows[0], st.cfg.rows[1], st.cfg.rows[2]];
     rows[r] = v;
     mutate({ t: 'cfg', rows: rows });
   }
@@ -19678,12 +19679,12 @@ var personSwitch = (function(){
     if(commit && it && tg){
       if(tg.kind === 'chip'){
         var tIt = st.list[tg.idx];
-        if(tIt) mutate({ t: 'mv', id: it.id, row: (tIt.row === 1 ? 1 : 0), anchor: tIt.id, after: tg.after });
+        if(tIt) mutate({ t: 'mv', id: it.id, row: rowOf(tIt), anchor: tIt.id, after: tg.after });
         else render();
       } else {
         /* 段の空いている所へ：その段の一番うしろ */
         var last = null, k;
-        for(k = 0; k < st.list.length; k++){ if((st.list[k].row === 1 ? 1 : 0) === tg.row && st.list[k].id !== it.id) last = st.list[k]; }
+        for(k = 0; k < st.list.length; k++){ if(rowOf(st.list[k]) === tg.row && st.list[k].id !== it.id) last = st.list[k]; }
         mutate({ t: 'mv', id: it.id, row: tg.row, anchor: last ? last.id : '', after: true });
       }
     } else { render(); }

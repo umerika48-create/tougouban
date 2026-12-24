@@ -36,8 +36,8 @@
 //  書き込みの直前の内容は、日時つきのバックアップに残す（直近20件）
 //
 // 【人の切り替えリスト】（統合アプリの「👤 人を切り替える」のタブ。1つのキーに全部入れる）
-//  GET  /api/people         … { data: { list: [...], cfg: { rows: [段1の名前, 段2の名前] } }, updatedAt }（まだ無ければ data は null）
-//                             list の各人は row（0=1段目, 1=2段目）を持つ
+//  GET  /api/people         … { data: { list: [...], cfg: { rows: [段1の名前, 段2の名前, 段3の名前] } }, updatedAt }（まだ無ければ data は null）
+//                             list の各人は row（0=1段目, 1=2段目, 2=3段目）を持つ
 //  POST /api/people/set     … body: { list, cfg, base }。base は直前に読んだ updatedAt。
 //                             別の端末が先に更新していたら 409（クライアントが読み直して、自分の操作をやり直す）
 //  書き込みの直前の内容は、日時つきのバックアップに残す（直近20件）
@@ -265,7 +265,7 @@ function validatePeopleList(list) {
       time: str(p.time, 10, '時刻'),
       place: str(p.place, 60, '出生地'),
       text: str(p.text, 100, '入力'),
-      row: (p.row === 1) ? 1 : 0,
+      row: (p.row === 1) ? 1 : ((p.row === 2) ? 2 : 0),
       mark: (p.mark === '\u2600\uFE0F' || p.mark === '\uD83C\uDF19' || p.mark === '\u2753') ? p.mark : '',
     };
   });
@@ -288,11 +288,11 @@ function validatePeopleCfg(cfg) {
   if (cfg && cfg.pl && typeof cfg.pl === 'object' && !Array.isArray(cfg.pl)) {
     let n = 0;
     for (const k of Object.keys(cfg.pl)) {
-      if (n >= 300 || k.length > 60 || cfg.pl[k] !== 1) continue;
-      pl[k] = 1; n++;
+      if (n >= 300 || k.length > 60 || (cfg.pl[k] !== 1 && cfg.pl[k] !== 2)) continue;
+      pl[k] = cfg.pl[k]; n++;
     }
   }
-  return { rows: [one(rows[0]), one(rows[1])], marks, pl };
+  return { rows: [one(rows[0]), one(rows[1]), one(rows[2])], marks, pl };
 }
 
 /* ---------- ルーティング ---------- */
