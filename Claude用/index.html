@@ -1960,7 +1960,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-24 四柱推命Option：年柱の通変星／初対面の印象：比肩・劫財／23時0時の行に「入力へ」「年運サイクルへ」ボタン／年運サイクルにも移動ボタン／年柱・時柱にも★評価／相手を入れて鑑定したら複数人メンバーに追加／複数人メンバーを3段に／人を複数チェックしてまとめて追加</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-24 四柱推命Option：年柱の通変星／初対面の印象：比肩・劫財／23時0時の行に「入力へ」「年運サイクルへ」ボタン／年運サイクルにも移動ボタン／年柱・時柱にも★評価／相手を入れて鑑定したら複数人メンバーに追加／複数人メンバーを3段に／人を複数チェックしてまとめて追加／友達一覧：時間不明に⚠️</span>
   </footer>
 </div>
 
@@ -6115,7 +6115,7 @@ function showHenseiTagPopup(tagKey) {
           }
         }
       }
-      var hLbl = n + hSeasonSuffix;
+      var hLbl = n + ((fd && (!fd.time || fd.timeUnknown)) ? '⚠️' : '') + hSeasonSuffix;   /* 時間不明の人は、どの一覧でも⚠️ */
       var hItemStyle = hSeasonStyle || 'background:rgba(184,150,46,0.08);border:1px solid rgba(184,150,46,0.2);color:var(--text);';
       html += '<div class="sfp-item" data-name="' + n.replace(/"/g,'&quot;') + '" data-unknown="false" data-plain="1" style="padding:10px 14px;margin-bottom:6px;border-radius:10px;' + hItemStyle + 'cursor:pointer;font-size:14px;">' + hLbl + '</div>';
     }
