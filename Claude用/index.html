@@ -22534,6 +22534,7 @@ function buildPillarCell(pillar, colClass, nichikan_idx, label){
 function _toConsumableArray(r) { return Array.isArray(r) ? r.slice() : []; }
 function renderResult(year_p, month_p, day_p, hour_p, birthStr, unknownTime, hideTabs, personName) {
   var nik = day_p.kan; // 日干インデックス
+  if (!personName) { window._nenchuNow = { nik: nik, kan: year_p.kan, shi: year_p.shi }; }
   var pillars = [year_p, month_p, day_p, hour_p];
   var labels = ['年柱', '月柱', '日柱', '時柱'];
   var cols = ['year', 'month', 'day-pillar-col', 'hour'];
@@ -25705,10 +25706,54 @@ function openPillarPanel(colIdx){
   var descHTML = info.rows.map(function(r){
     return '<span style="color:var(--sk-silver-dim);font-size:0.7rem;margin-right:0.4rem;">' + r[0] + '</span>' + r[1];
   }).join('<br>');
-  document.getElementById('hjDesc').innerHTML = descHTML;
+  if(colIdx === 0 && window._nenchuNow){
+    hjRender({ tabs: [ { t:'説明', html: descHTML }, { t:'年柱の読み方', html: nenchuYomiHTML() } ] });
+  } else {
+    document.getElementById('hjDesc').innerHTML = descHTML;
+  }
   document.getElementById('hjContext').textContent = '';
   document.getElementById('hjPanel').classList.add('open');
   document.getElementById('hjOverlay').classList.add('open');
+}
+
+/* 年柱の読み方タブ：日干×年柱の「表（天干）」と「奥（蔵干の正気）」の星から、ひとことを作る */
+var NENCHU_OMOTE = {
+  '比肩':'自分と似たタイプの、対等で自立を大事にする家',
+  '劫財':'きょうだいや周りと、競い合い・分け合う環境',
+  '食神':'のびのび楽しく、自由に育つ家',
+  '傷官':'感性が鋭く、自己主張や反発心が出やすい環境',
+  '偏財':'自由で、お金や人の出入りが多い家',
+  '正財':'堅実で、現実的な家',
+  '偏官':'勢いが強く、少し厳しめの家',
+  '正官':'ルールがはっきりした、きちんとした家',
+  '偏印':'型にはまらない教育や、変わった環境',
+  '正印':'愛情をかけて、大事に守られる家'
+};
+var NENCHU_OKU = {
+  '比肩':'自立心が強く、頑固なところ',
+  '劫財':'負けず嫌いで、人に分けたい気持ち',
+  '食神':'楽しむ力と、のんびりした心',
+  '傷官':'繊細で、感受性や表現欲が強いところ',
+  '偏財':'行動派で、お金や人への関心',
+  '正財':'現実的で、コツコツ進める力',
+  '偏官':'挑戦やプレッシャーを受けやすいところ',
+  '正官':'まじめで、責任感が強いところ',
+  '偏印':'独学やひらめきを好み、ひとりの時間が必要なところ',
+  '正印':'守られたい気持ちと、学ぶ心'
+};
+function nenchuYomiHTML(){
+  var c = window._nenchuNow;
+  if(!c) return '';
+  var omote = calcHensei(c.nik, c.kan);
+  var okuIdx = ZOUGAN[c.shi][2];
+  var oku = calcHensei(c.nik, okuIdx);
+  var h = '<div class="hj-box"><div class="hj-bt">' + KAN10[c.kan] + SHI12[c.shi] + '（日干：' + KAN10[c.nik] + '）</div>'
+    + '<div class="hj-p"><b>表（天干 ' + KAN10[c.kan] + '）：' + omote + '</b><br>' + (NENCHU_OMOTE[omote] || '') + '</div>'
+    + '<div class="hj-p"><b>奥（蔵干の正気 ' + KAN10[okuIdx] + '）：' + oku + '</b><br>奥にあるのは、' + (NENCHU_OKU[oku] || '') + '</div></div>'
+    + '<div class="hj-box"><div class="hj-bt">ひとこと</div>'
+    + '<div class="hj-p">' + (NENCHU_OMOTE[omote] || '') + '。奥には、' + (NENCHU_OKU[oku] || '') + 'があります。</div></div>'
+    + '<div class="hj-p" style="color:var(--muted);font-size:11px;">一般的な読み方です。★が弱い星は薄く出ます。負担・味方で、受け取り方の向きが変わります。</div>';
+  return h;
 }
 
 // 大運・年運の干支タップ（天干＋地支の複合解説）
