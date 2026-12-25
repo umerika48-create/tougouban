@@ -22585,7 +22585,7 @@ function renderResult(year_p, month_p, day_p, hour_p, birthStr, unknownTime, hid
   }).join(''), "\n  </tr>");
 
   // 2行目: 天干（タップで中央ポップアップ）
-  tableRows += "<tr>\n    <td class=\"col-label\" style=\"cursor:pointer;\" onclick=\"openRowLabelPanel('\u5929\u5E72')\">\u2460\u5929\u5E72</td>\n    ".concat(pillars.map(function (p, i) {
+  tableRows += "<tr>\n    <td class=\"col-label\" style=\"cursor:pointer;\" onclick=\"openRowLabelPanel('\u5929\u5E72')\">\u2460\u5929\u5E72<span style=\"display:block;font-size:0.6rem;opacity:0.8;\">(表)</span></td>\n    ".concat(pillars.map(function (p, i) {
     if (!p) return "<td class=\"".concat(cols[i], " hour-col\" style=\"color:var(--sk-silver-dim);font-size:0.8rem;\">\u4E0D\u660E</td>");
     var kc = kanClass(p.kan);
     var dayEx = i === 2 ? ' day' : '';
@@ -22664,7 +22664,7 @@ function renderResult(year_p, month_p, day_p, hour_p, birthStr, unknownTime, hid
       + '<div>' + _tieBadgeSpans + '</div>'
       + '</div>';
   }
-  tableRows += "<tr>\n    <td class=\"col-label\" style=\"cursor:pointer;\" onclick=\"openRowLabelPanel('\u901A\u5909\u661F')\">\u2461\u901A\u5909\u661F</td>\n    ".concat(hensei.map(function (h, i) {
+  tableRows += "<tr>\n    <td class=\"col-label\" style=\"cursor:pointer;\" onclick=\"openRowLabelPanel('\u901A\u5909\u661F')\">\u2461\u901A\u5909\u661F<span style=\"display:block;font-size:0.6rem;opacity:0.8;\">(表)</span></td>\n    ".concat(hensei.map(function (h, i) {
     if (!pillars[i]) return "<td class=\"".concat(cols[i], " hour-col hensei-cell\">\u2014</td>");
     var dayStyle = i === 2 ? 'color:var(--sk-gold-light);font-weight:500;' : '';
     var ctx = pillarLabels[i] + 'の通変星';
@@ -22694,7 +22694,7 @@ function renderResult(year_p, month_p, day_p, hour_p, birthStr, unknownTime, hid
   var zgPW = function (z, i) { return powerLineHTML(nik, [year_p ? year_p.kan : -1, month_p.kan, day_p.kan, hour_p ? hour_p.kan : -1], [year_p ? year_p.shi : -1, month_p.shi, day_p.shi, hour_p ? hour_p.shi : -1], 'zougan', i, KAN10.indexOf(z.kan), z.role, z.hensei); };
   var zgPM = function (hn) { var pm = henseiPlusMinus(hn, _zgStrong); return pm === null ? '' : '<br><span style="display:inline-block;margin-top:2px;padding:0 7px;border-radius:9px;border:1px solid ' + (pm ? '#7ee787' : '#ff8a8a') + ';font-size:10px;font-weight:700;color:' + (pm ? '#7ee787' : '#ff8a8a') + ';">' + (pm ? '＋ 味方' : '－ 負担') + '</span>'; };
   // 6行目: 蔵干通変星
-  tableRows += "<tr>\n    <td class=\"col-label\" style=\"cursor:pointer;\" onclick=\"openRowLabelPanel('\u8535\u5E72\u661F')\">\u2462\u8535\u5E72\u661F</td>\n    ".concat(zgHensei.map(function (z, i) {
+  tableRows += "<tr>\n    <td class=\"col-label\" style=\"cursor:pointer;\" onclick=\"openRowLabelPanel('\u8535\u5E72\u661F')\">\u2462\u8535\u5E72\u661F<span style=\"display:block;font-size:0.6rem;opacity:0.8;\">(根)</span></td>\n    ".concat(zgHensei.map(function (z, i) {
     if (!z) return "<td class=\"".concat(cols[i], " zougan-cell hour-col\">\u2014</td>");
     return "<td class=\"".concat(cols[i], " zougan-cell\">").concat(z.map(function (s) {
       var _ctx = pillarLabels[i] + '\u306E\u8535\u5E72\u661F\uFF08' + s.role + '\uFF09';
@@ -26521,7 +26521,7 @@ function starPowerCalc(nik, pKan, pShi, kind, idx, starKan, role) {
     else parts.push(['天干に同じ五行が出ていない', '0']);
   }
   var mz = ZOUGAN[pShi[1]], mk = mz ? mz[2] : null;
-  if (mk !== null && mk !== undefined && KAN_GOGYO[mk] === el) { total += 1; parts.push(['月支が同じ五行で後押し', '+1']); }
+  if (mk !== null && mk !== undefined && KAN_GOGYO[mk] === el) { total += 2; parts.push(['月支が同じ五行で後押し（季節の応援は重い）', '+2']); }
   else parts.push(['月支の後押しはない', '0']);
   var dayOff = -1, n;
   for (n = 0; n < 60; n++) { if (n % 10 === pKan[2] && n % 12 === pShi[2]) { dayOff = n; break; } }
