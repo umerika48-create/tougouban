@@ -1968,7 +1968,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-25 命式表・年運・月運に空亡の印／追加した項目を上に・移動できる／適職は月柱で計算／月支の環境・本音を地支パネルと適職に追加（短い文）／「生まれた時間が確定しています」の説明を削除／格局に「大切にすること」／まとめを折りたたみに・月干の通変星を追加／月柱のまとめ・月柱の天干（表の顔）と通変星（働き方）を分けて表示／月柱のまとめを一文に／まとめの文に月干の印象を追加／仕事まわりを整理（ボタン3つ・言葉をやさしく）／強・弱のマークをタップで点数が見られる／相手を入れても複数人メンバーに自動で入らない／空亡の説明を分かりやすく／年柱の育ちの説明を分かりやすく（劫財・食神・偏財）／空亡・寅の説明／空亡「あなた」に例と注意を追加</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-25 命式表・年運・月運に空亡の印／追加した項目を上に・移動できる／適職は月柱で計算／月支の環境・本音を地支パネルと適職に追加（短い文）／「生まれた時間が確定しています」の説明を削除／格局に「大切にすること」／まとめを折りたたみに・月干の通変星を追加／月柱のまとめ・月柱の天干（表の顔）と通変星（働き方）を分けて表示／月柱のまとめを一文に／まとめの文に月干の印象を追加／仕事まわりを整理（ボタン3つ・言葉をやさしく）／強・弱のマークをタップで点数が見られる／相手を入れても複数人メンバーに自動で入らない／空亡の説明を分かりやすく／年柱の育ちの説明を分かりやすく（劫財・食神・偏財）／空亡・寅の説明／空亡「あなた」に例と注意を追加／出現度の見出しを柱に合わせた</span>
   </footer>
 </div>
 
@@ -26818,7 +26818,7 @@ function showTsuuhenseiReason(nik, pKan, pShi, name, pillarIdx) {
   if (!entry) return;
   var starText = new Array(entry.star + 1).join('★') + new Array(6 - entry.star).join('☆');
   var html =
-    '<div style="font-size:15px;font-weight:700;color:var(--sk-gold-light);margin-bottom:2px;">月柱「' + name + '」の出現度</div>' +
+    '<div style="font-size:15px;font-weight:700;color:var(--sk-gold-light);margin-bottom:2px;">' + (pillarIdx === 0 ? '年柱' : pillarIdx === 1 ? '月柱' : pillarIdx === 3 ? '時柱' : '') + '「' + name + '」の出現度</div>' +
     '<div style="font-size:16px;letter-spacing:2px;color:var(--sk-gold-light);margin-bottom:10px;">' + starText + '</div>' +
     '<div style="font-size:11px;color:var(--muted);margin-bottom:10px;">五行としての強さ・配置構造としての強さ・命式内での相対的な出現度を分けて判定しています。</div>' +
     buildTsuuhenseiReasonHTML(entry, results) +
