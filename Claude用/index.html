@@ -22681,7 +22681,7 @@ function renderResult(year_p, month_p, day_p, hour_p, birthStr, unknownTime, hid
     if (i !== 2 && h && _tsuByName[h]) {
       var _entry = _tsuByName[h];
       var _starText = new Array(_entry.star + 1).join('\u2605') + new Array(6 - _entry.star).join('\u2606');
-      starHtml = '<span onclick="event.stopPropagation();showTsuuhenseiReason(' + _engArgs + ',\'' + h + '\',' + i + ')" style="display:block;font-size:9px;letter-spacing:1px;color:var(--sk-gold-light);margin-top:2px;cursor:pointer;" title="タップで詳細を見る">' + (henseiPlusMinusBadge(h, _skP ? _skP.isStrong : window._lastIsShinkyou) || _starText) + '</span>';
+      starHtml = '<span onclick="event.stopPropagation();showTsuuhenseiReason(' + _engArgs + ',\'' + h + '\',' + i + ')" style="display:block;font-size:9px;letter-spacing:1px;color:var(--sk-gold-light);margin-top:2px;cursor:pointer;" title="タップで詳細を見る">' + (henseiPlusMinusBadge(h, _skP ? _skP.isStrong : window._lastIsShinkyou) || _starText) + '</span>' + powerLineHTML(nik, [year_p ? year_p.kan : -1, month_p.kan, day_p.kan, hour_p ? hour_p.kan : -1], [year_p ? year_p.shi : -1, month_p.shi, day_p.shi, hour_p ? hour_p.shi : -1], 'kan', i, pillars[i].kan, '', h);
     }
     return "<td class=\"".concat(cols[i], " hensei-cell\">\n        <span class=\"hj-pill\" onclick=\"openHenseiPanel('").concat(h, "','").concat(ctx, "')\" style=\"").concat(function () {
       if (typeof getHenseiColor !== 'function' || typeof window._lastIsShinkyou === 'undefined') return '';
@@ -22691,6 +22691,7 @@ function renderResult(year_p, month_p, day_p, hour_p, birthStr, unknownTime, hid
   }).join(''), "\n  </tr>");
 
   var _zgStrong = _skP ? _skP.isStrong : window._lastIsShinkyou;
+  var zgPW = function (z, i) { return powerLineHTML(nik, [year_p ? year_p.kan : -1, month_p.kan, day_p.kan, hour_p ? hour_p.kan : -1], [year_p ? year_p.shi : -1, month_p.shi, day_p.shi, hour_p ? hour_p.shi : -1], 'zougan', i, KAN10.indexOf(z.kan), z.role, z.hensei); };
   var zgPM = function (hn) { var pm = henseiPlusMinus(hn, _zgStrong); return pm === null ? '' : '<br><span style="display:inline-block;margin-top:2px;padding:0 7px;border-radius:9px;border:1px solid ' + (pm ? '#7ee787' : '#ff8a8a') + ';font-size:10px;font-weight:700;color:' + (pm ? '#7ee787' : '#ff8a8a') + ';">' + (pm ? '＋ 味方' : '－ 負担') + '</span>'; };
   // 6行目: 蔵干通変星
   tableRows += "<tr>\n    <td class=\"col-label\" style=\"cursor:pointer;\" onclick=\"openRowLabelPanel('\u8535\u5E72\u661F')\">\u2462\u8535\u5E72\u661F</td>\n    ".concat(zgHensei.map(function (z, i) {
@@ -22698,9 +22699,9 @@ function renderResult(year_p, month_p, day_p, hour_p, birthStr, unknownTime, hid
     return "<td class=\"".concat(cols[i], " zougan-cell\">").concat(z.map(function (s) {
       var _ctx = pillarLabels[i] + '\u306E\u8535\u5E72\u661F\uFF08' + s.role + '\uFF09';
       if (s.isMain) {
-        return "<span class=\"zougan-item\" style=\"font-weight:700;color:var(--sk-gold-light);white-space:nowrap;cursor:pointer;\" onclick=\"event.stopPropagation();openHenseiPanel('".concat(s.hensei, "','").concat(_ctx, "')\">").concat(s.kan, "(").concat(s.hensei, ")<br><span style=\"color:var(--sk-gold);font-weight:700;\" onclick=\"event.stopPropagation();showZouganStar(" + _engArgs + ",\'" + s.hensei + "\',\'" + s.role + "\'," + i + ")\">\uFF08").concat(s.role, "\uFF09").concat(zgPM(s.hensei), "</span></span>");
+        return "<span class=\"zougan-item\" style=\"font-weight:700;color:var(--sk-gold-light);white-space:nowrap;cursor:pointer;\" onclick=\"event.stopPropagation();openHenseiPanel('".concat(s.hensei, "','").concat(_ctx, "')\">").concat(s.kan, "(").concat(s.hensei, ")<br><span style=\"color:var(--sk-gold);font-weight:700;\" onclick=\"event.stopPropagation();showZouganStar(" + _engArgs + ",\'" + s.hensei + "\',\'" + s.role + "\'," + i + ")\">\uFF08").concat(s.role, "\uFF09").concat(zgPM(s.hensei), "</span></span>", zgPW(s, i));
       }
-      return "<span class=\"zougan-item\" style=\"white-space:nowrap;cursor:pointer;\" onclick=\"event.stopPropagation();openHenseiPanel('".concat(s.hensei, "','").concat(_ctx, "')\">").concat(s.kan, "(").concat(s.hensei, ")<br><span onclick=\"event.stopPropagation();showZouganStar(" + _engArgs + ",\'" + s.hensei + "\',\'" + s.role + "\'," + i + ")\">\uFF08").concat(s.role, "\uFF09").concat(zgPM(s.hensei), "</span></span>");
+      return "<span class=\"zougan-item\" style=\"white-space:nowrap;cursor:pointer;\" onclick=\"event.stopPropagation();openHenseiPanel('".concat(s.hensei, "','").concat(_ctx, "')\">").concat(s.kan, "(").concat(s.hensei, ")<br><span onclick=\"event.stopPropagation();showZouganStar(" + _engArgs + ",\'" + s.hensei + "\',\'" + s.role + "\'," + i + ")\">\uFF08").concat(s.role, "\uFF09").concat(zgPM(s.hensei), "</span></span>", zgPW(s, i));
     }).join(''), "</td>");
   }).join(''), "\n  </tr>");
 
@@ -25320,26 +25321,49 @@ function saveHjMemo() {
   if (tEl && ta.dataset.keyTitle !== tEl.textContent) { resetHjMemoUi(); return; }
   MEMO_DATA[key] = ta.value;
   saveMemoStorage(key, ta.value);
+  refreshHjMemoView();
   var btn = document.getElementById('hj-memo-copy-btn');
   if (btn) { btn.textContent = '✅ 保存しました'; setTimeout(function(){ btn.textContent = '📋 コピーしてClaudeへ'; }, 2000); }
 }
 
-function openHjMemo() {
+/* メモの見出しの下に、保存してあるメモを表示する（focus=true のときは、書きかえ用の入力欄も開く） */
+function refreshHjMemoView() {
+  var v = document.getElementById('hj-memo-view'), ta = document.getElementById('hj-memo-text');
+  if (!v || !ta) return;
+  var txt = ta.value;
+  v.textContent = txt ? txt : 'まだメモはありません（✏️ 編集で書けます）';
+  v.style.color = txt ? 'var(--text)' : 'var(--muted)';
+}
+function showHjMemo(focus) {
   var titleEl = document.getElementById('hjTitle');
   var key = (titleEl.dataset.memoKey && titleEl.dataset.memoTitle === titleEl.textContent && titleEl.dataset.memoKey) || ('memo_' + titleEl.textContent.replace(/[^\w\u3000-\u9fff\uff00-\uffef]/g,'_'));
+  var _blk = document.getElementById('hj-memo-block');
+  if (_blk) _blk.style.display = (titleEl.textContent.indexOf('通変星（') === 0) ? 'none' : '';
   var wrap = document.getElementById('hj-memo-wrap');
   var ta = document.getElementById('hj-memo-text');
+  if (!wrap || !ta) return;
+  ta.dataset.key = key;
+  ta.dataset.keyTitle = titleEl.textContent;
+  ta.value = MEMO_DATA[key] || '';
+  // ストレージから読み込み（loadMemoStorageは同期で文字列を返す）
+  var val = loadMemoStorage(key);
+  if(val) { ta.value = val; MEMO_DATA[key] = val; }
+  refreshHjMemoView();
+  wrap.style.display = focus ? 'block' : 'none';
+  var eb = document.getElementById('hj-memo-edit-btn'); if (eb) eb.textContent = focus ? '✅ 完了' : '✏️ 編集';
+  if (focus) ta.focus();
+}
+/* パネルを開いたとき、メモを見出しの下に最初から表示する */
+function autoShowHjMemo() {
+  var panel = document.getElementById('hjPanel'), t = document.getElementById('hjTitle');
+  if (!panel || !t || !panel.classList.contains('open') || !t.textContent) return;
+  showHjMemo(false);
+}
+function openHjMemo() {
+  var wrap = document.getElementById('hj-memo-wrap');
   var isOpen = wrap.style.display === 'block';
-  wrap.style.display = isOpen ? 'none' : 'block';
-  if (!isOpen) {
-    ta.dataset.key = key;
-    ta.dataset.keyTitle = titleEl.textContent;
-    ta.value = MEMO_DATA[key] || '';
-    // ストレージから読み込み（loadMemoStorageは同期で文字列を返す）
-    var val = loadMemoStorage(key);
-    if(val) { ta.value = val; MEMO_DATA[key] = val; }
-    ta.focus();
-  }
+  if (isOpen) { showHjMemo(false); return; }
+  showHjMemo(true);
 }
 /* パネルが切り替わったら、MEMO欄を閉じて紐づけを外す（開いたまま別パネルを開いても、前のパネルのMEMOを書き換えない） */
 function resetHjMemoUi() {
@@ -25347,6 +25371,8 @@ function resetHjMemoUi() {
   var ta = document.getElementById('hj-memo-text');
   if (wrap) wrap.style.display = 'none';
   if (ta) { ta.value = ''; delete ta.dataset.key; delete ta.dataset.keyTitle; }
+  var _mv = document.getElementById('hj-memo-view'); if (_mv) _mv.textContent = '';
+  var _eb = document.getElementById('hj-memo-edit-btn'); if (_eb) _eb.textContent = '✏️ 編集';
 }
 function resetHjPreWrap() {
   var t = document.getElementById('hjTitle');
@@ -25361,9 +25387,9 @@ function resetHjPreWrap() {
     var t = document.getElementById('hjTitle');
     var panel = document.getElementById('hjPanel');
     if (!t || !panel || typeof MutationObserver === 'undefined') return;
-    new MutationObserver(function () { resetHjMemoUi(); resetHjPreWrap(); })
+    new MutationObserver(function () { resetHjMemoUi(); resetHjPreWrap(); setTimeout(autoShowHjMemo, 80); })
       .observe(t, { childList: true, characterData: true, subtree: true });
-    new MutationObserver(function () { resetHjMemoUi(); })
+    new MutationObserver(function () { resetHjMemoUi(); setTimeout(autoShowHjMemo, 80); })
       .observe(panel, { attributes: true, attributeFilter: ['class'] });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
@@ -25723,7 +25749,17 @@ function openRowLabelPanel(name){
   document.getElementById('hjYomi').textContent = '';
   document.getElementById('hjBadge').textContent = d.point;
   document.getElementById('hjDesc').textContent = d.desc;
-  document.getElementById('hjContext').textContent = '';
+  var ctxEl = document.getElementById('hjContext');
+  if (name === '通変星') {
+    ctxEl.innerHTML = '<div style="margin-top:4px;padding:10px 12px;border-radius:10px;border:1px solid rgba(184,150,46,0.3);">'
+      + '<div style="font-size:13px;font-weight:700;color:var(--sk-gold-light);margin-bottom:6px;padding-left:8px;border-left:3px solid var(--sk-gold-light);">十二運について</div>'
+      + '<div style="font-size:12px;line-height:1.9;color:var(--text);">'
+      + '十二運は、星の強さではなく「本人がそれを受け止める力」を表します。<br>'
+      + '建禄・帝旺・長生など強い運の柱は、負担の星があっても、苦にしにくい傾向があります。<br>'
+      + '衰・病・死・墓・絶など弱い運の柱は、同じ星でも重く感じやすい傾向があります。<br>'
+      + '「負担・味方」は星の良し悪し、「強さ★」は出方の大きさ、「十二運」は受け止める力、と分けて読みます。<br>'
+      + '<span style="color:var(--muted);">見るところ：命式表の「④十二運」の行です。</span></div></div>';
+  } else { ctxEl.textContent = ''; }
   document.getElementById('hjPanel').classList.add('open');
   document.getElementById('hjOverlay').classList.add('open');
 }
@@ -26459,6 +26495,68 @@ function showFriendsWithStar(starNum) {
       + '<div style="font-size:12px;color:var(--muted);">' + x.hits.join('、') + '</div></div>';
   });
   html += '<div style="font-size:11px;color:var(--muted);margin-top:10px;">' + rows.length + '件</div>';
+  showModal(html);
+}
+/* ===== 星の「強さ」★（どれだけ強く出るか）=====
+   天干か蔵干か／根っこ（通根・透干）／月支の後押し／空亡 の4つで点数をつける */
+function starPowerCalc(nik, pKan, pShi, kind, idx, starKan, role) {
+  var parts = [], total = 0, t, el = KAN_GOGYO[starKan];
+  if (kind === 'kan') { total += 3; parts.push(['天干にある（表に出やすい）', '+3']); }
+  else {
+    var b = (role === '正気') ? 2 : (role === '中気' ? 1 : 0.5);
+    total += b; parts.push(['蔵干の' + role + '（内側にある）', '+' + b]);
+  }
+  var root = false;
+  if (kind === 'kan') {
+    for (t = 0; t < 4; t++) {
+      if (pShi[t] == null || pShi[t] < 0) continue;
+      var zg = ZOUGAN[pShi[t]];
+      for (var q = 0; q < 3; q++) { if (zg[q] !== null && KAN_GOGYO[zg[q]] === el) root = true; }
+    }
+    if (root) { total += 1; parts.push(['同じ五行の根っこがある（通根）', '+1']); }
+    else parts.push(['同じ五行の根っこがない', '0']);
+  } else {
+    for (t = 0; t < 4; t++) { if (pKan[t] >= 0 && KAN_GOGYO[pKan[t]] === el) root = true; }
+    if (root) { total += 1; parts.push(['天干に同じ五行が出ている（透干）', '+1']); }
+    else parts.push(['天干に同じ五行が出ていない', '0']);
+  }
+  var mz = ZOUGAN[pShi[1]], mk = mz ? mz[2] : null;
+  if (mk !== null && mk !== undefined && KAN_GOGYO[mk] === el) { total += 1; parts.push(['月支が同じ五行で後押し', '+1']); }
+  else parts.push(['月支の後押しはない', '0']);
+  var dayOff = -1, n;
+  for (n = 0; n < 60; n++) { if (n % 10 === pKan[2] && n % 12 === pShi[2]) { dayOff = n; break; } }
+  var kb = dayOff >= 0 ? calcKuubo(dayOff) : [];
+  if (pShi[idx] >= 0 && kb.indexOf(pShi[idx]) !== -1) { total -= 1; parts.push(['この柱が空亡（弱くなる）', '−1']); }
+  var star = Math.max(1, Math.min(5, Math.round(total)));
+  return { star: star, total: total, parts: parts };
+}
+function powerLineHTML(nik, pKan, pShi, kind, idx, starKan, role, name) {
+  if (idx === 2 && kind === 'kan') return '';
+  try {
+    var r = starPowerCalc(nik, pKan, pShi, kind, idx, starKan, role);
+    var txt = new Array(r.star + 1).join('★') + new Array(6 - r.star).join('☆');
+    return '<span style="display:block;font-size:9px;color:#b8a8ff;margin-top:2px;cursor:pointer;white-space:nowrap;" onclick="event.stopPropagation();showStarPower(' + nik + ',[' + pKan.join(',') + '],[' + pShi.join(',') + "],'" + kind + "'," + idx + ',' + starKan + ",'" + role + "','" + name + "')\">強さ " + txt + '</span>';
+  } catch (e) { return ''; }
+}
+function showStarPower(nik, pKan, pShi, kind, idx, starKan, role, name) {
+  var r = starPowerCalc(nik, pKan, pShi, kind, idx, starKan, role);
+  var labels = ['年柱', '月柱', '日柱', '時柱'];
+  var txt = new Array(r.star + 1).join('★') + new Array(6 - r.star).join('☆');
+  var html = '<div style="font-size:15px;font-weight:700;color:var(--sk-gold-light);margin-bottom:2px;">' + labels[idx] + (kind === 'kan' ? '' : 'の蔵干（' + role + '）') + '「' + name + '」の強さ</div>'
+    + '<div style="font-size:16px;letter-spacing:2px;color:#b8a8ff;margin-bottom:6px;">' + txt + '</div>'
+    + '<div style="font-size:12px;color:var(--muted);margin-bottom:10px;">この星が、どれだけ強く出やすいかの目安です。</div>';
+  r.parts.forEach(function (p) {
+    html += '<div style="display:flex;justify-content:space-between;gap:8px;padding:6px 0;border-top:1px solid rgba(255,255,255,0.08);font-size:13px;"><span>' + p[0] + '</span><b style="color:' + (p[1].charAt(0) === '+' ? '#7ee787' : (p[1].charAt(0) === '−' ? '#ff8a8a' : 'var(--muted)')) + ';">' + p[1] + '</b></div>';
+  });
+  html += '<div style="font-size:12px;line-height:1.8;margin-top:10px;padding:8px 10px;border-radius:8px;border:1px solid rgba(255,255,255,0.12);">'
+    + '<b>見方：</b>★が多いほど、その星の性質がはっきり出やすいです。★が少ないと、出方は控えめです。「味方・負担」は良い悪い、「強さ」は出方の大きさです。</div>'
+    + '<div style="font-size:11px;line-height:1.8;color:var(--muted);margin-top:10px;">'
+    + '<b>注意書き</b><br>'
+    + '・天干にある星は表に出やすく、蔵干の星は内側に隠れて弱めに出ます。<br>'
+    + '・空亡：その柱が空亡なら弱くなります。<br>'
+    + '・地支どうしの合や冲で五行が変わると、強さが変わることがあります（この計算には入れていません）。<br>'
+    + '・十二運は星の強さではなく、本人がそれを受け止める力です（命式表の十二運の行で見ます）。<br>'
+    + '・点数のつけ方は一般的な読み方をもとにした目安です。流派や読み手で重みが変わります。</div>';
   showModal(html);
 }
 /* 蔵干の星をタップした時：その星が味方か負担か（身弱・身強の表） */
@@ -28593,8 +28691,12 @@ var CUSTOMLABEL = (function () {
   <div class="hj-panel-badge" id="hjBadge"></div>
   <div class="hj-panel-desc" id="hjDesc"></div>
   <div class="hj-panel-context" id="hjContext"></div>
-  <div style="margin-top:1rem;border-top:1px solid rgba(184,150,46,0.2);padding-top:0.8rem;">
-    <span onclick="openHjMemo()" style="font-size:11px;color:var(--sk-gold-light);cursor:pointer;text-decoration:underline;">📝 MEMO</span>
+  <div id="hj-memo-block" style="margin-top:1rem;border-top:1px solid rgba(184,150,46,0.2);padding-top:0.8rem;">
+    <div style="display:flex;align-items:center;justify-content:space-between;">
+      <span style="font-size:13px;font-weight:700;color:var(--sk-gold-light);padding-left:8px;border-left:3px solid var(--sk-gold-light);">📝 メモ</span>
+      <span id="hj-memo-edit-btn" onclick="openHjMemo()" style="font-size:11px;color:var(--sk-gold-light);cursor:pointer;border:1px solid rgba(184,150,46,0.5);border-radius:10px;padding:1px 10px;">✏️ 編集</span>
+    </div>
+    <div id="hj-memo-view" style="margin-top:0.5rem;font-size:12px;line-height:1.8;white-space:pre-wrap;color:var(--text);"></div>
     <div id="hj-memo-wrap" style="display:none;margin-top:0.5rem;">
       <textarea id="hj-memo-text" oninput="saveHjMemo()" placeholder="ここにメモを書く" style="width:100%;min-height:80px;background:rgba(255,255,255,.05);border:1px solid rgba(184,150,46,0.3);border-radius:8px;padding:8px;color:var(--text);font-size:12px;box-sizing:border-box;font-family:inherit;resize:vertical;"></textarea>
       <button id="hj-memo-copy-btn" onclick="copyHjMemoData()" style="margin-top:6px;width:100%;padding:6px;background:rgba(184,150,46,0.15);border:1px solid rgba(184,150,46,0.4);border-radius:8px;color:var(--sk-gold-light);font-size:11px;cursor:pointer;">📋 コピーしてClaudeへ</button>
