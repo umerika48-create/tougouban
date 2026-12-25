@@ -6055,6 +6055,7 @@ function runShichuu() {
     + makeTagSection('月支', SHI12, 1, false)
     + makeTagSection('日支', SHI12, 2, false)
     + makeKanShiTagSection('日柱（干支の組み合わせ）', 2)
+    + makeKanShiTagSection('月柱（干支の組み合わせ）', 1)
     + '</div>';
 
   var rd = document.getElementById('result');
@@ -26362,6 +26363,21 @@ function _rebuildPillarsForEngine(nik, pKan, pShi) {
 
 /* 月柱の通変星★評価をタップした時の、個別の判定理由ミニパネル */
 /* 友達全員の命式を調べて、年柱・月柱・時柱に空亡がある人を一覧にする（0時／23時の両方を見る） */
+/* 友達の名前から、命式カードへとぶ（「あなた」の欄に入れて計算し、命式カードを開く） */
+function openFriendMeishiki(idx, yak) {
+  var f = FRIEND_DATA[idx];
+  if (!f) return;
+  closeModal();
+  selectFriendForInput('me', f.date, f.time, f.place, f.name);
+  window._yakodoki = !!yak;
+  try { autoCalculate(); } catch (e) {}
+  setTimeout(function () {
+    var b = document.getElementById('abtn-shichuu-card');
+    if (b && !b.classList.contains('open') && typeof toggleAccordion === 'function') toggleAccordion('shichuu-card');
+    b = document.getElementById('abtn-shichuu-card');
+    if (b && b.scrollIntoView) b.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }, 600);
+}
 /* 空亡検索の一覧に出す、ちいさな命式（年・月・日・時の干支。空亡の柱を色で目立たせる） */
 function kuuboMeishikiHTML(r, hiIdx) {
   var ps = [r.year_p, r.month_p, r.day_p, r.hour_p], nm = ['年', '月', '日', '時'], h = '<div style="display:flex;gap:6px;margin-top:5px;">', t;
@@ -26389,7 +26405,7 @@ function showFriendsWithKuubo() {
         var key = pp[0] + '|' + r.name + '|' + SHI12[pp[1].shi];
         if (seen[key]) return;
         seen[key] = 1;
-        groups[pp[0]].push({ name: r.name, shi: SHI12[pp[1].shi], mode: modes[m] ? (FRIEND_DATA[i].time ? '23時の場合' : '時刻不明・23時の場合') : '', meishiki: kuuboMeishikiHTML(r, pp[0]) });
+        groups[pp[0]].push({ idx: i, yak: modes[m], name: r.name, shi: SHI12[pp[1].shi], mode: modes[m] ? (FRIEND_DATA[i].time ? '23時の場合' : '時刻不明・23時の場合') : '', meishiki: kuuboMeishikiHTML(r, pp[0]) });
       });
     }
   }
@@ -26400,8 +26416,8 @@ function showFriendsWithKuubo() {
     html += '<div style="font-size:12px;font-weight:700;color:#b8a8ff;margin:10px 0 4px;">' + labels[k] + '（' + groups[k].length + '人）</div>';
     if (!groups[k].length) html += '<div style="font-size:12px;color:var(--muted);">いません</div>';
     groups[k].forEach(function (x) {
-      html += '<div style="padding:5px 0;border-top:1px solid rgba(255,255,255,0.08);font-size:13px;"><b>' + x.name + '</b>　「' + x.shi + '」'
-        + (x.mode ? ' <span style="font-size:10px;color:#ff9d5c;">' + x.mode + '</span>' : '') + x.meishiki + '</div>';
+      html += '<div style="padding:5px 0;border-top:1px solid rgba(255,255,255,0.08);font-size:13px;"><b style="text-decoration:underline;text-underline-offset:3px;cursor:pointer;" onclick="openFriendMeishiki(' + x.idx + ',' + (x.yak ? 'true' : 'false') + ')">' + x.name + '</b>　「' + x.shi + '」'
+        + (x.mode ? ' <span style="font-size:10px;color:#ff9d5c;">' + x.mode + '</span>' : '') + x.meishiki + '<div style="margin-top:5px;"><button type="button" onclick="openFriendMeishiki(' + x.idx + ',' + (x.yak ? 'true' : 'false') + ')" style="padding:3px 12px;border-radius:12px;font-size:11px;cursor:pointer;border:1px solid rgba(232,201,106,0.6);background:rgba(232,201,106,0.12);color:#e8c96a;">命式カードを見る →</button></div></div>';
     });
   });
   html += '<div style="font-size:11px;color:var(--muted);margin-top:10px;">のべ' + total + '件</div>';
