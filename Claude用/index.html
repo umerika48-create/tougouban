@@ -26535,7 +26535,7 @@ function powerLineHTML(nik, pKan, pShi, kind, idx, starKan, role, name) {
   try {
     var r = starPowerCalc(nik, pKan, pShi, kind, idx, starKan, role);
     var txt = new Array(r.star + 1).join('★') + new Array(6 - r.star).join('☆');
-    return '<span style="display:block;font-size:9px;color:#b8a8ff;margin-top:2px;cursor:pointer;white-space:nowrap;" onclick="event.stopPropagation();showStarPower(' + nik + ',[' + pKan.join(',') + '],[' + pShi.join(',') + "],'" + kind + "'," + idx + ',' + starKan + ",'" + role + "','" + name + "')\">強さ " + txt + '</span>';
+    return '<span style="display:block;font-size:9px;color:#b8a8ff;margin-top:2px;cursor:pointer;white-space:nowrap;" onclick="event.stopPropagation();showStarPower(' + nik + ',[' + pKan.join(',') + '],[' + pShi.join(',') + "],'" + kind + "'," + idx + ',' + starKan + ",'" + role + "','" + name + "')\">" + txt + '</span>';
   } catch (e) { return ''; }
 }
 function showStarPower(nik, pKan, pShi, kind, idx, starKan, role, name) {
