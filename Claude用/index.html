@@ -22597,7 +22597,7 @@ function renderResult(year_p, month_p, day_p, hour_p, birthStr, unknownTime, hid
 
   // 3行目: 地支（タップで中央ポップアップ）。空亡の地支には印を付ける
   var _kbShis = day_p ? calcKuubo(day_p.offset) : [];
-  tableRows += "<tr>\n    <td class=\"col-label\" style=\"cursor:pointer;\" onclick=\"openRowLabelPanel('\u5730\u652F')\">\u2464\u5730\u652F</td>\n    ".concat(pillars.map(function (p, i) {
+  tableRows += "<tr>\n    <td class=\"col-label\" style=\"cursor:pointer;\" onclick=\"openRowLabelPanel('\u5730\u652F')\">\u2464\u5730\u652F<span style=\"display:block;font-size:0.6rem;opacity:0.8;\">(土台)</span></td>\n    ".concat(pillars.map(function (p, i) {
     if (!p) return "<td class=\"".concat(cols[i], " hour-col shi\" style=\"color:var(--sk-silver-dim);\">\u2014</td>");
     var shiName = SHI12[p.shi];
     var sc = shiClass(shiName);
@@ -22706,7 +22706,7 @@ function renderResult(year_p, month_p, day_p, hour_p, birthStr, unknownTime, hid
   }).join(''), "\n  </tr>");
 
   // 7行目: 十二運
-  tableRows += "<tr>\n    <td class=\"col-label\" style=\"cursor:pointer;\" onclick=\"openRowLabelPanel('\u5341\u4E8C\u904B')\">\u2463\u5341\u4E8C\u904B</td>\n    ".concat(jyu12.map(function (j, i) {
+  tableRows += "<tr>\n    <td class=\"col-label\" style=\"cursor:pointer;\" onclick=\"openRowLabelPanel('\u5341\u4E8C\u904B')\">\u2463\u5341\u4E8C\u904B<span style=\"display:block;font-size:0.6rem;opacity:0.8;\">(元気)</span></td>\n    ".concat(jyu12.map(function (j, i) {
     if (!pillars[i]) return "<td class=\"".concat(cols[i], " jyunsei-cell hour-col\">\u2014</td>");
     var jc = jyu12Class(j);
     var ctx = pillarLabels[i] + 'の十二運';
