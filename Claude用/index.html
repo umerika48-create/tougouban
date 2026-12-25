@@ -22581,7 +22581,7 @@ function renderResult(year_p, month_p, day_p, hour_p, birthStr, unknownTime, hid
   tableRows += "<tr>\n    <th class=\"col-label\" style=\"cursor:pointer;\" onclick=\"openMeishikiPriorityPanel()\">\n      <span style=\"display:block;letter-spacing:0.1em;color:var(--sk-gold-light);\">\u8A73\u7D30</span>\n    </th>\n    ".concat(labels.map(function (l, i) {
     var info = PILLAR_INFO[i];
     var colCls = cols[i] === 'day-pillar-col' ? 'day-pillar-col' : cols[i];
-    return "<th class=\"".concat(colCls, "\" style=\"cursor:pointer;\" onclick=\"openPillarPanel(").concat(i, ")\">\n        <span style=\"display:block;letter-spacing:0.1em;\">").concat(info.label, "</span>\n        <span style=\"display:block;font-size:0.62rem;color:var(--sk-silver-dim);letter-spacing:0.04em;\">\uFF08").concat(info.yomi, "\uFF09</span>\n      </th>");
+    return "<th class=\"".concat(colCls, "\" style=\"cursor:pointer;\" onclick=\"openPillarPanel(").concat(i, ")\">\n        <span style=\"display:block;letter-spacing:0.1em;\">").concat(info.label, "</span>\n      </th>");
   }).join(''), "\n  </tr>");
 
   // 2行目: 天干（タップで中央ポップアップ）
