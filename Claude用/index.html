@@ -26745,13 +26745,13 @@ var HENSEI_PILLAR_DESC = {
   },
   '比肩': {
     y1: ['きょうだいや同い年の仲間が多い環境で育ち、助けられる。自分でやる力も育つ', '親や目上の人にさからいやすい。対等にはり合う環境で育つ'],
-    y2: ['しっかりした、自立した人に見られる', 'がんこで、ゆずらない人に見られる'],
+    y2: ['芯が強く、ブレない人に見える。まわりから信頼されやすい', 'マイペースで、とっつきにくく見える。距離を置かれやすい'],
     m: ['対等な仲間と力を合わせて働ける。同い年くらいの仲間が多い職場で力が出る', '同僚とはり合って、ぶつかりやすい。ライバルの多い環境になりやすい'],
     h: ['子どもとも対等で仲よし。晩年も自立して、仲間と過ごせる', '子どもとも意地のはり合いになりやすい。晩年も人に頼らず、がんばりすぎる']
   },
   '劫財': {
     y1: ['きょうだいや親せきが多い、にぎやかな家で育つ。ただ、家のお金は、人づきあいやきょうだいに使われやすい', 'きょうだいや身内が多く、お金も親の関心も分け合う家で育つ。自分のぶんが回ってきにくく感じることもある'],
-    y2: ['人なつっこくて、頼れるアニキ・アネキに見られる', '強気で、ライバルを作りやすい人に見られる'],
+    y2: ['堂々として頼もしく見える。人が集まってくる', '強気で、ボスっぽく見える。威圧感を持たれやすい'],
     m: ['ぐいぐい助けてくれる仲間がいる職場。ただ、おごったり貸したりでお金が出ていきやすい', '同僚へのライバル心が強い。取り合いの多い環境で、お金の出入りも多い'],
     h: ['子どもや仲間が助けてくれる、にぎやかな晩年。ただ、お金を使うことも多い', '晩年もお金の出入りが多い暮らし。子どもとぶつかることもある']
   },
@@ -26850,7 +26850,14 @@ function henseiStrengthHTML(name, sk, pillarIdx, zougan) {
       : psecs && pd ? psecs.map(function (sec) {
         var pr = pd[sec.k];
         return '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin:12px 0 6px;">' + HENSEI_PILLAR_NAME[pillarIdx] + 'の「' + name + '」：' + sec.t + '</div>'
-          + '<div style="display:flex;gap:8px;">' + cell('身弱のとき', pr[0], isStrong === false) + cell('身強のとき', pr[1], isStrong === true) + '</div>';
+          + '<div style="display:flex;gap:8px;">' + cell('身弱のとき', pr[0], isStrong === false) + cell('身強のとき', pr[1], isStrong === true) + '</div>'
+          + ((pillarIdx === 0 && sec.k === 'y2' && typeof NENCHU_SHOTAIMEN !== 'undefined' && NENCHU_SHOTAIMEN[name]) ? (function () {
+              var sm = NENCHU_SHOTAIMEN[name];
+              return '<div style="margin-top:10px;padding:10px 12px;border-radius:10px;border:1px solid rgba(184,150,46,0.3);">'
+                + '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin-bottom:6px;padding-left:8px;border-left:3px solid var(--sk-gold-light);">👀 初対面の印象（共通）</div>'
+                + '<div style="font-size:12px;font-weight:700;color:var(--text);margin-bottom:4px;">' + sm.kw + '</div>'
+                + '<div style="font-size:12px;line-height:1.8;color:var(--text);">' + sm.text + '</div></div>';
+            })() : '');
       }).join('') : (o ? '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin:12px 0 6px;">「' + name + '」だけで見ると</div>'
       + '<div style="display:flex;gap:8px;">' + cell('身弱のとき', o.weak, isStrong === false) + cell('身強のとき', o.strong, isStrong === true) + '</div>' : ''))
     + '</div>';
