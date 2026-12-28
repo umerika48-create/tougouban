@@ -110,6 +110,16 @@
   }
   .chip.active{background:var(--gold);color:#241d10;border-color:var(--gold);font-weight:500;}
   .chip:hover{border-color:var(--gold);}
+  /* スクロール中も、すぐカテゴリーを選べる細い固定バー＋「↑カテゴリーへ」ボタン */
+  #cat-mini{position:fixed;top:0;left:0;right:0;z-index:60;display:none;gap:6px;overflow-x:auto;white-space:nowrap;
+    -webkit-overflow-scrolling:touch;padding:calc(8px + env(safe-area-inset-top)) 12px 8px;
+    background:rgba(24,20,34,.96);border-bottom:1px solid var(--gold);}
+  #cat-mini.show{display:flex;}
+  #cat-mini .chip{flex:0 0 auto;}
+  #cat-top-btn{position:fixed;right:14px;bottom:calc(18px + env(safe-area-inset-bottom));z-index:60;display:none;
+    padding:9px 16px;border-radius:22px;border:1px solid var(--gold);background:var(--gold);color:#241d10;
+    font-size:12px;font-weight:600;box-shadow:0 2px 10px rgba(0,0,0,.35);}
+  #cat-top-btn.show{display:block;}
 
   .group-title{
     font-size:12px;letter-spacing:.08em;color:var(--gold);
@@ -271,6 +281,8 @@
 
 </div>
 
+<div id="cat-mini"></div>
+<button type="button" id="cat-top-btn">↑ カテゴリーへ</button>
 <script>
 /* ============================================================
    初期表示用データ（このファイルを生成した時点のサーバー上の実データ）
@@ -704,6 +716,7 @@ function renderCategoryFilter(){
       render();
     });
   });
+  fillCatMini(all);
 
   const exportBar = document.getElementById('cat-export-bar');
   const exportBtn = document.getElementById('export-category-btn');
@@ -715,6 +728,42 @@ function renderCategoryFilter(){
     exportBtn.textContent = `「${activeCategory}」（${countInCat}人）をJSONで出力`;
   }
 }
+
+/* ===== スクロール中にカテゴリーへすぐ移れる仕組み ===== */
+function fillCatMini(all){
+  const mini = document.getElementById('cat-mini');
+  if(!mini) return;
+  mini.innerHTML = all.map(c =>
+    `<button class="chip${c === activeCategory ? ' active' : ''}" data-cat="${escapeHtml(c)}">${escapeHtml(c)}</button>`
+  ).join('');
+  mini.querySelectorAll('.chip').forEach(btn => {
+    btn.addEventListener('click', () => {
+      activeCategory = btn.getAttribute('data-cat');
+      render();
+      scrollToCatFilter();   /* 選んだら、一覧の先頭に戻して見せる */
+    });
+  });
+  const act = mini.querySelector('.chip.active');
+  if(act) mini.scrollLeft = Math.max(0, act.offsetLeft - mini.clientWidth / 2 + act.offsetWidth / 2);
+}
+function scrollToCatFilter(){
+  const f = document.getElementById('cat-filter');
+  if(!f) return;
+  const top = f.getBoundingClientRect().top + window.pageYOffset - 12;
+  window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+}
+function updateCatJump(){
+  const f = document.getElementById('cat-filter');
+  const mini = document.getElementById('cat-mini');
+  const btn = document.getElementById('cat-top-btn');
+  if(!f || !mini || !btn) return;
+  const out = f.getBoundingClientRect().bottom < 0;
+  mini.classList.toggle('show', out);
+  btn.classList.toggle('show', out);
+}
+document.getElementById('cat-top-btn').addEventListener('click', scrollToCatFilter);
+window.addEventListener('scroll', updateCatJump, { passive: true });
+window.addEventListener('resize', updateCatJump);
 
 function updateSelectionStatus(){
   const bar = document.getElementById('selection-bar');
