@@ -1974,7 +1974,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-28 身強・中間・身弱の3つに／相性の判定にも時柱を使う／友達の検索に身強・身弱を足して四柱推命のオプションへ（開閉式）／検索から命式を開くエラーを直した</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-28 身強・中間・身弱の3つに／相性の判定にも時柱を使う／友達の検索に身強・身弱を足して四柱推命のオプションへ（開閉式）／検索から命式を開くエラーを直した／検索の一覧から命式へ</span>
   </footer>
 </div>
 
@@ -26596,6 +26596,8 @@ function openFriendMeishiki(idx, yak) {
   closeModal();
   selectFriendForInput('me', f.date, f.time, f.place, f.name);
   window._yakodoki = !!yak;
+  var bdEl = document.getElementById('birthdate');
+  if (bdEl) setYakChoice('me', bdEl.value, window._normalBirthTime || '', !!yak); /* 一覧で出した0時／23時のほうの命式を開く */
   try { autoCalculate(); } catch (e) {}
   setTimeout(function () {
     var b = document.getElementById('abtn-shichuu-card');
@@ -26672,7 +26674,7 @@ function showFriendsWithStar(starNum) {
           var hn = calcHensei(nik, pk[t]);
           if (hn && star[hn] === starNum) hits.push(labels[t] + '「' + hn + '」');
         }
-        if (hits.length) rows.push({ name: r.name, hits: hits, mode: modes[m] ? (FRIEND_DATA[i].time ? '23時の場合' : '時刻不明・23時の場合') : '' });
+        if (hits.length) rows.push({ idx: i, yak: modes[m], name: r.name, hits: hits, mode: modes[m] ? (FRIEND_DATA[i].time ? '23時の場合' : '時刻不明・23時の場合') : '' });
       } catch (e) {}
     }
   }
@@ -26680,9 +26682,10 @@ function showFriendsWithStar(starNum) {
     + '<div style="font-size:11px;color:var(--muted);margin-bottom:10px;">年柱・月柱・時柱の通変星が対象です。全' + FRIEND_DATA.length + '人を調べました。</div>';
   if (!rows.length) html += '<div style="font-size:13px;">該当する人はいませんでした。</div>';
   rows.forEach(function (x) {
-    html += '<div style="padding:7px 0;border-top:1px solid rgba(255,255,255,0.08);"><b>' + x.name + '</b>'
+    var go = 'openFriendMeishiki(' + x.idx + ',' + (x.yak ? 'true' : 'false') + ')';
+    html += '<div style="padding:7px 0;border-top:1px solid rgba(255,255,255,0.08);cursor:pointer;" onclick="' + go + '"><b style="text-decoration:underline;text-underline-offset:3px;">' + x.name + '</b>'
       + (x.mode ? ' <span style="font-size:10px;color:#ff9d5c;">' + x.mode + '</span>' : '')
-      + '<div style="font-size:12px;color:var(--muted);">' + x.hits.join('、') + '</div></div>';
+      + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><span style="font-size:12px;color:var(--muted);">' + x.hits.join('、') + '</span><span style="flex:none;padding:2px 10px;border-radius:12px;font-size:11px;border:1px solid rgba(232,201,106,0.6);background:rgba(232,201,106,0.12);color:#e8c96a;">命式 →</span></div></div>';
   });
   html += '<div style="font-size:11px;color:var(--muted);margin-top:10px;">' + rows.length + '件</div>';
   showModal(html);
@@ -26702,7 +26705,7 @@ function showFriendsWithEnergy(wantStrong) {
       try {
         var pillars = _rebuildPillarsForEngine(nik, pk, ps);
         var sk = calcShinkyouPct(nik, pillars);
-        if (sk && (wantStrong === 'mid' ? sk.isMid : (!sk.isMid && sk.isStrong === wantStrong))) rows.push({ name: r.name, pt: sk.strong, level: sk.level, mode: modes[m] ? (FRIEND_DATA[i].time ? '23時の場合' : '時刻不明・23時の場合') : '' });
+        if (sk && (wantStrong === 'mid' ? sk.isMid : (!sk.isMid && sk.isStrong === wantStrong))) rows.push({ idx: i, yak: modes[m], name: r.name, pt: sk.strong, level: sk.level, mode: modes[m] ? (FRIEND_DATA[i].time ? '23時の場合' : '時刻不明・23時の場合') : '' });
       } catch (e) {}
     }
   }
@@ -26712,9 +26715,10 @@ function showFriendsWithEnergy(wantStrong) {
     + '<div style="font-size:11px;color:var(--muted);margin-bottom:10px;">56点以上が身強、45〜55点が中間、44点以下が身弱です。' + (wantStrong === false ? '点数が低い順' : '点数が高い順') + '。全' + FRIEND_DATA.length + '人を調べました。</div>';
   if (!rows.length) html += '<div style="font-size:13px;">該当する人はいませんでした。</div>';
   rows.forEach(function (x) {
-    html += '<div style="padding:7px 0;border-top:1px solid rgba(255,255,255,0.08);"><b>' + x.name + '</b>'
+    var go = 'openFriendMeishiki(' + x.idx + ',' + (x.yak ? 'true' : 'false') + ')';
+    html += '<div style="padding:7px 0;border-top:1px solid rgba(255,255,255,0.08);cursor:pointer;" onclick="' + go + '"><b style="text-decoration:underline;text-underline-offset:3px;">' + x.name + '</b>'
       + (x.mode ? ' <span style="font-size:10px;color:#ff9d5c;">' + x.mode + '</span>' : '')
-      + '<div style="font-size:12px;color:var(--muted);">' + energyLabel(x.level) + '（' + x.pt + '点）</div></div>';
+      + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><span style="font-size:12px;color:var(--muted);">' + energyLabel(x.level) + '（' + x.pt + '点）' + '</span><span style="flex:none;padding:2px 10px;border-radius:12px;font-size:11px;border:1px solid rgba(232,201,106,0.6);background:rgba(232,201,106,0.12);color:#e8c96a;">命式 →</span></div></div>';
   });
   html += '<div style="font-size:11px;color:var(--muted);margin-top:10px;">' + rows.length + '件</div>';
   showModal(html);
