@@ -22616,6 +22616,13 @@ function renderResult(year_p, month_p, day_p, hour_p, birthStr, unknownTime, hid
     var _skP = calcShinkyouPct(nik, _rebuildPillarsForEngine(nik, [year_p ? year_p.kan : -1, month_p.kan, day_p.kan, hour_p ? hour_p.kan : -1], [year_p ? year_p.shi : -1, month_p.shi, day_p.shi, hour_p ? hour_p.shi : -1]));
     if (_skP) _skBadge = '<span onclick="showShinkyouDetail(' + nik + ',[' + [year_p ? year_p.kan : -1, month_p.kan, day_p.kan, hour_p ? hour_p.kan : -1].join(',') + '],[' + [year_p ? year_p.shi : -1, month_p.shi, day_p.shi, hour_p ? hour_p.shi : -1].join(',') + '])" title="' + _skP.level + '（' + _skP.strong + '%）" style="cursor:pointer;display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;font-size:0.7rem;letter-spacing:0;font-weight:700;vertical-align:middle;' + (_skP.isStrong ? 'color:#ff9d5c;border:1px solid rgba(255,157,92,.6);background:rgba(255,157,92,.12);' : 'color:#8fb8ff;border:1px solid rgba(143,184,255,.6);background:rgba(143,184,255,.12);') + '">' + (_skP.isStrong ? '強' : '弱') + '</span>';
   } catch (e) { _skBadge = ''; }
+  /* 「強・弱」バッジの横に、力になる五行（1位・2位）のラベル */
+  try {
+    var _ypl = _rebuildPillarsForEngine(nik, [year_p ? year_p.kan : -1, month_p.kan, day_p.kan, hour_p ? hour_p.kan : -1], [year_p ? year_p.shi : -1, month_p.shi, day_p.shi, hour_p ? hour_p.shi : -1]);
+    var _yel = calcYongElement(nik, _ypl, calcTsuuhenseiEngine(nik, _ypl));
+    function _yc(el, no) { return '<span style="display:inline-block;margin-left:3px;padding:0 6px;border-radius:9px;font-weight:700;color:#fff;background:' + GOGYOU_ELEMENT_COLOR[el] + ';' + (no === 2 ? 'opacity:0.7;' : '') + '">' + el + '</span>'; }
+    _skBadge += '<span title="力になる五行（1位・2位）" style="display:inline-block;margin-left:6px;font-size:0.68rem;letter-spacing:0;vertical-align:middle;color:var(--sk-silver-dim);">力になる五行' + _yc(_yel.top, 1) + _yc(_yel.second, 2) + '</span>';
+  } catch (e) {}
   var _engArgs = nik + ',[' + [year_p ? year_p.kan : -1, month_p.kan, day_p.kan, hour_p ? hour_p.kan : -1].join(',') + '],[' + [year_p ? year_p.shi : -1, month_p.shi, day_p.shi, hour_p ? hour_p.shi : -1].join(',') + ']';
   // 五行バランスカードへジャンプするための、このカード専用の一意なID
   var _cardUid = 'gogyo_' + Math.floor(Math.random() * 1e9);
