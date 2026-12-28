@@ -26182,7 +26182,7 @@ function shiMineHTML(shiName, colIdx){
   var pn = ['年支','月支','日支','時支'][colIdx];
   var sip = (SHI_IN_PILLAR[shiName] && SHI_IN_PILLAR[shiName][colIdx]) ? '<div style="margin-bottom:12px;padding:10px 12px;border-radius:10px;border:1px solid rgba(232,201,106,0.45);background:rgba(232,201,106,0.07);"><div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin-bottom:4px;">🌿 「' + shiName + '」が' + ['年柱','月柱','日柱','時柱'][colIdx] + 'にあるとき</div><div style="font-size:13px;line-height:1.8;color:var(--text);">' + SHI_IN_PILLAR[shiName][colIdx] + '</div></div>' : '';
   return sip + '<div style="margin-bottom:8px;font-size:13px;font-weight:700;color:var(--sk-gold-light);">' + pn + '「' + shiName + '」の中の主役（正気）：' + KAN10[kanIdx] + '＝' + star + '</div>'
-    + '<div style="margin-bottom:10px;">' + (sk ? henseiPlusMinusBadge(star, sk.disp, true) : '') + (sk ? '<span style="font-size:11px;color:var(--muted);margin-left:8px;">この命式は「' + sk.level + '」' + (sk.disp === 'n' ? '　強さがちょうど釣り合っている（中和）ので、どちらの文も参考にしてください' : '') + '</span>' : '') + '</div>'
+    + '<div style="margin-bottom:10px;">' + (sk ? henseiPlusMinusBadge(star, sk.disp, true) + strengthChipHTML(sk) : '') + (sk ? '<span style="font-size:11px;color:var(--muted);margin-left:8px;">この命式は「' + sk.level + '」' + (sk.disp === 'n' ? '　強さがちょうど釣り合っている（中和）ので、どちらの文も参考にしてください' : '') + '</span>' : '') + '</div>'
     + '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin:6px 0;">' + ttl + '</div>'
     + '<div style="display:flex;gap:8px;">' + cell('身弱のとき', txt[0], isStrong === false) + cell('身強のとき', txt[1], isStrong === true) + '</div>'
     + ((colIdx === 1 || colIdx === 2) ? shiYongBoxHTML(shiName, colIdx, c) : '')
@@ -26266,7 +26266,7 @@ function kanMineHTML(kanName, colIdx){
     if(!pd || !secs) return '';
     var kip = (KAN_IN_PILLAR[kanName] && KAN_IN_PILLAR[kanName][colIdx]) ? '<div style="margin-bottom:12px;padding:10px 12px;border-radius:10px;border:1px solid rgba(232,201,106,0.45);background:rgba(232,201,106,0.07);"><div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin-bottom:4px;">🌿 「' + kanName + '」が' + ['年柱','月柱','日柱','時柱'][colIdx] + 'にあるとき</div><div style="font-size:13px;line-height:1.8;color:var(--text);">' + KAN_IN_PILLAR[kanName][colIdx] + '</div></div>' : '';
     head = kip + '<div style="margin-bottom:8px;font-size:13px;font-weight:700;color:var(--sk-gold-light);">' + ['年干','月干','日干','時干'][colIdx] + '「' + kanName + '」の星：' + star + '</div>'
-      + '<div style="margin-bottom:10px;">' + (sk ? henseiPlusMinusBadge(star, sk.disp, true) : '') + (sk ? '<span style="font-size:11px;color:var(--muted);margin-left:8px;">この命式は「' + sk.level + '」' + (sk.disp === 'n' ? '　強さがちょうど釣り合っている（中和）ので、どちらの文も参考にしてください' : '') + '</span>' : '') + '</div>';
+      + '<div style="margin-bottom:10px;">' + (sk ? henseiPlusMinusBadge(star, sk.disp, true) + strengthChipHTML(sk) : '') + (sk ? '<span style="font-size:11px;color:var(--muted);margin-left:8px;">この命式は「' + sk.level + '」' + (sk.disp === 'n' ? '　強さがちょうど釣り合っている（中和）ので、どちらの文も参考にしてください' : '') + '</span>' : '') + '</div>';
     secs.forEach(function(sc){
       if(!pd[sc.k]) return;
       body += '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin:6px 0;">' + sc.t + '</div>'
@@ -26274,7 +26274,7 @@ function kanMineHTML(kanName, colIdx){
     });
   } else {
     head = '<div style="margin-bottom:8px;font-size:13px;font-weight:700;color:var(--sk-gold-light);">日干「' + kanName + '」＝自分自身</div>'
-      + '<div style="margin-bottom:10px;font-size:12px;color:var(--text);">' + (sk ? 'この命式は「' + sk.level + '」' : '') + '</div>';
+      + '<div style="margin-bottom:10px;font-size:12px;color:var(--text);">' + (sk ? strengthChipHTML(sk) + ' この命式は「' + sk.level + '」' : '') + '</div>';
     body = '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin:6px 0;">自分の強さと、味方になる力</div>'
       + '<div style="display:flex;gap:8px;">'
       + cell('身弱のとき', '自分の力が弱め。支えてくれるもの（学び・守り・仲間）が味方になる。力を出しすぎたり、背負いすぎたりすると、つかれやすい', isStrong === false)
@@ -26890,7 +26890,7 @@ function showZouganStar(nik, pKan, pShi, name, role, pillarIdx) {
   var sk = calcShinkyouPct(nik, pillars);
   var labels = { 0: '年柱', 1: '月柱', 2: '日柱', 3: '時柱' };
   var html = '<div style="font-size:15px;font-weight:700;color:var(--sk-gold-light);margin-bottom:4px;">' + labels[pillarIdx] + 'の蔵干「' + name + '」（' + role + '）</div>'
-    + '<div style="margin-bottom:6px;">' + (sk ? henseiPlusMinusBadge(name, sk.disp, true) : '') + '</div>'
+    + '<div style="margin-bottom:6px;">' + (sk ? henseiPlusMinusBadge(name, sk.disp, true) + strengthChipHTML(sk) : '') + '</div>'
     + '<div style="font-size:11px;color:var(--muted);line-height:1.7;">蔵干の星は、表には出にくい「内側の素質」です。' + (role === '正気' ? '正気は、その中でいちばん強い星です。' : role === '中気' ? '中気は、2番目の強さの星です。' : '余気は、いちばん弱い星です。') + '</div>'
     + henseiStrengthHTML(name, sk, pillarIdx, true);
   showModal(html);
@@ -27004,6 +27004,13 @@ function henseiPlusMinus(name, isStrong) {
   if (!HENSEI_STRENGTH_DESC[name]) return null;
   if (isStrong === 'n') return 'n';
   return isStrong ? !helpers[name] : !!helpers[name];
+}
+/* 詳細の中に出す「強・中・弱」ラベル。タップすると、その人のエネルギーの強さの詳細が開く */
+function strengthChipHTML(sk) {
+  if (!sk || !sk.pKan) return '';
+  var t = sk.isMid ? '中' : sk.isStrong ? '強' : '弱';
+  var st = sk.isMid ? 'color:#e8c96a;border:1px solid rgba(232,201,106,.6);background:rgba(232,201,106,.12);' : sk.isStrong ? 'color:#ff9d5c;border:1px solid rgba(255,157,92,.6);background:rgba(255,157,92,.12);' : 'color:#8fb8ff;border:1px solid rgba(143,184,255,.6);background:rgba(143,184,255,.12);';
+  return '<span onclick="event.stopPropagation();showShinkyouDetail(' + sk.nik + ',[' + sk.pKan.join(',') + '],[' + sk.pShi.join(',') + '])" title="タップでエネルギーの強さを見る" style="cursor:pointer;display:inline-block;margin-left:6px;padding:1px 8px;border-radius:9px;font-size:12px;font-weight:700;vertical-align:middle;' + st + '">' + t + ' ›</span>';
 }
 function henseiPlusMinusBadge(name, isStrong, big) {
   var pm = henseiPlusMinus(name, isStrong);
@@ -27121,7 +27128,7 @@ function henseiStrengthHTML(name, sk, pillarIdx, zougan) {
   }
   return '<div style="margin-top:14px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);">'
     + '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin-bottom:2px;">身弱・身強での出方</div>'
-    + '<div style="font-size:11px;color:var(--muted);margin-bottom:8px;">' + d.grp + (sk ? '　／　この命式は「' + sk.level + '」' + (sk.disp === 'n' ? '　強さがちょうど釣り合っている（中和）ので、どちらの文も参考にしてください' : '') : '') + '</div>'
+    + '<div style="font-size:11px;color:var(--muted);margin-bottom:8px;">' + d.grp + (sk ? '　／　' + strengthChipHTML(sk) + ' この命式は「' + sk.level + '」' + (sk.disp === 'n' ? '　強さがちょうど釣り合っている（中和）ので、どちらの文も参考にしてください' : '') : '') + '</div>'
     + '<div style="display:flex;gap:8px;">' + cell('身弱のとき', d.weak, isStrong === false) + cell('身強のとき', d.strong, isStrong === true) + '</div>'
     + (zougan && HENSEI_ZOUGAN_DESC[name] ? (function () {
         var zt = (pillarIdx !== undefined && pillarIdx !== 1 && HENSEI_ZOUGAN_PILLAR[name] && HENSEI_ZOUGAN_PILLAR[name][pillarIdx]) ? HENSEI_ZOUGAN_PILLAR[name][pillarIdx] : HENSEI_ZOUGAN_DESC[name];
@@ -27276,7 +27283,7 @@ function calcShinkyouPct(nik, pillars) {
   if (mp && monthOk) { [0, 2, 3].forEach(function (i) { if (pillars[i] && CHONG[mp.shi] === pillars[i].shi) chongWith.push(PN[i]); }); }
   var isMid = strong >= 45 && strong <= 55;
   var level = isMid ? '中間' : strong >= 50 ? '身強' : '身弱';
-  return { support: got, total: total, strong: strong, isStrong: strong >= 50, isMid: isMid, disp: isMid ? 'n' : (strong >= 50), monthOk: monthOk, level: level, bd: bd, juu: juu, chongWith: chongWith, noRoot: noRoot };
+  return { nik: nik, pKan: [0,1,2,3].map(function(q){ return pillars[q] ? pillars[q].kan : -1; }), pShi: [0,1,2,3].map(function(q){ return pillars[q] ? pillars[q].shi : -1; }), support: got, total: total, strong: strong, isStrong: strong >= 50, isMid: isMid, disp: isMid ? 'n' : (strong >= 50), monthOk: monthOk, level: level, bd: bd, juu: juu, chongWith: chongWith, noRoot: noRoot };
 }
 /* 格：月支の蔵干（本気・中気・余気）のうち、年干・月干・時干に現れているものを取る（本気を優先）。無ければ本気 */
 function calcKakuHensei(nik, pillars) {
