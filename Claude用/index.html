@@ -22603,6 +22603,24 @@ function renderResult(year_p, month_p, day_p, hour_p, birthStr, unknownTime, hid
     return "<th class=\"".concat(colCls, "\" style=\"cursor:pointer;\" onclick=\"openPillarPanel(").concat(i, ")\">\n        <span style=\"display:block;letter-spacing:0.1em;\">").concat(info.label, "</span>\n      </th>");
   }).join(''), "\n  </tr>");
 
+  /* ①天干・⑤地支のマスにも、②通変星・③蔵干星（正気）と同じ「味方／負担／中和」ラベルを出す */
+  var _pmEarly = window._lastIsShinkyou;
+  try {
+    var _pmP = calcShinkyouPct(nik, _rebuildPillarsForEngine(nik, [year_p ? year_p.kan : -1, month_p.kan, day_p.kan, hour_p ? hour_p.kan : -1], [year_p ? year_p.shi : -1, month_p.shi, day_p.shi, hour_p ? hour_p.shi : -1]));
+    if (_pmP) _pmEarly = _pmP.disp;
+  } catch (_e) {}
+  var _pmMini = function (starName) {
+    if (!starName || starName === '—') return '';
+    var b = henseiPlusMinusBadge(starName, _pmEarly, false);
+    return b ? '<span style="display:block;margin-top:3px;line-height:1;">' + b + '</span>' : '';
+  };
+  var _pmShi = function (i) {
+    var z = zgHensei[i], k;
+    if (!z) return '';
+    for (k = 0; k < z.length; k++) { if (z[k].isMain) return _pmMini(z[k].hensei); }
+    return '';
+  };
+
   // 2行目: 天干（タップで中央ポップアップ）
   tableRows += "<tr>\n    <td class=\"col-label\" style=\"cursor:pointer;\" onclick=\"openRowLabelPanel('\u5929\u5E72')\">\u2460\u5929\u5E72<span style=\"display:block;font-size:0.6rem;opacity:0.8;\">(表)</span></td>\n    ".concat(pillars.map(function (p, i) {
     if (!p) return "<td class=\"".concat(cols[i], " hour-col\" style=\"color:var(--sk-silver-dim);font-size:0.8rem;\">\u4E0D\u660E</td>");
@@ -22611,7 +22629,7 @@ function renderResult(year_p, month_p, day_p, hour_p, birthStr, unknownTime, hid
     var kanName = KAN10[p.kan];
     var dayStarMark = (i === 2 && day_p) ? "<span onclick=\"event.stopPropagation();showMonthDayKanshiFriends(".concat(month_p ? month_p.kan : -1, ",").concat(month_p ? month_p.shi : -1, ",").concat(day_p ? day_p.kan : -1, ",").concat(day_p ? day_p.shi : -1, ")\" style=\"position:absolute;top:50%;left:4px;transform:translateY(-50%);display:inline-flex;align-items:center;justify-content:center;font-size:11px;line-height:1;cursor:pointer;z-index:2;\" title=\"\u6708\u67F1\u30FB\u65E5\u67F1\u304C\u540C\u3058\u53CB\u9054\u3092\u898B\u308B\">\ud83d\udd2f</span>") : '';
     var monthStarMark = (i === 1 && month_p) ? "<span onclick=\"event.stopPropagation();showMonthDayKanshiFriends(".concat(month_p ? month_p.kan : -1, ",").concat(month_p ? month_p.shi : -1, ",").concat(day_p ? day_p.kan : -1, ",").concat(day_p ? day_p.shi : -1, ")\" style=\"position:absolute;top:50%;left:4px;transform:translateY(-50%);display:inline-flex;align-items:center;justify-content:center;font-size:11px;line-height:1;cursor:pointer;z-index:2;\" title=\"\u6708\u67F1\u30FB\u65E5\u67F1\u304C\u540C\u3058\u53CB\u9054\u3092\u898B\u308B\">\ud83d\udd2f</span>") : '';
-    return "<td class=\"".concat(cols[i], " kan").concat(dayEx, " ").concat(kc, "\" style=\"position:relative;\">\n        ").concat(dayStarMark).concat(monthStarMark, "\n        <span class=\"kan-pill\" onclick=\"openKanPanel('").concat(kanName, "',").concat(i, ",'").concat(month_p ? SHI12[month_p.shi] : "", "','").concat([year_p, month_p, day_p, hour_p][i] ? SHI12[[year_p, month_p, day_p, hour_p][i].shi] : "", "')\">").concat(kanName, "</span>\n      </td>");
+    return "<td class=\"".concat(cols[i], " kan").concat(dayEx, " ").concat(kc, "\" style=\"position:relative;\">\n        ").concat(dayStarMark).concat(monthStarMark, "\n        <span class=\"kan-pill\" onclick=\"openKanPanel('").concat(kanName, "',").concat(i, ",'").concat(month_p ? SHI12[month_p.shi] : "", "','").concat([year_p, month_p, day_p, hour_p][i] ? SHI12[[year_p, month_p, day_p, hour_p][i].shi] : "", "')\">").concat(kanName, "</span>").concat(i === 2 ? '' : _pmMini(hensei[i]), "\n      </td>");
   }).join(''), "\n  </tr>");
 
   // 3行目: 地支（タップで中央ポップアップ）。空亡の地支には印を付ける
@@ -22621,7 +22639,7 @@ function renderResult(year_p, month_p, day_p, hour_p, birthStr, unknownTime, hid
     var shiName = SHI12[p.shi];
     var sc = shiClass(shiName);
     var kbOn = _kbShis.indexOf(p.shi) !== -1;
-    return "<td class=\"".concat(cols[i], " shi", kbOn ? " kuubo-on" : "", "\">\n        <span class=\"shi-pill ").concat(sc, "\" onclick=\"openShiPanel('").concat(shiName, "',").concat(i, ",'").concat(day_p ? KAN10[day_p.kan] : "", "')\">").concat(shiName, "</span>").concat(kbOn ? '<span class="kuubo-mark" style="cursor:pointer;" onclick="event.stopPropagation();showKuuboPillar(' + i + ',\'' + shiName + '\',' + nik + ',[' + [year_p ? year_p.kan : -1, month_p.kan, day_p.kan, hour_p ? hour_p.kan : -1].join(',') + '],[' + [year_p ? year_p.shi : -1, month_p.shi, day_p.shi, hour_p ? hour_p.shi : -1].join(',') + '])">空亡</span>' : '', "\n      </td>");
+    return "<td class=\"".concat(cols[i], " shi", kbOn ? " kuubo-on" : "", "\">\n        <span class=\"shi-pill ").concat(sc, "\" onclick=\"openShiPanel('").concat(shiName, "',").concat(i, ",'").concat(day_p ? KAN10[day_p.kan] : "", "')\">").concat(shiName, "</span>").concat(_pmShi(i)).concat(kbOn ? '<span class="kuubo-mark" style="cursor:pointer;" onclick="event.stopPropagation();showKuuboPillar(' + i + ',\'' + shiName + '\',' + nik + ',[' + [year_p ? year_p.kan : -1, month_p.kan, day_p.kan, hour_p ? hour_p.kan : -1].join(',') + '],[' + [year_p ? year_p.shi : -1, month_p.shi, day_p.shi, hour_p ? hour_p.shi : -1].join(',') + '])">空亡</span>' : '', "\n      </td>");
   }).join(''), "\n  </tr>");
 
   // 5行目: 通変星（天干）
