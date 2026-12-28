@@ -22709,7 +22709,7 @@ function renderResult(year_p, month_p, day_p, hour_p, birthStr, unknownTime, hid
     if (i !== 2 && h && _tsuByName[h]) {
       var _entry = _tsuByName[h];
       var _starText = new Array(_entry.star + 1).join('\u2605') + new Array(6 - _entry.star).join('\u2606');
-      starHtml = '<span onclick="event.stopPropagation();showTsuuhenseiReason(' + _engArgs + ',\'' + h + '\',' + i + ')" style="display:block;font-size:9px;letter-spacing:1px;color:var(--sk-gold-light);margin-top:2px;cursor:pointer;" title="タップで詳細を見る">' + (henseiPlusMinusBadge(h, _skP ? _skP.isStrong : window._lastIsShinkyou) || _starText) + '</span>' + powerLineHTML(nik, [year_p ? year_p.kan : -1, month_p.kan, day_p.kan, hour_p ? hour_p.kan : -1], [year_p ? year_p.shi : -1, month_p.shi, day_p.shi, hour_p ? hour_p.shi : -1], 'kan', i, pillars[i].kan, '', h);
+      starHtml = '<span onclick="event.stopPropagation();showTsuuhenseiReason(' + _engArgs + ',\'' + h + '\',' + i + ')" style="display:block;font-size:9px;letter-spacing:1px;color:var(--sk-gold-light);margin-top:2px;cursor:pointer;" title="タップで詳細を見る">' + (henseiPlusMinusBadge(h, _skP ? _skP.disp : window._lastIsShinkyou) || _starText) + '</span>' + powerLineHTML(nik, [year_p ? year_p.kan : -1, month_p.kan, day_p.kan, hour_p ? hour_p.kan : -1], [year_p ? year_p.shi : -1, month_p.shi, day_p.shi, hour_p ? hour_p.shi : -1], 'kan', i, pillars[i].kan, '', h);
     }
     return "<td class=\"".concat(cols[i], " hensei-cell\">\n        <span class=\"hj-pill\" onclick=\"openHenseiPanel('").concat(h, "','").concat(ctx, "')\" style=\"").concat(function () {
       if (typeof getHenseiColor !== 'function' || typeof window._lastIsShinkyou === 'undefined') return '';
@@ -22718,9 +22718,9 @@ function renderResult(year_p, month_p, day_p, hour_p, birthStr, unknownTime, hid
     }(), "\">").concat(h, "</span>\n        ").concat(starHtml, "\n      </td>");
   }).join(''), "\n  </tr>");
 
-  var _zgStrong = _skP ? _skP.isStrong : window._lastIsShinkyou;
+  var _zgStrong = _skP ? _skP.disp : window._lastIsShinkyou;
   var zgPW = function (z, i) { return powerLineHTML(nik, [year_p ? year_p.kan : -1, month_p.kan, day_p.kan, hour_p ? hour_p.kan : -1], [year_p ? year_p.shi : -1, month_p.shi, day_p.shi, hour_p ? hour_p.shi : -1], 'zougan', i, KAN10.indexOf(z.kan), z.role, z.hensei); };
-  var zgPM = function (hn) { var pm = henseiPlusMinus(hn, _zgStrong); return pm === null ? '' : '<br><span style="display:inline-block;margin-top:2px;padding:0 7px;border-radius:9px;border:1px solid ' + (pm ? '#7ee787' : '#ff8a8a') + ';font-size:10px;font-weight:700;color:' + (pm ? '#7ee787' : '#ff8a8a') + ';">' + (pm ? '＋ 味方' : '－ 負担') + '</span>'; };
+  var zgPM = function (hn) { var pm = henseiPlusMinus(hn, _zgStrong); if (pm === 'n') return '<br><span style="display:inline-block;margin-top:2px;padding:0 7px;border-radius:9px;border:1px solid #aab2c0;font-size:10px;font-weight:700;color:#aab2c0;">○ 中和</span>'; return pm === null ? '' : '<br><span style="display:inline-block;margin-top:2px;padding:0 7px;border-radius:9px;border:1px solid ' + (pm ? '#7ee787' : '#ff8a8a') + ';font-size:10px;font-weight:700;color:' + (pm ? '#7ee787' : '#ff8a8a') + ';">' + (pm ? '＋ 味方' : '－ 負担') + '</span>'; };
   // 6行目: 蔵干通変星
   tableRows += "<tr>\n    <td class=\"col-label\" style=\"cursor:pointer;\" onclick=\"openRowLabelPanel('\u8535\u5E72\u661F')\">\u2462\u8535\u5E72\u661F<span style=\"display:block;font-size:0.6rem;opacity:0.8;\">(根)</span></td>\n    ".concat(zgHensei.map(function (z, i) {
     if (!z) return "<td class=\"".concat(cols[i], " zougan-cell hour-col\">\u2014</td>");
@@ -26118,7 +26118,7 @@ function shiMineHTML(shiName, colIdx){
   if(colIdx === 1){ txt = HENSEI_ZOUGAN_DESC[star]; }
   else if(HENSEI_ZOUGAN_PILLAR[star]){ txt = HENSEI_ZOUGAN_PILLAR[star][colIdx]; }
   if(!txt) return '';
-  var isStrong = sk ? sk.isStrong : null;
+  var isStrong = sk ? sk.disp : null;
   function cell(label, text, on){
     return '<div style="flex:1;min-width:0;padding:9px 10px;border-radius:10px;border:1px solid ' + (on ? 'var(--sk-gold-light)' : 'rgba(255,255,255,0.12)') + ';'
       + (on ? 'background:rgba(232,201,106,0.14);box-shadow:0 0 12px rgba(232,201,106,0.45);' : 'opacity:0.6;') + '">'
@@ -26127,7 +26127,7 @@ function shiMineHTML(shiName, colIdx){
   }
   var pn = (colIdx === 1 ? '月支' : '日支');
   return '<div style="margin-bottom:8px;font-size:13px;font-weight:700;color:var(--sk-gold-light);">' + pn + '「' + shiName + '」の中の主役（正気）：' + KAN10[kanIdx] + '＝' + star + '</div>'
-    + '<div style="margin-bottom:10px;">' + (sk ? henseiPlusMinusBadge(star, sk.isStrong, true) : '') + (sk ? '<span style="font-size:11px;color:var(--muted);margin-left:8px;">この命式は「' + sk.level + '」</span>' : '') + '</div>'
+    + '<div style="margin-bottom:10px;">' + (sk ? henseiPlusMinusBadge(star, sk.disp, true) : '') + (sk ? '<span style="font-size:11px;color:var(--muted);margin-left:8px;">この命式は「' + sk.level + '」' + (sk.disp === 'n' ? '　強さがちょうど釣り合っている（中和）ので、どちらの文も参考にしてください' : '') + '</span>' : '') + '</div>'
     + '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin:6px 0;">' + ttl + '</div>'
     + '<div style="display:flex;gap:8px;">' + cell('身弱のとき', txt[0], isStrong === false) + cell('身強のとき', txt[1], isStrong === true) + '</div>'
     + shiYongBoxHTML(shiName, colIdx, c)
@@ -26158,7 +26158,7 @@ function kanMineHTML(kanName, colIdx){
   var ki = KAN10.indexOf(kanName);
   if(ki < 0) return '';
   var sk = calcShinkyouPct(c.nik, _rebuildPillarsForEngine(c.nik, c.pKan, c.pShi));
-  var isStrong = sk ? sk.isStrong : null;
+  var isStrong = sk ? sk.disp : null;
   function cell(label, text, on){
     return '<div style="flex:1;min-width:0;padding:9px 10px;border-radius:10px;border:1px solid ' + (on ? 'var(--sk-gold-light)' : 'rgba(255,255,255,0.12)') + ';'
       + (on ? 'background:rgba(232,201,106,0.14);box-shadow:0 0 12px rgba(232,201,106,0.45);' : 'opacity:0.6;') + '">'
@@ -26171,7 +26171,7 @@ function kanMineHTML(kanName, colIdx){
     var pd = HENSEI_PILLAR_DESC[star];
     if(!pd || !pd.m) return '';
     head = '<div style="margin-bottom:8px;font-size:13px;font-weight:700;color:var(--sk-gold-light);">月干「' + kanName + '」の星：' + star + '</div>'
-      + '<div style="margin-bottom:10px;">' + (sk ? henseiPlusMinusBadge(star, sk.isStrong, true) : '') + (sk ? '<span style="font-size:11px;color:var(--muted);margin-left:8px;">この命式は「' + sk.level + '」</span>' : '') + '</div>';
+      + '<div style="margin-bottom:10px;">' + (sk ? henseiPlusMinusBadge(star, sk.disp, true) : '') + (sk ? '<span style="font-size:11px;color:var(--muted);margin-left:8px;">この命式は「' + sk.level + '」' + (sk.disp === 'n' ? '　強さがちょうど釣り合っている（中和）ので、どちらの文も参考にしてください' : '') + '</span>' : '') + '</div>';
     body = '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin:6px 0;">' + HENSEI_PILLAR_SECS[1][0].t + '</div>'
       + '<div style="display:flex;gap:8px;">' + cell('身弱のとき', pd.m[0], isStrong === false) + cell('身強のとき', pd.m[1], isStrong === true) + '</div>';
   } else {
@@ -26791,7 +26791,7 @@ function showZouganStar(nik, pKan, pShi, name, role, pillarIdx) {
   var sk = calcShinkyouPct(nik, pillars);
   var labels = { 0: '年柱', 1: '月柱', 2: '日柱', 3: '時柱' };
   var html = '<div style="font-size:15px;font-weight:700;color:var(--sk-gold-light);margin-bottom:4px;">' + labels[pillarIdx] + 'の蔵干「' + name + '」（' + role + '）</div>'
-    + '<div style="margin-bottom:6px;">' + (sk ? henseiPlusMinusBadge(name, sk.isStrong, true) : '') + '</div>'
+    + '<div style="margin-bottom:6px;">' + (sk ? henseiPlusMinusBadge(name, sk.disp, true) : '') + '</div>'
     + '<div style="font-size:11px;color:var(--muted);line-height:1.7;">蔵干の星は、表には出にくい「内側の素質」です。' + (role === '正気' ? '正気は、その中でいちばん強い星です。' : role === '中気' ? '中気は、2番目の強さの星です。' : '余気は、いちばん弱い星です。') + '</div>'
     + henseiStrengthHTML(name, sk, pillarIdx, true);
   showModal(html);
@@ -26903,11 +26903,13 @@ function henseiPlusMinus(name, isStrong) {
   if (isStrong === null || isStrong === undefined) return null;
   var helpers = { '印綬': 1, '偏印': 1, '比肩': 1, '劫財': 1 };
   if (!HENSEI_STRENGTH_DESC[name]) return null;
+  if (isStrong === 'n') return 'n';
   return isStrong ? !helpers[name] : !!helpers[name];
 }
 function henseiPlusMinusBadge(name, isStrong, big) {
   var pm = henseiPlusMinus(name, isStrong);
   if (pm === null) return '';
+  if (pm === 'n') return '<span style="display:inline-block;padding:' + (big ? '1px 9px' : '0 6px') + ';border-radius:9px;border:1px solid #aab2c0;color:#aab2c0;font-size:' + (big ? '12px' : '10px') + ';font-weight:700;letter-spacing:0;">○ 中和</span>';
   var c = pm ? '#7ee787' : '#ff8a8a';
   return '<span style="display:inline-block;padding:' + (big ? '1px 9px' : '0 6px') + ';border-radius:9px;border:1px solid ' + c + ';color:' + c + ';font-size:' + (big ? '12px' : '10px') + ';font-weight:700;letter-spacing:0;">' + (pm ? '＋ 味方' : '－ 負担') + '</span>';
 }
@@ -27008,7 +27010,7 @@ var HENSEI_ZOUGAN_TITLE = { 0: '🌱 受けついだ素質（家系・幼いこ�
 function henseiStrengthHTML(name, sk, pillarIdx, zougan) {
   var d = HENSEI_STRENGTH_DESC[name];
   if (!d) return '';
-  var isStrong = sk ? sk.isStrong : null;
+  var isStrong = sk ? sk.disp : null;
   var o = HENSEI_STRENGTH_ONE[name];
   var psecs = (pillarIdx !== undefined && pillarIdx !== null) ? HENSEI_PILLAR_SECS[pillarIdx] : null;
   var pd = HENSEI_PILLAR_DESC[name];
@@ -27020,7 +27022,7 @@ function henseiStrengthHTML(name, sk, pillarIdx, zougan) {
   }
   return '<div style="margin-top:14px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);">'
     + '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin-bottom:2px;">身弱・身強での出方</div>'
-    + '<div style="font-size:11px;color:var(--muted);margin-bottom:8px;">' + d.grp + (sk ? '　／　この命式は「' + sk.level + '」' : '') + '</div>'
+    + '<div style="font-size:11px;color:var(--muted);margin-bottom:8px;">' + d.grp + (sk ? '　／　この命式は「' + sk.level + '」' + (sk.disp === 'n' ? '　強さがちょうど釣り合っている（中和）ので、どちらの文も参考にしてください' : '') : '') + '</div>'
     + '<div style="display:flex;gap:8px;">' + cell('身弱のとき', d.weak, isStrong === false) + cell('身強のとき', d.strong, isStrong === true) + '</div>'
     + (zougan && HENSEI_ZOUGAN_DESC[name] ? (function () {
         var zt = (pillarIdx !== undefined && pillarIdx !== 1 && HENSEI_ZOUGAN_PILLAR[name] && HENSEI_ZOUGAN_PILLAR[name][pillarIdx]) ? HENSEI_ZOUGAN_PILLAR[name][pillarIdx] : HENSEI_ZOUGAN_DESC[name];
@@ -27157,7 +27159,7 @@ function calcShinkyouPct(nik, pillars) {
   var strong = Math.round(got * 100 / total);
   var isMid = strong >= 45 && strong <= 55;
   var level = isMid ? '中間' : strong >= 50 ? '身強' : '身弱';
-  return { support: got, total: total, strong: strong, isStrong: strong >= 50, isMid: isMid, monthOk: monthOk, level: level, bd: bd };
+  return { support: got, total: total, strong: strong, isStrong: strong >= 50, isMid: isMid, disp: isMid ? 'n' : (strong >= 50), monthOk: monthOk, level: level, bd: bd };
 }
 /* 格：月支の蔵干（本気・中気・余気）のうち、年干・月干・時干に現れているものを取る（本気を優先）。無ければ本気 */
 function calcKakuHensei(nik, pillars) {
@@ -27228,7 +27230,7 @@ function showTsuuhenseiFullAnalysis(nik, pKan, pShi) {
     html += '<div style="margin-bottom:14px;padding:8px 10px;background:rgba(255,255,255,0.03);border-radius:8px;border-left:3px solid ' + (r.star >= 4 ? 'var(--sk-gold-light)' : r.star <= 2 ? '#8fb8ff' : 'rgba(255,255,255,0.2)') + ';">' +
       '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">' +
       '<span style="font-size:13px;font-weight:700;color:var(--text);">' + r.name + '<span style="font-size:11px;font-weight:400;color:var(--muted);margin-left:6px;">' + pcMap[r.name] + '%</span></span>' +
-      '<span style="font-size:12px;letter-spacing:1px;color:var(--sk-gold-light);">' + (sk ? henseiPlusMinusBadge(r.name, sk.isStrong, true) + ' ' : '') + starText + '</span>' +
+      '<span style="font-size:12px;letter-spacing:1px;color:var(--sk-gold-light);">' + (sk ? henseiPlusMinusBadge(r.name, sk.disp, true) + ' ' : '') + starText + '</span>' +
       '</div>' +
       '<details><summary style="font-size:11px;color:var(--muted);cursor:pointer;">理由を見る</summary>' + buildTsuuhenseiReasonHTML(r, results) + henseiStrengthHTML(r.name, sk) + '</details>' +
       '</div>';
