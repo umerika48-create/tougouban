@@ -6232,15 +6232,15 @@ function showFriendSearchPopup(target) {
   }
 
   // カテゴリータブHTML
-  function buildTabs(active) {
-    return '<div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px;">' +
+  function buildTabs(active, mini) {
+    return (mini ? '<div id="fsp-mini" style="position:absolute;left:0;right:0;top:0;display:none;gap:4px;overflow-x:auto;white-space:nowrap;padding:6px 2px;background:#0d1a2b;border-bottom:1px solid rgba(184,150,46,0.5);">' : '<div id="fsp-tabs" style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:10px;">') +
       cats.map(function(cat){
         var count = cat === 'すべて'
           ? FRIEND_DATA.filter(function(f){ return !f.hidden && f.date; }).length
           : FRIEND_DATA.filter(function(f){ return !f.hidden && f.date && f.category === cat; }).length;
         if(count === 0 && cat !== 'すべて') return '';
         var isActive = cat === active;
-        return '<button class="fsp-cat-btn" data-cat="' + cat + '" style="padding:2px 10px;border-radius:10px;font-size:10px;cursor:pointer;border:1px solid ' + (isActive ? 'rgba(184,150,46,0.8)' : 'rgba(255,255,255,0.15)') + ';background:' + (isActive ? 'rgba(184,150,46,0.2)' : 'transparent') + ';color:' + (isActive ? 'var(--sk-gold-light)' : 'var(--muted)') + ';font-weight:' + (isActive ? '700' : '400') + ';">' + cat + ' ' + count + '</button>';
+        return '<button class="fsp-cat-btn" data-cat="' + cat + '" style="padding:2px 10px;border-radius:10px;font-size:10px;cursor:pointer;' + (mini ? 'flex:0 0 auto;' : '') + 'border:1px solid ' + (isActive ? 'rgba(184,150,46,0.8)' : 'rgba(255,255,255,0.15)') + ';background:' + (isActive ? 'rgba(184,150,46,0.2)' : 'transparent') + ';color:' + (isActive ? 'var(--sk-gold-light)' : 'var(--muted)') + ';font-weight:' + (isActive ? '700' : '400') + ';">' + cat + ' ' + count + '</button>';
       }).join('') +
     '</div>';
   }
@@ -6257,7 +6257,31 @@ function showFriendSearchPopup(target) {
         '<button type="button" id="fsp-chk-cat" style="flex:0 0 auto;padding:8px 10px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.06);color:var(--text);font-size:11px;cursor:pointer;">☑ この分類を全部チェック／外す</button>' +
         '<button type="button" id="fsp-add-picked" style="flex:1 1 auto;padding:8px 10px;border-radius:12px;border:1px solid rgba(232,201,106,.7);background:rgba(232,201,106,.16);color:#f1dc8f;font-size:12px;font-weight:700;cursor:pointer;"></button></div>';
     }
-    descEl.innerHTML = buildTabs(cat) + _multi + _catAll + '<div id="fsp-list">' + buildList(cat) + '</div>';
+    /* スクロールしても、カテゴリーの選択へすぐ戻れる：細い固定バー（上）と「↑ カテゴリーへ」ボタン（下） */
+    var _miniWrap = '<div style="position:sticky;top:-1.2rem;height:0;z-index:5;">' + buildTabs(cat, true) + '</div>';
+    var _topBtn = '<div style="position:sticky;bottom:4px;height:0;z-index:5;"><button type="button" id="fsp-top-btn" style="position:absolute;right:0;bottom:0;display:none;padding:7px 14px;border-radius:18px;border:1px solid rgba(184,150,46,0.9);background:rgba(184,150,46,0.95);color:#1a1405;font-size:11px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.5);">↑ カテゴリーへ</button></div>';
+    descEl.innerHTML = buildTabs(cat) + _miniWrap + _multi + _catAll + '<div id="fsp-list">' + buildList(cat) + '</div>' + _topBtn;
+    (function(){
+      var _panel = document.getElementById('hjPanel');
+      var _tabs = document.getElementById('fsp-tabs');
+      var _mini = document.getElementById('fsp-mini');
+      var _tb = document.getElementById('fsp-top-btn');
+      if(!_panel || !_tabs || !_mini || !_tb) return;
+      function _upd(){
+        var out = _tabs.getBoundingClientRect().bottom < _panel.getBoundingClientRect().top + 8;
+        _mini.style.display = out ? 'flex' : 'none';
+        _tb.style.display = out ? 'block' : 'none';
+        if(out){
+          var a = _mini.querySelector('.fsp-cat-btn[style*="700"]');
+          if(a) _mini.scrollLeft = Math.max(0, a.offsetLeft - _mini.clientWidth / 2 + a.offsetWidth / 2);
+        }
+      }
+      _panel.onscroll = _upd;
+      _tb.addEventListener('click', function(){
+        _panel.scrollTo ? _panel.scrollTo(0, 0) : (_panel.scrollTop = 0);
+      });
+      _upd();
+    })();
     var _apb = document.getElementById('fsp-add-picked');
     function _refreshPickBtn(){
       if(!_apb) return;
@@ -6296,7 +6320,9 @@ function showFriendSearchPopup(target) {
     // カテゴリータブのクリック
     descEl.querySelectorAll('.fsp-cat-btn').forEach(function(btn){
       btn.addEventListener('click', function(){
+        var _fromMini = !!(this.parentNode && this.parentNode.id === 'fsp-mini');
         render(this.getAttribute('data-cat'));
+        if(_fromMini){ var _pn = document.getElementById('hjPanel'); if(_pn) _pn.scrollTop = 0; }   /* 上のバーで選んだら、一覧の先頭を見せる */
       });
     });
     // 友達アイテムのクリック
@@ -6329,6 +6355,7 @@ function showFriendSearchPopup(target) {
   render('すべて');
   document.getElementById('hjPanel').classList.add('open');
   document.getElementById('hjOverlay').classList.add('open');
+  try { var _p0 = document.getElementById('hjPanel'); if(_p0 && _p0.onscroll) _p0.onscroll(); } catch(e) {}   /* 開いたあとで、固定バーの出し入れを合わせ直す */
 }
 
 
