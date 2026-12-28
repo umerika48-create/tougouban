@@ -22609,15 +22609,16 @@ function renderResult(year_p, month_p, day_p, hour_p, birthStr, unknownTime, hid
     var _pmP = calcShinkyouPct(nik, _rebuildPillarsForEngine(nik, [year_p ? year_p.kan : -1, month_p.kan, day_p.kan, hour_p ? hour_p.kan : -1], [year_p ? year_p.shi : -1, month_p.shi, day_p.shi, hour_p ? hour_p.shi : -1]));
     if (_pmP) _pmEarly = _pmP.disp;
   } catch (_e) {}
-  var _pmMini = function (starName) {
+  var _pmArgs = nik + ',[' + [year_p ? year_p.kan : -1, month_p.kan, day_p.kan, hour_p ? hour_p.kan : -1].join(',') + '],[' + [year_p ? year_p.shi : -1, month_p.shi, day_p.shi, hour_p ? hour_p.shi : -1].join(',') + ']';
+  var _pmMini = function (starName, call) {   /* call: タップで開く詳細（②通変星／③蔵干星と同じもの） */
     if (!starName || starName === '—') return '';
     var b = henseiPlusMinusBadge(starName, _pmEarly, false);
-    return b ? '<span style="display:block;margin-top:3px;line-height:1;">' + b + '</span>' : '';
+    return b ? '<span onclick="event.stopPropagation();' + call + '" style="display:block;margin-top:3px;line-height:1;cursor:pointer;">' + b + '</span>' : '';
   };
   var _pmShi = function (i) {
     var z = zgHensei[i], k;
     if (!z) return '';
-    for (k = 0; k < z.length; k++) { if (z[k].isMain) return _pmMini(z[k].hensei); }
+    for (k = 0; k < z.length; k++) { if (z[k].isMain) return _pmMini(z[k].hensei, "openPillarMine('shi','" + SHI12[pillars[i].shi] + "'," + i + "," + _pmArgs + ")"); }
     return '';
   };
 
@@ -22629,7 +22630,7 @@ function renderResult(year_p, month_p, day_p, hour_p, birthStr, unknownTime, hid
     var kanName = KAN10[p.kan];
     var dayStarMark = (i === 2 && day_p) ? "<span onclick=\"event.stopPropagation();showMonthDayKanshiFriends(".concat(month_p ? month_p.kan : -1, ",").concat(month_p ? month_p.shi : -1, ",").concat(day_p ? day_p.kan : -1, ",").concat(day_p ? day_p.shi : -1, ")\" style=\"position:absolute;top:50%;left:4px;transform:translateY(-50%);display:inline-flex;align-items:center;justify-content:center;font-size:11px;line-height:1;cursor:pointer;z-index:2;\" title=\"\u6708\u67F1\u30FB\u65E5\u67F1\u304C\u540C\u3058\u53CB\u9054\u3092\u898B\u308B\">\ud83d\udd2f</span>") : '';
     var monthStarMark = (i === 1 && month_p) ? "<span onclick=\"event.stopPropagation();showMonthDayKanshiFriends(".concat(month_p ? month_p.kan : -1, ",").concat(month_p ? month_p.shi : -1, ",").concat(day_p ? day_p.kan : -1, ",").concat(day_p ? day_p.shi : -1, ")\" style=\"position:absolute;top:50%;left:4px;transform:translateY(-50%);display:inline-flex;align-items:center;justify-content:center;font-size:11px;line-height:1;cursor:pointer;z-index:2;\" title=\"\u6708\u67F1\u30FB\u65E5\u67F1\u304C\u540C\u3058\u53CB\u9054\u3092\u898B\u308B\">\ud83d\udd2f</span>") : '';
-    return "<td class=\"".concat(cols[i], " kan").concat(dayEx, " ").concat(kc, "\" style=\"position:relative;\">\n        ").concat(dayStarMark).concat(monthStarMark, "\n        <span class=\"kan-pill\" onclick=\"openKanPanel('").concat(kanName, "',").concat(i, ",'").concat(month_p ? SHI12[month_p.shi] : "", "','").concat([year_p, month_p, day_p, hour_p][i] ? SHI12[[year_p, month_p, day_p, hour_p][i].shi] : "", "')\">").concat(kanName, "</span>").concat(i === 2 ? '' : _pmMini(hensei[i]), "\n      </td>");
+    return "<td class=\"".concat(cols[i], " kan").concat(dayEx, " ").concat(kc, "\" style=\"position:relative;\">\n        ").concat(dayStarMark).concat(monthStarMark, "\n        <span class=\"kan-pill\" onclick=\"openKanPanel('").concat(kanName, "',").concat(i, ",'").concat(month_p ? SHI12[month_p.shi] : "", "','").concat([year_p, month_p, day_p, hour_p][i] ? SHI12[[year_p, month_p, day_p, hour_p][i].shi] : "", "')\">").concat(kanName, "</span>").concat(i === 2 ? '' : _pmMini(hensei[i], "openPillarMine('kan','" + KAN10[pillars[i].kan] + "'," + i + "," + _pmArgs + ")"), "\n      </td>");
   }).join(''), "\n  </tr>");
 
   // 3行目: 地支（タップで中央ポップアップ）。空亡の地支には印を付ける
@@ -26151,12 +26152,12 @@ function shiMineHTML(shiName, colIdx){
       + '<div style="font-size:11px;font-weight:700;color:' + (on ? 'var(--sk-gold-light)' : 'var(--muted)') + ';margin-bottom:4px;">' + label + (on ? '　✨この人' : '') + '</div>'
       + '<div style="font-size:12px;line-height:1.6;color:var(--text);">' + text + '</div></div>';
   }
-  var pn = (colIdx === 1 ? '月支' : '日支');
+  var pn = ['年支','月支','日支','時支'][colIdx];
   return '<div style="margin-bottom:8px;font-size:13px;font-weight:700;color:var(--sk-gold-light);">' + pn + '「' + shiName + '」の中の主役（正気）：' + KAN10[kanIdx] + '＝' + star + '</div>'
     + '<div style="margin-bottom:10px;">' + (sk ? henseiPlusMinusBadge(star, sk.disp, true) : '') + (sk ? '<span style="font-size:11px;color:var(--muted);margin-left:8px;">この命式は「' + sk.level + '」' + (sk.disp === 'n' ? '　強さがちょうど釣り合っている（中和）ので、どちらの文も参考にしてください' : '') + '</span>' : '') + '</div>'
     + '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin:6px 0;">' + ttl + '</div>'
     + '<div style="display:flex;gap:8px;">' + cell('身弱のとき', txt[0], isStrong === false) + cell('身強のとき', txt[1], isStrong === true) + '</div>'
-    + shiYongBoxHTML(shiName, colIdx, c)
+    + ((colIdx === 1 || colIdx === 2) ? shiYongBoxHTML(shiName, colIdx, c) : '')
     + '<div style="font-size:10px;color:var(--muted);margin-top:10px;line-height:1.7;">一般的な読み方です。' + pn + 'の主役の星が、この命式で味方か負担かで、出方が変わります。</div>';
 }
 /* 月支・日支の五行が、必要な五行（用神）と同じかどうか（星の味方・負担とは別の見方） */
@@ -26178,6 +26179,16 @@ function shiYongBoxHTML(shiName, colIdx, c){
 }
 
 /* 月干・日干：その人の命式での「味方／負担」「用神との関係」 */
+/* ①天干・⑤地支のラベルをタップしたとき：その柱の状況に合わせた「この人の出方」を出す */
+function openPillarMine(kind, name, colIdx, nik, pKan, pShi){
+  var h = '', prev = window._nenchuNow;
+  window._nenchuNow = { nik: nik, pKan: pKan, pShi: pShi };   /* いま表示中の命式の分で作る（友達の命式のときも、その人の分） */
+  try { h = (kind === 'kan') ? kanMineHTML(name, colIdx) : shiMineHTML(name, colIdx); } catch (e) { h = ''; }
+  window._nenchuNow = prev;
+  if(!h) return;
+  var t = ['年柱','月柱','日柱','時柱'][colIdx] + (kind === 'kan' ? 'の天干' : 'の地支');
+  showModal('<div style="font-size:15px;font-weight:700;color:var(--sk-gold-light);margin-bottom:10px;">' + t + '　この人の出方</div>' + h);
+}
 function kanMineHTML(kanName, colIdx){
   var c = window._nenchuNow;
   if(!c || !c.pKan) return '';
@@ -26192,14 +26203,18 @@ function kanMineHTML(kanName, colIdx){
       + '<div style="font-size:12px;line-height:1.6;color:var(--text);">' + text + '</div></div>';
   }
   var head = '', body = '';
-  if(colIdx === 1){
+  if(colIdx !== 2){
     var star = calcHensei(c.nik, ki);
     var pd = HENSEI_PILLAR_DESC[star];
-    if(!pd || !pd.m) return '';
-    head = '<div style="margin-bottom:8px;font-size:13px;font-weight:700;color:var(--sk-gold-light);">月干「' + kanName + '」の星：' + star + '</div>'
+    var secs = HENSEI_PILLAR_SECS[colIdx];
+    if(!pd || !secs) return '';
+    head = '<div style="margin-bottom:8px;font-size:13px;font-weight:700;color:var(--sk-gold-light);">' + ['年干','月干','日干','時干'][colIdx] + '「' + kanName + '」の星：' + star + '</div>'
       + '<div style="margin-bottom:10px;">' + (sk ? henseiPlusMinusBadge(star, sk.disp, true) : '') + (sk ? '<span style="font-size:11px;color:var(--muted);margin-left:8px;">この命式は「' + sk.level + '」' + (sk.disp === 'n' ? '　強さがちょうど釣り合っている（中和）ので、どちらの文も参考にしてください' : '') + '</span>' : '') + '</div>';
-    body = '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin:6px 0;">' + HENSEI_PILLAR_SECS[1][0].t + '</div>'
-      + '<div style="display:flex;gap:8px;">' + cell('身弱のとき', pd.m[0], isStrong === false) + cell('身強のとき', pd.m[1], isStrong === true) + '</div>';
+    secs.forEach(function(sc){
+      if(!pd[sc.k]) return;
+      body += '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin:6px 0;">' + sc.t + '</div>'
+        + '<div style="display:flex;gap:8px;">' + cell('身弱のとき', pd[sc.k][0], isStrong === false) + cell('身強のとき', pd[sc.k][1], isStrong === true) + '</div>';
+    });
   } else {
     head = '<div style="margin-bottom:8px;font-size:13px;font-weight:700;color:var(--sk-gold-light);">日干「' + kanName + '」＝自分自身</div>'
       + '<div style="margin-bottom:10px;font-size:12px;color:var(--text);">' + (sk ? 'この命式は「' + sk.level + '」' : '') + '</div>';
@@ -26209,7 +26224,7 @@ function kanMineHTML(kanName, colIdx){
       + cell('身強のとき', '自分の力が強め。力を出す場（才能・お金・仕事・責任）が味方になる。助けが多すぎると、頼りすぎたり、ぶつかったりしやすい', isStrong === true)
       + '</div>';
   }
-  return head + body + kanYongBoxHTML(kanName, colIdx, c)
+  return head + body + ((colIdx === 1 || colIdx === 2) ? kanYongBoxHTML(kanName, colIdx, c) : '')
     + '<div style="font-size:10px;color:var(--muted);margin-top:10px;line-height:1.7;">一般的な読み方です。</div>';
 }
 function kanYongBoxHTML(kanName, colIdx, c){
