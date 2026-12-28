@@ -27124,7 +27124,7 @@ function calcShinkyouPct(nik, pillars) {
   var koku = {'木':'土','火':'金','土':'水','金':'木','水':'火'};     /* 日主が剋す五行（財） */
   var dayEl = stemEl[KAN[nik]];
   var sup = [dayEl, genBy[dayEl]];
-  var total = 0, got = 0, monthOk = false, rootInfo = [], bd = { month: null, root: { got: 0, total: 0 }, kan: { got: 0, total: 0 } };
+  var total = 0, got = 0, monthOk = false, rootInfo = [], noRoot = [], bd = { month: null, root: { got: 0, total: 0 }, kan: { got: 0, total: 0 } };
   /* 得令：月支の五行（丑辰未戌は土）と日主の関係 */
   var mp = pillars[1];
   if (mp) {
@@ -27153,13 +27153,31 @@ function calcShinkyouPct(nik, pillars) {
     var p = pillars[i];
     if (!p) return;
     total += kanW[i]; bd.kan.total += kanW[i];
-    if (sup.indexOf(stemEl[KAN[p.kan]]) >= 0) { got += kanW[i]; bd.kan.got += kanW[i]; }
+    var kEl = stemEl[KAN[p.kan]];
+    if (sup.indexOf(kEl) >= 0) {
+      /* 通根：同じ五行が、どこかの地支の蔵干にあるか。無ければ「根なし（虚浮）」で半分 */
+      var hasRoot = false, t2, r2;
+      for (t2 = 0; t2 < 4 && !hasRoot; t2++) {
+        var pp = pillars[t2];
+        if (!pp) continue;
+        var zz = ZOUGAN[pp.shi];
+        for (r2 = 0; r2 < 3; r2++) { if (zz[r2] !== null && zz[r2] !== undefined && stemEl[KAN[zz[r2]]] === kEl) { hasRoot = true; break; } }
+      }
+      var gv = hasRoot ? kanW[i] : kanW[i] / 2;
+      if (!hasRoot) noRoot.push(i);
+      got += gv; bd.kan.got += gv;
+    }
   });
   if (!total) return null;
   var strong = Math.round(got * 100 / total);
+  /* 注意：極端な点数（従格の可能性）／月支が他の柱と冲（ぶつかり） */
+  var juu = strong <= 10 ? '弱' : strong >= 90 ? '強' : '';
+  var CHONG = { 0: 6, 6: 0, 1: 7, 7: 1, 2: 8, 8: 2, 3: 9, 9: 3, 4: 10, 10: 4, 5: 11, 11: 5 };
+  var chongWith = [], PN = ['年柱', '月柱', '日柱', '時柱'];
+  if (mp && monthOk) { [0, 2, 3].forEach(function (i) { if (pillars[i] && CHONG[mp.shi] === pillars[i].shi) chongWith.push(PN[i]); }); }
   var isMid = strong >= 45 && strong <= 55;
   var level = isMid ? '中間' : strong >= 50 ? '身強' : '身弱';
-  return { support: got, total: total, strong: strong, isStrong: strong >= 50, isMid: isMid, disp: isMid ? 'n' : (strong >= 50), monthOk: monthOk, level: level, bd: bd };
+  return { support: got, total: total, strong: strong, isStrong: strong >= 50, isMid: isMid, disp: isMid ? 'n' : (strong >= 50), monthOk: monthOk, level: level, bd: bd, juu: juu, chongWith: chongWith, noRoot: noRoot };
 }
 /* 格：月支の蔵干（本気・中気・余気）のうち、年干・月干・時干に現れているものを取る（本気を優先）。無ければ本気 */
 function calcKakuHensei(nik, pillars) {
@@ -27440,8 +27458,22 @@ function showShinkyouDetail(nik, pKan, pShi) {
     '<div style="font-size:11px;color:var(--muted);line-height:1.8;margin-top:10px;">' +
     (sk.isMid ? '45〜55点は「中間」。強いとも弱いとも言い切らないタイプです。星の＋（味方）・－（負担）や用神は、少し寄っている「' + (sk.isStrong ? '強め' : '控えめ') + '」の側で見ています。' : sk.isStrong ? '56点以上は「強め」。自分の力で進めるのが得意です。' : '44点以下は「控えめ」。支える力が得意です。') +
     '</div>' +
+    kyoukuNoteHTML(sk) +
     '<div style="font-size:10px;color:var(--sk-silver-dim);margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);">※傾向の目安で、断定ではありません。</div>';
   showModal(h);
+}
+/* 強さの注意書き（判定は変えない）：極端な点数／月の冲／根のない天干 */
+function kyoukuNoteHTML(sk) {
+  var n = [];
+  if (sk.juu === '弱') n.push('かなり控えめな命式です（' + sk.strong + '点）。「従格（じゅうかく）」という、流れに乗って力を出す読み方が合う人もいます。ふつうの「控えめ」とは読み方が変わるので、プロの目で見るのがおすすめです。');
+  if (sk.juu === '強') n.push('かなり強めな命式です（' + sk.strong + '点）。「従旺格」など、勢いに乗る読み方が合う人もいます。プロの目で見るのがおすすめです。');
+  if (sk.chongWith && sk.chongWith.length) n.push('生まれ月の地支が、' + sk.chongWith.join('・') + 'とぶつかっています（冲）。生まれ月の助けが、点数ほど安定しない場合があります。');
+  if (sk.noRoot && sk.noRoot.length) {
+    var PN2 = ['年干', '月干', '日干', '時干'];
+    n.push('仲間の星のうち、' + sk.noRoot.map(function (i) { return PN2[i]; }).join('・') + 'は足もとに根がないため、点を半分で数えています。');
+  }
+  if (!n.length) return '';
+  return '<div style="margin-top:10px;padding:8px 10px;border-radius:8px;background:rgba(232,201,106,0.08);border-left:3px solid #e8c96a;font-size:11px;line-height:1.8;color:var(--text);"><b>⚠️ 見るときの注意</b><br>' + n.join('<br>') + '</div>';
 }
 function energyLabel(level) {
   var m = { '身強': '強め', '中間': '中間', '身弱': '控えめ' };
