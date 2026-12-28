@@ -22534,7 +22534,7 @@ function buildPillarCell(pillar, colClass, nichikan_idx, label){
 function _toConsumableArray(r) { return Array.isArray(r) ? r.slice() : []; }
 function renderResult(year_p, month_p, day_p, hour_p, birthStr, unknownTime, hideTabs, personName) {
   var nik = day_p.kan; // 日干インデックス
-  if (!personName) { window._nenchuNow = { nik: nik, kan: year_p.kan, shi: year_p.shi }; }
+  if (!personName) { window._nenchuNow = { nik: nik, kan: year_p.kan, shi: year_p.shi, pKan: [year_p ? year_p.kan : -1, month_p.kan, day_p.kan, hour_p ? hour_p.kan : -1], pShi: [year_p ? year_p.shi : -1, month_p.shi, day_p.shi, hour_p ? hour_p.shi : -1] }; }
   var pillars = [year_p, month_p, day_p, hour_p];
   var labels = ['年柱', '月柱', '日柱', '時柱'];
   var cols = ['year', 'month', 'day-pillar-col', 'hour'];
@@ -26052,16 +26052,69 @@ function openShiPanel(shiName, colIdx, dayKan){
     heroLabel: shiHeroLabel,
     fold: true,
     sub: juniunHTML,
-    tabs: [
-      { t: '特徴', html: shiLabelHTML },
-      { t: '詳細・解説', html: shiDetailTab }
-    ]
+    tabs: (function(){
+      var tl = [
+        { t: '特徴', html: shiLabelHTML },
+        { t: '詳細・解説', html: shiDetailTab }
+      ];
+      var mine = (colIdx2 === 1 || colIdx2 === 2) ? shiMineHTML(shiName, colIdx2) : '';
+      if(mine) tl.push({ t: 'この人の出方', html: mine });
+      return tl;
+    })()
   });
   document.getElementById('hjContext').innerHTML = '';
   document.getElementById('hjTitle').dataset.memoKey = 'memo_shi_' + shiName + '_' + colIdx2;
   document.getElementById('hjTitle').dataset.memoTitle = document.getElementById('hjTitle').textContent;
   document.getElementById('hjPanel').classList.add('open');
   document.getElementById('hjOverlay').classList.add('open');
+}
+
+/* 月支・日支：その人の命式での「味方／負担」に合わせた文章（地支の中の主役＝正気の星で決める） */
+function shiMineHTML(shiName, colIdx){
+  var c = window._nenchuNow;
+  if(!c || !c.pKan) return '';
+  var si = SHI12.indexOf(shiName);
+  if(si < 0 || !ZOUGAN[si]) return '';
+  var zg = ZOUGAN[si];
+  var kanIdx = zg[zg.length - 1];
+  if(kanIdx === null || kanIdx === undefined) return '';
+  var star = calcHensei(c.nik, kanIdx);
+  var sk = calcShinkyouPct(c.nik, _rebuildPillarsForEngine(c.nik, c.pKan, c.pShi));
+  var txt = null, ttl = HENSEI_ZOUGAN_TITLE[colIdx];
+  if(colIdx === 1){ txt = HENSEI_ZOUGAN_DESC[star]; }
+  else if(HENSEI_ZOUGAN_PILLAR[star]){ txt = HENSEI_ZOUGAN_PILLAR[star][colIdx]; }
+  if(!txt) return '';
+  var isStrong = sk ? sk.isStrong : null;
+  function cell(label, text, on){
+    return '<div style="flex:1;min-width:0;padding:9px 10px;border-radius:10px;border:1px solid ' + (on ? 'var(--sk-gold-light)' : 'rgba(255,255,255,0.12)') + ';'
+      + (on ? 'background:rgba(232,201,106,0.14);box-shadow:0 0 12px rgba(232,201,106,0.45);' : 'opacity:0.6;') + '">'
+      + '<div style="font-size:11px;font-weight:700;color:' + (on ? 'var(--sk-gold-light)' : 'var(--muted)') + ';margin-bottom:4px;">' + label + (on ? '　✨この人' : '') + '</div>'
+      + '<div style="font-size:12px;line-height:1.6;color:var(--text);">' + text + '</div></div>';
+  }
+  var pn = (colIdx === 1 ? '月支' : '日支');
+  return '<div style="margin-bottom:8px;font-size:13px;font-weight:700;color:var(--sk-gold-light);">' + pn + '「' + shiName + '」の中の主役（正気）：' + KAN10[kanIdx] + '＝' + star + '</div>'
+    + '<div style="margin-bottom:10px;">' + (sk ? henseiPlusMinusBadge(star, sk.isStrong, true) : '') + (sk ? '<span style="font-size:11px;color:var(--muted);margin-left:8px;">この命式は「' + sk.level + '」</span>' : '') + '</div>'
+    + '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin:6px 0;">' + ttl + '</div>'
+    + '<div style="display:flex;gap:8px;">' + cell('身弱のとき', txt[0], isStrong === false) + cell('身強のとき', txt[1], isStrong === true) + '</div>'
+    + shiYongBoxHTML(shiName, colIdx, c)
+    + '<div style="font-size:10px;color:var(--muted);margin-top:10px;line-height:1.7;">一般的な読み方です。' + pn + 'の主役の星が、この命式で味方か負担かで、出方が変わります。</div>';
+}
+/* 月支・日支の五行が、力になる五行（用神）と同じかどうか（星の味方・負担とは別の見方） */
+function shiYongBoxHTML(shiName, colIdx, c){
+  try {
+    var pillars = _rebuildPillarsForEngine(c.nik, c.pKan, c.pShi);
+    var ye = calcYongElement(c.nik, pillars, calcTsuuhenseiEngine(c.nik, pillars));
+    var el = SHI_EL[shiName], msg, col;
+    var pn = (colIdx === 1 ? '仕事・社会の場' : '本音・パートナーとの関係');
+    if (el === ye.top) { msg = 'この五行は、力になる五行と同じです。' + pn + 'で、足りない力を補ってくれる助けになりやすいです。'; col = '#7ee787'; }
+    else if (el === ye.second) { msg = 'この五行は、力になる五行の次点と同じです。' + pn + 'で、少し助けになりやすいです。'; col = '#ffd166'; }
+    else { msg = 'この五行は、力になる五行ではありません。助けにはなりにくいですが、悪いという意味ではありません。'; col = '#9aa3b2'; }
+    return '<div style="margin-top:14px;padding:10px 12px;border-radius:10px;border:1px solid ' + col + ';">'
+      + '<div style="font-size:12px;font-weight:700;color:' + col + ';margin-bottom:4px;">🌿 力になる五行（用神）との関係</div>'
+      + '<div style="font-size:13px;line-height:1.8;color:var(--text);">' + (colIdx === 1 ? '月支' : '日支') + '「' + shiName + '」の五行：' + el + '<br>力になる五行：' + ye.top + '（次点：' + ye.second + '）</div>'
+      + '<div style="font-size:13px;line-height:1.8;color:var(--text);margin-top:4px;">' + msg + '</div>'
+      + '<div style="font-size:10px;color:var(--muted);margin-top:6px;line-height:1.7;">※星の「味方・負担」とは別の見方です。ちがう結果になることもあります。</div></div>';
+  } catch (e) { return ''; }
 }
 
 // 地支アコーディオン（旧・互換用）
