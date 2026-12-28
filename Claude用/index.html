@@ -1952,7 +1952,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
       <div id="shichuu-search-box" style="display:none;margin-top:10px;">
         <details style="border:1px solid rgba(201,168,76,.3);border-radius:10px;padding:8px 10px;background:rgba(255,255,255,.03);">
         <summary style="font-size:12px;color:var(--sk-gold-light);cursor:pointer;">🔍 友達データから探す（タップで開く）</summary>
-        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;"><button type="button" onclick="showFriendsWithStar(1)" style="font-size:11px;padding:5px 12px;border-radius:12px;border:1px solid rgba(232,201,106,.5);background:rgba(232,201,106,.1);color:var(--sk-gold-light);cursor:pointer;">★1の星を持つ人を探す</button> <button type="button" onclick="showFriendsWithStar(2)" style="font-size:11px;padding:5px 12px;border-radius:12px;border:1px solid rgba(232,201,106,.5);background:rgba(232,201,106,.1);color:var(--sk-gold-light);cursor:pointer;">★2の星を持つ人を探す</button> <button type="button" onclick="showFriendsWithKuubo()" style="font-size:11px;padding:5px 12px;border-radius:12px;border:1px solid rgba(168,154,255,.6);background:rgba(168,154,255,.12);color:#b8a8ff;cursor:pointer;">空亡がある人を探す</button> <button type="button" onclick="showFriendsWithEnergy(true)" style="font-size:11px;padding:5px 12px;border-radius:12px;border:1px solid rgba(255,157,92,.6);background:rgba(255,157,92,.12);color:#ff9d5c;cursor:pointer;">身強の人を探す</button> <button type="button" onclick="showFriendsWithEnergy(false)" style="font-size:11px;padding:5px 12px;border-radius:12px;border:1px solid rgba(120,190,255,.6);background:rgba(120,190,255,.12);color:#8ec9ff;cursor:pointer;">身弱の人を探す</button></div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;"><button type="button" onclick="showFriendsWithStar(1)" style="font-size:11px;padding:5px 12px;border-radius:12px;border:1px solid rgba(232,201,106,.5);background:rgba(232,201,106,.1);color:var(--sk-gold-light);cursor:pointer;">★1の星を持つ人を探す</button> <button type="button" onclick="showFriendsWithStar(2)" style="font-size:11px;padding:5px 12px;border-radius:12px;border:1px solid rgba(232,201,106,.5);background:rgba(232,201,106,.1);color:var(--sk-gold-light);cursor:pointer;">★2の星を持つ人を探す</button> <button type="button" onclick="showFriendsWithKuubo()" style="font-size:11px;padding:5px 12px;border-radius:12px;border:1px solid rgba(168,154,255,.6);background:rgba(168,154,255,.12);color:#b8a8ff;cursor:pointer;">空亡がある人を探す</button> <button type="button" onclick="showFriendsWithEnergy(true)" style="font-size:11px;padding:5px 12px;border-radius:12px;border:1px solid rgba(255,157,92,.6);background:rgba(255,157,92,.12);color:#ff9d5c;cursor:pointer;">身強の人を探す</button> <button type="button" onclick="showFriendsWithEnergy('mid')" style="font-size:11px;padding:5px 12px;border-radius:12px;border:1px solid rgba(232,201,106,.6);background:rgba(232,201,106,.12);color:#e8c96a;cursor:pointer;">中間の人を探す</button> <button type="button" onclick="showFriendsWithEnergy(false)" style="font-size:11px;padding:5px 12px;border-radius:12px;border:1px solid rgba(120,190,255,.6);background:rgba(120,190,255,.12);color:#8ec9ff;cursor:pointer;">身弱の人を探す</button></div>
         </details>
       </div>
       <button id="btn-togo" class="btn" onclick="runTogoTaisei()" style="display:none;background:linear-gradient(135deg,#60a5fa,#c9a84c);">東西統合</button>
@@ -1974,7 +1974,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-25 命式表・年運・月運に空亡の印／追加した項目を上に・移動できる／適職は月柱で計算／月支の環境・本音を地支パネルと適職に追加（短い文）／「生まれた時間が確定しています」の説明を削除／格局に「大切にすること」／まとめを折りたたみに・月干の通変星を追加／月柱のまとめ・月柱の天干（表の顔）と通変星（働き方）を分けて表示／月柱のまとめを一文に／まとめの文に月干の印象を追加／仕事まわりを整理（ボタン3つ・言葉をやさしく）／強・弱のマークをタップで点数が見られる／相手を入れても複数人メンバーに自動で入らない／空亡の説明を分かりやすく／年柱の育ちの説明を分かりやすく（劫財・食神・偏財）／空亡・寅の説明／空亡「あなた」に例と注意を追加／出現度の見出しを柱に合わせた／命式表の生年月日を2行にして「生」を消した／友達検索に身強・身弱／友達の検索ボタンを四柱推命のオプションへ移動／検索を開閉式に</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-28 身強・中間・身弱の3つに／相性の判定にも時柱を使う</span>
   </footer>
 </div>
 
@@ -5646,6 +5646,7 @@ function getShichuuShinYoujin(birthdate) {
   var dayStem = meishiki.day[0];
   var dayEl = STEM_EL_SANMEI[dayStem];
   var branchEl = {'子':'水','丑':'土','寅':'木','卯':'木','辰':'土','巳':'火','午':'火','未':'土','申':'金','酉':'金','戌':'土','亥':'水'};
+  var isMid = false;
   var supportEls = [dayEl, GOKYO_GEN_BY[dayEl]]; /* 同类・印星＝自分を強める */
   var supportCount = 0, drainCount = 0;
   [meishiki.year, meishiki.month, meishiki.day].forEach(function(gz, idx){
@@ -5662,13 +5663,13 @@ function getShichuuShinYoujin(birthdate) {
   var youjinEl = isShinkyou ? GOKYO_OVER_BY[dayEl] : GOKYO_GEN_BY[dayEl];
   /* 標準ルール（得令・得地・得勢＋扶抑・調候）で上書き。命式カードの用神・適職と同じ判定にそろえる */
   try {
-    var _pl = [{ kan: _npY.year_p.kan, shi: _npY.year_p.shi }, { kan: _npY.month_p.kan, shi: _npY.month_p.shi }, { kan: _npY.day_p.kan, shi: _npY.day_p.shi }, null];
+    var _pl = [{ kan: _npY.year_p.kan, shi: _npY.year_p.shi }, { kan: _npY.month_p.kan, shi: _npY.month_p.shi }, { kan: _npY.day_p.kan, shi: _npY.day_p.shi }, _npY.hour_p ? { kan: _npY.hour_p.kan, shi: _npY.hour_p.shi } : null];
     var _nik = _npY.day_p.kan;
     var _res = calcTsuuhenseiEngine(_nik, _pl);
     var _ye = calcYongElement(_nik, _pl, _res);
-    if (_ye && _ye.ys && _ye.ys.sk) { isShinkyou = _ye.ys.isStrong; youjinEl = _ye.top; }
+    if (_ye && _ye.ys && _ye.ys.sk) { isShinkyou = _ye.ys.isStrong; youjinEl = _ye.top; isMid = !!_ye.ys.sk.isMid; }
   } catch (e) { /* 失敗時は従来の簡易判定 */ }
-  return { dayStem: dayStem, dayEl: dayEl, isShinkyou: isShinkyou, youjinEl: youjinEl, supportCount: supportCount, drainCount: drainCount };
+  return { dayStem: dayStem, dayEl: dayEl, isShinkyou: isShinkyou, isMid: isMid, youjinEl: youjinEl, supportCount: supportCount, drainCount: drainCount };
 }
 
 /* 十神：相手の日主が、自分の日主から見てどんな関係かを判定 */
@@ -5751,8 +5752,8 @@ function buildShichuuAishoHTML(bdA, bdB) {
   h += '<div class="card-title" style="width:100%;"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;flex:1;"><span>四柱推命の相性</span></div></div>';
   h += '<div style="font-size:13px;color:var(--text);line-height:2.0;">';
 
-  h += 'あなたの日主は「<b style="color:var(--gold-light);">'+syjA.dayStem+'</b>」で、'+(syjA.isShinkyou?'身強':'身弱')+'の傾向。必要な気（用神）は「<b style="color:var(--gold-light);">'+syjA.youjinEl+'</b>」です。<br>';
-  h += '相手の日主は「<b style="color:var(--gold-light);">'+syjB.dayStem+'</b>」で、'+(syjB.isShinkyou?'身強':'身弱')+'の傾向。必要な気（用神）は「<b style="color:var(--gold-light);">'+syjB.youjinEl+'</b>」です。';
+  h += 'あなたの日主は「<b style="color:var(--gold-light);">'+syjA.dayStem+'</b>」で、'+(syjA.isMid?'中間':syjA.isShinkyou?'身強':'身弱')+'の傾向。必要な気（用神）は「<b style="color:var(--gold-light);">'+syjA.youjinEl+'</b>」です。<br>';
+  h += '相手の日主は「<b style="color:var(--gold-light);">'+syjB.dayStem+'</b>」で、'+(syjB.isMid?'中間':syjB.isShinkyou?'身強':'身弱')+'の傾向。必要な気（用神）は「<b style="color:var(--gold-light);">'+syjB.youjinEl+'</b>」です。';
   h += '<br><br>';
 
   if (aNeedsB && bNeedsA) {
@@ -5857,7 +5858,9 @@ function buildShichuuHTML(birthdate, timeStr, cityData, label) {
     + '</div>';
   h += '<div id="'+detailId+'" style="display:none;margin-top:10px;padding:14px;border-radius:10px;background:rgba(255,255,255,.03);font-size:12px;color:var(--text);line-height:1.9;">';
   h += '日主「<b style="color:var(--gold-light);">'+dayStem+'</b>」は、'+(NICHISHU_DETAIL[dayStem] || NICHISHU_TRAIT[dayStem])+'<br><br>';
-  if (syj.isShinkyou) {
+  if (syj.isMid) {
+    h += '命式全体では「中間（中和）」の傾向があります。強すぎず弱すぎず、状況に合わせて、自分で進むことも周りを支えることもできるタイプ。' + (syj.isShinkyou ? '少しだけ強め寄りなので、力を出す場があると活きやすいでしょう。' : '少しだけ控えめ寄りなので、そばで支えてくれる人がいると安定しやすいでしょう。');
+  } else if (syj.isShinkyou) {
     h += '命式全体では「身強（しんきょう）」の傾向があります。生まれつきのパワーが強く、自分の力で物事を推し進めていけるタイプ。ただしパワーがある分、周りに強く出すぎたり、一人で抱え込みすぎたりすることもあるので、そのエネルギーを程よく受け止めてくれたり、時にブレーキ役になってくれる相手がいると、より力を活かしやすくなります。';
   } else {
     h += '命式全体では「身弱（しんじゃく）」の傾向があります。自分のエネルギーを周りのために使いやすく、繊細で気配りができるタイプ。ただしその分、無理をしすぎたり、エネルギー切れを起こしやすい面もあるので、そばで支えてくれたり、後押ししてくれる相手がいると、安定して力を発揮しやすくなります。';
@@ -14842,7 +14845,9 @@ function buildLoveDiag(bd){
   var youjinStarName = ROKKU_STARS[youjinStarId].name;
   var youjinTrait = ROKKU_STAR_TRAIT[youjinStarId];
   h += '四柱推命では、生まれた日の干支から「日主（にっしゅ）＝その人の核となる性質」を見ます。あなたの日主は「<b style="color:#a8e8c0;">'+syj.dayStem+'</b>」。'+NICHISHU_TRAIT[syj.dayStem]+'タイプです。';
-  if (syj.isShinkyou) {
+  if (syj.isMid) {
+    h += 'さらに命式全体を見ると、「中間（中和）」の傾向があります。強すぎず弱すぎず、状況に合わせて、自分で進むことも周りを支えることもできるタイプ。' + (syj.isShinkyou ? '少しだけ強め寄りなので、力を出す場があると活きやすいでしょう。' : '少しだけ控えめ寄りなので、そばで支えてくれる人がいると安定しやすいでしょう。');
+  } else if (syj.isShinkyou) {
     h += 'さらに命式全体を見ると、「身強（しんきょう）＝生まれつきのパワーが強く、自分の力で押していけるタイプ」の傾向があります。パワーがある分、そのエネルギーを程よく受け止めてくれたり、時にブレーキ役になってくれたりする相手といると、力がうまく活きやすいでしょう。';
   } else {
     h += 'さらに命式全体を見ると、「身弱（しんじゃく）＝自分のエネルギーを周りのために使いやすく、サポートがあると力を発揮しやすいタイプ」の傾向があります。そばで支えてくれる相手がいると、安定して力を発揮しやすいでしょう。';
@@ -22620,7 +22625,7 @@ function renderResult(year_p, month_p, day_p, hour_p, birthStr, unknownTime, hid
   var _skBadge = '';
   try {
     var _skP = calcShinkyouPct(nik, _rebuildPillarsForEngine(nik, [year_p ? year_p.kan : -1, month_p.kan, day_p.kan, hour_p ? hour_p.kan : -1], [year_p ? year_p.shi : -1, month_p.shi, day_p.shi, hour_p ? hour_p.shi : -1]));
-    if (_skP) _skBadge = '<span onclick="showShinkyouDetail(' + nik + ',[' + [year_p ? year_p.kan : -1, month_p.kan, day_p.kan, hour_p ? hour_p.kan : -1].join(',') + '],[' + [year_p ? year_p.shi : -1, month_p.shi, day_p.shi, hour_p ? hour_p.shi : -1].join(',') + '])" title="' + _skP.level + '（' + _skP.strong + '%）" style="cursor:pointer;display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;font-size:0.7rem;letter-spacing:0;font-weight:700;vertical-align:middle;' + (_skP.isStrong ? 'color:#ff9d5c;border:1px solid rgba(255,157,92,.6);background:rgba(255,157,92,.12);' : 'color:#8fb8ff;border:1px solid rgba(143,184,255,.6);background:rgba(143,184,255,.12);') + '">' + (_skP.isStrong ? '強' : '弱') + '</span>';
+    if (_skP) _skBadge = '<span onclick="showShinkyouDetail(' + nik + ',[' + [year_p ? year_p.kan : -1, month_p.kan, day_p.kan, hour_p ? hour_p.kan : -1].join(',') + '],[' + [year_p ? year_p.shi : -1, month_p.shi, day_p.shi, hour_p ? hour_p.shi : -1].join(',') + '])" title="' + _skP.level + '（' + _skP.strong + '%）" style="cursor:pointer;display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;font-size:0.7rem;letter-spacing:0;font-weight:700;vertical-align:middle;' + (_skP.isMid ? 'color:#e8c96a;border:1px solid rgba(232,201,106,.6);background:rgba(232,201,106,.12);' : _skP.isStrong ? 'color:#ff9d5c;border:1px solid rgba(255,157,92,.6);background:rgba(255,157,92,.12);' : 'color:#8fb8ff;border:1px solid rgba(143,184,255,.6);background:rgba(143,184,255,.12);') + '">' + (_skP.isMid ? '中' : _skP.isStrong ? '強' : '弱') + '</span>';
   } catch (e) { _skBadge = ''; }
   /* 「強・弱」バッジの横に、必要な五行（1位・2位）のラベル */
   try {
@@ -26696,14 +26701,14 @@ function showFriendsWithEnergy(wantStrong) {
       try {
         var pillars = _rebuildPillarsForEngine(nik, pk, ps);
         var sk = calcShinkyouPct(nik, pillars);
-        if (sk && sk.isStrong === wantStrong) rows.push({ name: r.name, pt: sk.strong, level: sk.level, mode: modes[m] ? (FRIEND_DATA[i].time ? '23時の場合' : '時刻不明・23時の場合') : '' });
+        if (sk && (wantStrong === 'mid' ? sk.isMid : (!sk.isMid && sk.isStrong === wantStrong))) rows.push({ name: r.name, pt: sk.strong, level: sk.level, mode: modes[m] ? (FRIEND_DATA[i].time ? '23時の場合' : '時刻不明・23時の場合') : '' });
       } catch (e) {}
     }
   }
-  rows.sort(function (a, b) { return wantStrong ? b.pt - a.pt : a.pt - b.pt; });
-  var title = wantStrong ? '身強（エネルギー強め）の人' : '身弱（エネルギー控えめ）の人';
+  rows.sort(function (a, b) { return wantStrong === false ? a.pt - b.pt : b.pt - a.pt; });
+  var title = wantStrong === 'mid' ? '中間の人' : wantStrong ? '身強（エネルギー強め）の人' : '身弱（エネルギー控えめ）の人';
   var html = '<div style="font-size:15px;font-weight:700;color:var(--sk-gold-light);margin-bottom:4px;">' + title + '</div>'
-    + '<div style="font-size:11px;color:var(--muted);margin-bottom:10px;">点数が50以上で身強、49以下で身弱です。' + (wantStrong ? '点数が高い順' : '点数が低い順') + '。全' + FRIEND_DATA.length + '人を調べました。</div>';
+    + '<div style="font-size:11px;color:var(--muted);margin-bottom:10px;">56点以上が身強、45〜55点が中間、44点以下が身弱です。' + (wantStrong === false ? '点数が低い順' : '点数が高い順') + '。全' + FRIEND_DATA.length + '人を調べました。</div>';
   if (!rows.length) html += '<div style="font-size:13px;">該当する人はいませんでした。</div>';
   rows.forEach(function (x) {
     html += '<div style="padding:7px 0;border-top:1px solid rgba(255,255,255,0.08);"><b>' + x.name + '</b>'
@@ -27101,7 +27106,7 @@ function calcHenseiPercents(results) {
 /* ===== 身強・身弱・用神・格局（子平の基本ルール） =====
    四柱推命には統計データベースはなく、伝統的な「子平」の判定法に沿って計算している。
    ① 身強・身弱：得令（生まれ月が日主を助けるか）40／得地（日支・年支・時支の蔵干に根があるか）15・7・8／得勢（年干・月干・時干が助けるか）8・12・10
-      助けるもの＝日主と同じ五行（比劫）＋日主を生む五行（印）。50%以上で身強
+      助けるもの＝日主と同じ五行（比劫）＋日主を生む五行（印）。56%以上が身強、45〜55%が中間、44%以下が身弱（用神は50%を境に、寄っている側で出す）
    ② 格局：月支の蔵干のうち、天干に現れている（透干）ものを格とする。どれも透干していなければ月支の本気（正気）
    ③ 用神の方向：扶抑（身強なら食傷・財・官、身弱なら印・比劫を用いる）＋調候（冬生まれは火、夏生まれは水を補う） */
 function calcShinkyouPct(nik, pillars) {
@@ -27145,8 +27150,9 @@ function calcShinkyouPct(nik, pillars) {
   });
   if (!total) return null;
   var strong = Math.round(got * 100 / total);
-  var level = strong >= 65 ? '身強' : strong >= 50 ? 'やや身強' : strong >= 35 ? 'やや身弱' : '身弱';
-  return { support: got, total: total, strong: strong, isStrong: strong >= 50, monthOk: monthOk, level: level, bd: bd };
+  var isMid = strong >= 45 && strong <= 55;
+  var level = isMid ? '中間' : strong >= 50 ? '身強' : '身弱';
+  return { support: got, total: total, strong: strong, isStrong: strong >= 50, isMid: isMid, monthOk: monthOk, level: level, bd: bd };
 }
 /* 格：月支の蔵干（本気・中気・余気）のうち、年干・月干・時干に現れているものを取る（本気を優先）。無ければ本気 */
 function calcKakuHensei(nik, pillars) {
@@ -27405,7 +27411,7 @@ function showShinkyouDetail(nik, pKan, pShi) {
   var pillars = _rebuildPillarsForEngine(nik, pKan, pShi);
   var sk = calcShinkyouPct(nik, pillars);
   if (!sk) return;
-  var bd = sk.bd, c = sk.isStrong ? '#ff9d5c' : '#8fb8ff';
+  var bd = sk.bd, c = sk.isMid ? '#e8c96a' : sk.isStrong ? '#ff9d5c' : '#8fb8ff';
   function rd(v) { return Math.round(v * 10) / 10; }
   function row(label, note, o) {
     if (!o) return '';
@@ -27417,7 +27423,7 @@ function showShinkyouDetail(nik, pKan, pShi) {
   var h = '<div style="font-size:15px;font-weight:700;color:var(--sk-gold-light);margin-bottom:8px;">エネルギーの強さ</div>' +
     '<div style="padding:10px 12px;border-radius:10px;background:rgba(255,255,255,0.04);border-left:3px solid ' + c + ';margin-bottom:10px;">' +
     '<div style="font-size:20px;font-weight:700;color:' + c + ';">' + energyLabel(sk.level) + '</div>' +
-    '<div style="font-size:12px;color:var(--text);margin-top:2px;">' + sk.strong + '点（100点中）／ 50点以上で「強め」</div>' +
+    '<div style="font-size:12px;color:var(--text);margin-top:2px;">' + sk.strong + '点（100点中）／ 56点以上は「強め」・45〜55点は「中間」・44点以下は「控えめ」</div>' +
     '<div style="font-size:11px;color:var(--muted);margin-top:2px;">（命式の言い方では「' + sk.level + '」）</div></div>' +
     _pctBar('強め', sk.strong, '#ff9d5c') + _pctBar('控えめ', 100 - sk.strong, '#8fb8ff') +
     '<div style="font-size:12px;font-weight:700;color:var(--text);margin:12px 0 2px;">点数のでどころ</div>' +
@@ -27425,13 +27431,13 @@ function showShinkyouDetail(nik, pKan, pShi) {
     row('② 足もとの根', '年・日・時の地支の中に仲間がいるか', bd.root) +
     row('③ まわりの仲間', '年・月・時の天干に仲間がいるか', bd.kan) +
     '<div style="font-size:11px;color:var(--muted);line-height:1.8;margin-top:10px;">' +
-    (sk.strong >= 65 ? '65点以上は「強め」。エネルギーたっぷりです。' : sk.strong >= 50 ? '50〜64点は「やや強め」。強めに少し寄っています。' : sk.strong >= 35 ? '35〜49点は「やや控えめ」。ほぼ半分半分で、控えめに少し寄っています。' : '35点未満は「控えめ」。支える力が得意です。') +
+    (sk.isMid ? '45〜55点は「中間」。強いとも弱いとも言い切らないタイプです。星の＋（味方）・－（負担）や用神は、少し寄っている「' + (sk.isStrong ? '強め' : '控えめ') + '」の側で見ています。' : sk.isStrong ? '56点以上は「強め」。自分の力で進めるのが得意です。' : '44点以下は「控えめ」。支える力が得意です。') +
     '</div>' +
     '<div style="font-size:10px;color:var(--sk-silver-dim);margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);">※傾向の目安で、断定ではありません。</div>';
   showModal(h);
 }
 function energyLabel(level) {
-  var m = { '身強': '強め', 'やや身強': 'やや強め', 'やや身弱': 'やや控えめ', '身弱': '控えめ' };
+  var m = { '身強': '強め', '中間': '中間', '身弱': '控えめ' };
   return m[level] || level;
 }
 function buildJobStripHTML(nik, pKan, pShi) {
@@ -27450,8 +27456,8 @@ function buildJobStripHTML(nik, pKan, pShi) {
     '<summary style="font-size:12px;font-weight:700;color:var(--sk-gold-light);cursor:pointer;margin-bottom:6px;">💼 仕事の見方（タップで開く）</summary>' +
     monthSummaryBox(nik, pKan, pShi, kaku) +
     '<div style="display:flex;gap:6px;">' +
-    '<div style="' + cell + '"><div style="' + lab + '">エネルギー</div><div style="' + big + 'color:' + (sk.isStrong ? '#ff9d5c' : '#8fb8ff') + ';">' + energyLabel(sk.level) + '</div>' +
-      '<div style="' + sm + '">' + sk.strong + '%｜' + (sk.isStrong ? '自分で動く・リーダー・独立向き' : '支える・専門職・組織で力が出る') + '</div></div>' +
+    '<div style="' + cell + '"><div style="' + lab + '">エネルギー</div><div style="' + big + 'color:' + (sk.isMid ? '#e8c96a' : sk.isStrong ? '#ff9d5c' : '#8fb8ff') + ';">' + energyLabel(sk.level) + '</div>' +
+      '<div style="' + sm + '">' + sk.strong + '%｜' + (sk.isMid ? 'どちらの動き方もできる' : sk.isStrong ? '自分で動く・リーダー・独立向き' : '支える・専門職・組織で力が出る') + '</div></div>' +
     '<div style="' + cell + '"><div style="' + lab + '">仕事のタイプ</div><div style="' + big + '">' + (kaku ? kaku + 'タイプ' : '—') + '</div>' +
       '<div style="' + sm + '">' + (kaku ? (KAKU_JOB[kaku] || '') : '') + '</div>' +
       (kaku && KAKU_VALUE[kaku] ? '<div style="' + sm + 'color:var(--sk-gold-light);">💎 大切にすること：' + KAKU_VALUE[kaku] + '</div>' : '') + '</div>' +
@@ -27474,7 +27480,7 @@ function showYongshinJob(nik, pKan, pShi) {
     '<div style="font-size:20px;font-weight:700;color:var(--sk-gold-light);">' + ye.top + '</div>' +
     '<div style="' + body + '">' + EL_JOB[ye.top].fields + '</div></div>';
   h += '<div style="' + head + '">🔎 なぜ「' + ye.top + '」？</div><div style="' + body + '">' +
-    (sk ? 'エネルギーは「' + energyLabel(sk.level) + '（' + sk.strong + '%）」。' + (sk.isStrong ? '力が余っているので、出す先（表現・お金・仕事）が助けになる。' : '力が足りないので、支えてくれるもの（学び・仲間）が助けになる。') : '') +
+    (sk ? 'エネルギーは「' + energyLabel(sk.level) + '（' + sk.strong + '%）」。' + (sk.isMid ? '強すぎず弱すぎないので、少し寄っている側で見る。' : '') + (sk.isStrong ? '力が余っているので、出す先（表現・お金・仕事）が助けになる。' : '力が足りないので、支えてくれるもの（学び・仲間）が助けになる。') : '') +
     (need ? (need === '火' ? '冬生まれなので、「火」も力になる。' : '夏生まれなので、「水」も力になる。') : '') + '</div>';
   h += '<div style="' + head + '">💼 ' + ye.top + 'の分野</div><div style="' + body + '">' + EL_JOB[ye.top].more + '</div>';
   h += '<div style="' + head + '">➕ 次点：' + ye.second + '</div><div style="' + body + '">' + EL_JOB[ye.second].fields + '。' + EL_JOB[ye.second].more + '</div>';
