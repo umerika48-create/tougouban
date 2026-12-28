@@ -1974,7 +1974,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-28 身強・中間・身弱の3つに／相性の判定にも時柱を使う／友達の検索に身強・身弱を足して四柱推命のオプションへ（開閉式）／検索から命式を開くエラーを直した／検索の一覧から命式へ／星のラベルは中立／通変星に向く仕事の例・陰陽の説明を修正</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-28 身強・中間・身弱の3つに／相性の判定にも時柱を使う／友達の検索に身強・身弱を足して四柱推命のオプションへ（開閉式）／検索から命式を開くエラーを直した／検索の一覧から命式へ／星のラベルは中立／通変星に向く仕事の例・陰陽の説明を修正／仕事の見方に適職の上位3つ</span>
   </footer>
 </div>
 
@@ -27585,6 +27585,20 @@ function kyoukuNoteHTML(sk) {
   if (!n.length) return '';
   return '<div style="margin-top:10px;padding:8px 10px;border-radius:8px;background:rgba(232,201,106,0.08);border-left:3px solid #e8c96a;font-size:11px;line-height:1.8;color:var(--text);"><b>⚠️ 見るときの注意</b><br>' + n.join('<br>') + '</div>';
 }
+/* 仕事の見方の中の「適職 上位3つ」（💼適職ボタンと同じ計算） */
+function jobTop3Row(nik, pillars, results) {
+  var top3 = pickJobTop3(nik, pillars, results).top3;
+  if (!top3.length) return '';
+  var pc = _pctInts(top3.map(function (r) { return r.score; }));
+  var h = '<div style="margin-top:6px;padding:6px 8px;border-radius:8px;background:rgba(255,255,255,0.04);">' +
+    '<div style="font-size:11px;font-weight:700;color:var(--sk-gold-light);">🎓 適職（通変星の上位3つ）</div>';
+  top3.forEach(function (r, i) {
+    var d = JOB_STUDENT[r.name] || { jobs: [] };
+    h += '<div style="margin-top:5px;"><div style="font-size:12px;font-weight:700;color:var(--text);">' + (i + 1) + '. ' + r.name + '（' + r.label + '） ' + pc[i] + '%</div>' +
+      '<div style="font-size:12px;color:var(--text);line-height:1.7;">' + d.jobs.join('／') + '</div></div>';
+  });
+  return h + '<div style="font-size:9px;color:var(--muted);margin-top:3px;">％は3つの中での割合。くわしくは「💼 適職」ボタン。</div></div>';
+}
 function energyLabel(level) {
   var m = { '身強': '強め', '中間': '中間', '身弱': '控えめ' };
   return m[level] || level;
@@ -27612,7 +27626,7 @@ function buildJobStripHTML(nik, pKan, pShi) {
       (kaku && KAKU_VALUE[kaku] ? '<div style="' + sm + 'color:var(--sk-gold-light);">💎 大切にすること：' + KAKU_VALUE[kaku] + '</div>' : '') + '</div>' +
     '<div onclick="showYongshinJob(' + nik + ',[' + pKan.join(',') + '],[' + pShi.join(',') + '])" style="' + cell + 'cursor:pointer;"><div style="' + lab + '">必要な五行 👆</div><div style="' + big + '">' + ye.top + '</div>' +
       '<div style="' + sm + '">' + EL_JOB[ye.top].fields + '</div></div>' +
-    '</div>' + dayKanJobRow(nik) + '</details>';
+    '</div>' + jobTop3Row(nik, pillars, results) + dayKanJobRow(nik) + '</details>';
   return h;
 }
 /* 🌿用神のタブ（モーダル） */
@@ -27809,7 +27823,7 @@ function showTsuuhenseiPartnerFit(nik, pKan, pShi) {
   var top3 = withColor.slice(0, 3);
   var top3Pc = calcTop3Percents(top3);
   var html = '<div style="font-size:15px;font-weight:700;color:var(--sk-gold-light);margin-bottom:4px;">通変星から見る合う人</div>' +
-    '<div style="font-size:11px;color:var(--muted);margin-bottom:12px;">命式全体では「' + (isShinkyou ? '身強（しんきょう）' : '身弱（しんじゃく）') + '」の傾向。あなたにとって力になりやすい（用神的な）通変星が持つ人物像を優先して表示しています。</div>';
+    '<div style="font-size:11px;color:var(--muted);margin-bottom:12px;">命式全体では「' + (_skP && _skP.isMid ? '中間' : isShinkyou ? '身強（しんきょう）' : '身弱（しんじゃく）') + '」の傾向。' + (_skP && _skP.isMid ? '少し寄っている「' + (isShinkyou ? '強め' : '控えめ') + '」側で見ています。' : '') + 'あなたにとって力になりやすい（用神的な）通変星が持つ人物像を優先して表示しています。</div>';
   top3.forEach(function (r, i) {
     var starText = new Array(r.star + 1).join('★') + new Array(6 - r.star).join('☆');
     var desc = TSUHENSEI_PARTNER_DESC[r.name] || '';
