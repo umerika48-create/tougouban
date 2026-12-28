@@ -5881,6 +5881,7 @@ function toggleShichuuDetail(id) {
 }
 
 function runShichuu() {
+  window._meishikiFromSearch = false;
   var KAN10 = ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
   var SHI12 = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
   var ew = document.getElementById('enhanced-wrap');
@@ -26281,7 +26282,7 @@ function setYakodoki(enabled, who) {
   // 現在どちら（あなた/相手）を表示中か判定
   var opt = document.getElementById('loveSituation');
   var v = opt ? opt.value : 'meeting';
-  if(v === 'shichuu') {
+  if(v === 'shichuu' && !window._meishikiFromSearch) {   /* 検索から命式を開いたときは、ホーム画面（四柱推命の一覧）に戻らず、いまの命式のまま切り替える */
     if(typeof runShichuu === 'function') runShichuu();
     return;
   }
@@ -26606,6 +26607,7 @@ function openFriendMeishiki(idx, yak) {
   var bdEl = document.getElementById('birthdate');
   if (bdEl) setYakChoice('me', bdEl.value, window._normalBirthTime || '', !!yak); /* 一覧で出した0時／23時のほうの命式を開く */
   try { autoCalculate(); } catch (e) {}
+  window._meishikiFromSearch = true;   /* 0時／23時の切り替えで、ホーム画面に戻らないための目印 */
   setTimeout(function () {
     var b = document.getElementById('abtn-shichuu-card');
     if (b && !b.classList.contains('open') && typeof toggleAccordion === 'function') toggleAccordion('shichuu-card');
