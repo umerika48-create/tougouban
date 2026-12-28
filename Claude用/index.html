@@ -1974,7 +1974,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-28 身強・中間・身弱の3つに／相性の判定にも時柱を使う</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-28 身強・中間・身弱の3つに／相性の判定にも時柱を使う／友達の検索に身強・身弱を足して四柱推命のオプションへ（開閉式）／検索から命式を開くエラーを直した</span>
   </footer>
 </div>
 
@@ -13215,6 +13215,7 @@ function calculate() {
     var targetYear  = parseInt(document.getElementById('targetYear').value);
     var targetMonth = parseInt(document.getElementById('targetMonth').value);
     var situation   = document.getElementById('loveSituation').value;
+    if (!LOVE_MSG[situation]) situation = 'meeting';   /* 四柱推命・東西統合などのオプションでも、通常の鑑定として計算する */
     if(situation==='horoscope'){ runHoroscope(); return; }
     if(situation==='lovetype'){
       var bd=document.getElementById('birthdate').value;
