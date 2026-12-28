@@ -6090,7 +6090,7 @@ function showHenseiTagPopup(tagKey) {
   data.friends.forEach(function(n){
     var fd = FRIEND_DATA.find(function(d){ return d.name === n; });
     var isUnknown = !!(fd && (!fd.time || fd.timeUnknown)) && data.isDayCol;
-    var lbl = n + (isUnknown ? '⚠️' : '');
+    var lbl = n + ((fd && (!fd.time || fd.timeUnknown)) ? '⚠️' : '');   /* 時間不明の人は、どの一覧でも⚠️ */
     if(isUnknown) {
       var KAN10 = ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
       var SHI12 = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
@@ -6868,7 +6868,7 @@ function showShichuuFriendPopup(key) {
       }
     }
 
-    var lbl = n + seasonSuffix + (isUnknown && (isDayCol || data.isHenseiTag) ? '⚠️' : '') + borderMark(n);
+    var lbl = n + seasonSuffix + (isUnknown ? '⚠️' : '') + borderMark(n);
 
     if(isUnknown && isDayCol) {
       var KAN10 = ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
@@ -20660,6 +20660,8 @@ function isBorderFriend(name) {
   for (var i = 0; i < list.length; i++) { if (list[i].name === name) return !!list[i].border; }
   return false;
 }
+/* 時間不明の人には、どの一覧でも⚠️をつける */
+function unkMark(name) { var f = FRIEND_DATA.find(function(d){ return d.name === name; }); return (f && (!f.time || f.timeUnknown)) ? '⚠️' : ''; }
 function borderMark(name) { return (isBorderFriend(name) || isSekkiFriend(name)) ? '🚨' : ''; }
 function uniqueNames(names) {
   return names.filter(function(n, i){ return names.indexOf(n) === i; });
@@ -21301,7 +21303,7 @@ function buildFriendBadgeHTML(names, showUnknown, colIdx) {
     var fd = FRIEND_DATA.find(function(d){ return d.name === n; });
     var isUnknown = !!(fd && (!fd.time || fd.timeUnknown));
     var isCaleb = fd && fd.category === '有名人';
-    var lbl = n + (showUnknown && isUnknown ? '⚠️' : '') + borderMark(n);
+    var lbl = n + (isUnknown ? '⚠️' : '') + borderMark(n);
     var openArg = isUnknown;
     if(isBorderFriend(n)) { openArg = (window._borderPref[n] !== false); delete window._borderPref[n]; }
     else if(isUnknown && window._borderPref[n] !== undefined) { openArg = window._borderPref[n]; delete window._borderPref[n]; }
@@ -21318,7 +21320,7 @@ function buildFriendBadgeHTML(names, showUnknown, colIdx) {
         var moonShi = SHI12[m.month_p.shi];
         var sc = SHI_SEASON_COLORS[moonShi];
         if(sc) {
-          lbl = n + '（' + sc.label + '）' + (showUnknown && isUnknown ? '⚠️' : '') + borderMark(n);
+          lbl = n + '（' + sc.label + '）' + (isUnknown ? '⚠️' : '') + borderMark(n);
           style = 'display:inline-block;background:' + sc.bg + ';color:' + sc.color + ';font-size:11px;padding:2px 8px;border-radius:10px;margin:2px;cursor:pointer;border:1px solid ' + sc.border + ';';
         }
       }
@@ -26646,7 +26648,7 @@ function showFriendsWithKuubo() {
     html += '<div style="font-size:12px;font-weight:700;color:#b8a8ff;margin:10px 0 4px;">' + labels[k] + '（' + groups[k].length + '人）</div>';
     if (!groups[k].length) html += '<div style="font-size:12px;color:var(--muted);">いません</div>';
     groups[k].forEach(function (x) {
-      html += '<div style="padding:5px 0;border-top:1px solid rgba(255,255,255,0.08);font-size:13px;"><b style="text-decoration:underline;text-underline-offset:3px;cursor:pointer;" onclick="openFriendMeishiki(' + x.idx + ',' + (x.yak ? 'true' : 'false') + ')">' + x.name + '</b>　「' + x.shi + '」'
+      html += '<div style="padding:5px 0;border-top:1px solid rgba(255,255,255,0.08);font-size:13px;"><b style="text-decoration:underline;text-underline-offset:3px;cursor:pointer;" onclick="openFriendMeishiki(' + x.idx + ',' + (x.yak ? 'true' : 'false') + ')">' + x.name + unkMark(x.name) + '</b>　「' + x.shi + '」'
         + (x.mode ? ' <span style="font-size:10px;color:#ff9d5c;">' + x.mode + '</span>' : '') + x.meishiki + '<div style="margin-top:5px;"><button type="button" onclick="openFriendMeishiki(' + x.idx + ',' + (x.yak ? 'true' : 'false') + ')" style="padding:3px 12px;border-radius:12px;font-size:11px;cursor:pointer;border:1px solid rgba(232,201,106,0.6);background:rgba(232,201,106,0.12);color:#e8c96a;">命式カードを見る →</button></div></div>';
     });
   });
@@ -26685,7 +26687,7 @@ function showFriendsWithStar(starNum) {
   if (!rows.length) html += '<div style="font-size:13px;">該当する人はいませんでした。</div>';
   rows.forEach(function (x) {
     var go = 'openFriendMeishiki(' + x.idx + ',' + (x.yak ? 'true' : 'false') + ')';
-    html += '<div style="padding:7px 0;border-top:1px solid rgba(255,255,255,0.08);cursor:pointer;" onclick="' + go + '"><b style="text-decoration:underline;text-underline-offset:3px;">' + x.name + '</b>'
+    html += '<div style="padding:7px 0;border-top:1px solid rgba(255,255,255,0.08);cursor:pointer;" onclick="' + go + '"><b style="text-decoration:underline;text-underline-offset:3px;">' + x.name + unkMark(x.name) + '</b>'
       + (x.mode ? ' <span style="font-size:10px;color:#ff9d5c;">' + x.mode + '</span>' : '')
       + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><span style="font-size:12px;color:var(--muted);">' + x.hits.join('、') + '</span><span style="flex:none;padding:2px 10px;border-radius:12px;font-size:11px;border:1px solid rgba(232,201,106,0.6);background:rgba(232,201,106,0.12);color:#e8c96a;">命式 →</span></div></div>';
   });
@@ -26718,7 +26720,7 @@ function showFriendsWithEnergy(wantStrong) {
   if (!rows.length) html += '<div style="font-size:13px;">該当する人はいませんでした。</div>';
   rows.forEach(function (x) {
     var go = 'openFriendMeishiki(' + x.idx + ',' + (x.yak ? 'true' : 'false') + ')';
-    html += '<div style="padding:7px 0;border-top:1px solid rgba(255,255,255,0.08);cursor:pointer;" onclick="' + go + '"><b style="text-decoration:underline;text-underline-offset:3px;">' + x.name + '</b>'
+    html += '<div style="padding:7px 0;border-top:1px solid rgba(255,255,255,0.08);cursor:pointer;" onclick="' + go + '"><b style="text-decoration:underline;text-underline-offset:3px;">' + x.name + unkMark(x.name) + '</b>'
       + (x.mode ? ' <span style="font-size:10px;color:#ff9d5c;">' + x.mode + '</span>' : '')
       + '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;"><span style="font-size:12px;color:var(--muted);">' + energyLabel(x.level) + '（' + x.pt + '点）' + '</span><span style="flex:none;padding:2px 10px;border-radius:12px;font-size:11px;border:1px solid rgba(232,201,106,0.6);background:rgba(232,201,106,0.12);color:#e8c96a;">命式 →</span></div></div>';
   });
