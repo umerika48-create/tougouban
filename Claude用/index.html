@@ -22616,12 +22616,12 @@ function renderResult(year_p, month_p, day_p, hour_p, birthStr, unknownTime, hid
     var _skP = calcShinkyouPct(nik, _rebuildPillarsForEngine(nik, [year_p ? year_p.kan : -1, month_p.kan, day_p.kan, hour_p ? hour_p.kan : -1], [year_p ? year_p.shi : -1, month_p.shi, day_p.shi, hour_p ? hour_p.shi : -1]));
     if (_skP) _skBadge = '<span onclick="showShinkyouDetail(' + nik + ',[' + [year_p ? year_p.kan : -1, month_p.kan, day_p.kan, hour_p ? hour_p.kan : -1].join(',') + '],[' + [year_p ? year_p.shi : -1, month_p.shi, day_p.shi, hour_p ? hour_p.shi : -1].join(',') + '])" title="' + _skP.level + '（' + _skP.strong + '%）" style="cursor:pointer;display:inline-block;margin-left:6px;padding:1px 7px;border-radius:9px;font-size:0.7rem;letter-spacing:0;font-weight:700;vertical-align:middle;' + (_skP.isStrong ? 'color:#ff9d5c;border:1px solid rgba(255,157,92,.6);background:rgba(255,157,92,.12);' : 'color:#8fb8ff;border:1px solid rgba(143,184,255,.6);background:rgba(143,184,255,.12);') + '">' + (_skP.isStrong ? '強' : '弱') + '</span>';
   } catch (e) { _skBadge = ''; }
-  /* 「強・弱」バッジの横に、力になる五行（1位・2位）のラベル */
+  /* 「強・弱」バッジの横に、必要な五行（1位・2位）のラベル */
   try {
     var _ypl = _rebuildPillarsForEngine(nik, [year_p ? year_p.kan : -1, month_p.kan, day_p.kan, hour_p ? hour_p.kan : -1], [year_p ? year_p.shi : -1, month_p.shi, day_p.shi, hour_p ? hour_p.shi : -1]);
     var _yel = calcYongElement(nik, _ypl, calcTsuuhenseiEngine(nik, _ypl));
     function _yc(el, no) { return '<span style="display:inline-block;margin-left:3px;padding:0 6px;border-radius:9px;font-weight:700;color:#fff;background:' + GOGYOU_ELEMENT_COLOR[el] + ';' + (no === 2 ? 'opacity:0.7;' : '') + '">' + el + '</span>'; }
-    _skBadge += '<span title="力になる五行（1位・2位）" style="display:inline-block;margin-left:6px;font-size:0.68rem;letter-spacing:0;vertical-align:middle;color:var(--sk-silver-dim);">力' + _yc(_yel.top, 1) + _yc(_yel.second, 2) + '</span>';
+    _skBadge += '<span title="必要な五行（1位・2位）" style="display:inline-block;margin-left:6px;font-size:0.68rem;letter-spacing:0;vertical-align:middle;color:var(--sk-silver-dim);">必' + _yc(_yel.top, 1) + _yc(_yel.second, 2) + '</span>';
     /* 身強のときだけ、「助」（自分を助ける五行＝日干と同じ五行＋日干を生む五行）も出す */
     if (_skP && _skP.isStrong) {
       var _dEl = KAN_GOGYO[nik], _gBy = { '木': '水', '火': '木', '土': '火', '金': '土', '水': '金' }[_dEl];
@@ -26118,19 +26118,19 @@ function shiMineHTML(shiName, colIdx){
     + shiYongBoxHTML(shiName, colIdx, c)
     + '<div style="font-size:10px;color:var(--muted);margin-top:10px;line-height:1.7;">一般的な読み方です。' + pn + 'の主役の星が、この命式で味方か負担かで、出方が変わります。</div>';
 }
-/* 月支・日支の五行が、力になる五行（用神）と同じかどうか（星の味方・負担とは別の見方） */
+/* 月支・日支の五行が、必要な五行（用神）と同じかどうか（星の味方・負担とは別の見方） */
 function shiYongBoxHTML(shiName, colIdx, c){
   try {
     var pillars = _rebuildPillarsForEngine(c.nik, c.pKan, c.pShi);
     var ye = calcYongElement(c.nik, pillars, calcTsuuhenseiEngine(c.nik, pillars));
     var el = SHI_EL[shiName], msg, col;
     var pn = (colIdx === 1 ? '仕事・社会の場' : '本音・パートナーとの関係');
-    if (el === ye.top) { msg = 'この五行は、力になる五行と同じです。' + pn + 'で、足りない力を補ってくれる助けになりやすいです。'; col = '#7ee787'; }
-    else if (el === ye.second) { msg = 'この五行は、力になる五行の次点と同じです。' + pn + 'で、少し助けになりやすいです。'; col = '#ffd166'; }
-    else { msg = 'この五行は、力になる五行ではありません。助けにはなりにくいですが、悪いという意味ではありません。'; col = '#9aa3b2'; }
+    if (el === ye.top) { msg = 'この五行は、必要な五行と同じです。' + pn + 'で、足りない力を補ってくれる助けになりやすいです。'; col = '#7ee787'; }
+    else if (el === ye.second) { msg = 'この五行は、必要な五行の次点と同じです。' + pn + 'で、少し助けになりやすいです。'; col = '#ffd166'; }
+    else { msg = 'この五行は、必要な五行ではありません。助けにはなりにくいですが、悪いという意味ではありません。'; col = '#9aa3b2'; }
     return '<div style="margin-top:14px;padding:10px 12px;border-radius:10px;border:1px solid ' + col + ';">'
-      + '<div style="font-size:12px;font-weight:700;color:' + col + ';margin-bottom:4px;">🌿 力になる五行（用神）との関係</div>'
-      + '<div style="font-size:13px;line-height:1.8;color:var(--text);">' + (colIdx === 1 ? '月支' : '日支') + '「' + shiName + '」の五行：' + el + '<br>力になる五行：' + ye.top + '（次点：' + ye.second + '）</div>'
+      + '<div style="font-size:12px;font-weight:700;color:' + col + ';margin-bottom:4px;">🌿 必要な五行（用神）との関係</div>'
+      + '<div style="font-size:13px;line-height:1.8;color:var(--text);">' + (colIdx === 1 ? '月支' : '日支') + '「' + shiName + '」の五行：' + el + '<br>必要な五行：' + ye.top + '（次点：' + ye.second + '）</div>'
       + '<div style="font-size:13px;line-height:1.8;color:var(--text);margin-top:4px;">' + msg + '</div>'
       + '<div style="font-size:10px;color:var(--muted);margin-top:6px;line-height:1.7;">※星の「味方・負担」とは別の見方です。ちがう結果になることもあります。</div></div>';
   } catch (e) { return ''; }
@@ -26177,18 +26177,18 @@ function kanYongBoxHTML(kanName, colIdx, c){
     var ye = calcYongElement(c.nik, pillars, calcTsuuhenseiEngine(c.nik, pillars));
     var el = KAN_GOGYO[KAN10.indexOf(kanName)], msg, col;
     if (colIdx === 1) {
-      if (el === ye.top) { msg = 'この五行は、力になる五行と同じです。仕事・社会の場で、足りない力を補ってくれる助けになりやすいです。'; col = '#7ee787'; }
-      else if (el === ye.second) { msg = 'この五行は、力になる五行の次点と同じです。仕事・社会の場で、少し助けになりやすいです。'; col = '#ffd166'; }
-      else { msg = 'この五行は、力になる五行ではありません。助けにはなりにくいですが、悪いという意味ではありません。'; col = '#9aa3b2'; }
+      if (el === ye.top) { msg = 'この五行は、必要な五行と同じです。仕事・社会の場で、足りない力を補ってくれる助けになりやすいです。'; col = '#7ee787'; }
+      else if (el === ye.second) { msg = 'この五行は、必要な五行の次点と同じです。仕事・社会の場で、少し助けになりやすいです。'; col = '#ffd166'; }
+      else { msg = 'この五行は、必要な五行ではありません。助けにはなりにくいですが、悪いという意味ではありません。'; col = '#9aa3b2'; }
     } else {
-      if (el === ye.top) { msg = '自分の五行が、力になる五行と同じです。自分らしくいるほど、足りない力が補われやすいです。'; col = '#7ee787'; }
-      else if (el === ye.second) { msg = '自分の五行が、力になる五行の次点と同じです。自分らしくいることが、少し助けになりやすいです。'; col = '#ffd166'; }
-      else { msg = '自分の五行は、力になる五行ではありません。まわりの力（力になる五行）を借りると、バランスがとりやすいです。'; col = '#9aa3b2'; }
+      if (el === ye.top) { msg = '自分の五行が、必要な五行と同じです。自分らしくいるほど、足りない力が補われやすいです。'; col = '#7ee787'; }
+      else if (el === ye.second) { msg = '自分の五行が、必要な五行の次点と同じです。自分らしくいることが、少し助けになりやすいです。'; col = '#ffd166'; }
+      else { msg = '自分の五行は、必要な五行ではありません。まわりの力（必要な五行）を借りると、バランスがとりやすいです。'; col = '#9aa3b2'; }
     }
     var nm = (colIdx === 1 ? '月干' : '日干');
     return '<div style="margin-top:14px;padding:10px 12px;border-radius:10px;border:1px solid ' + col + ';">'
-      + '<div style="font-size:12px;font-weight:700;color:' + col + ';margin-bottom:4px;">🌿 力になる五行（用神）との関係</div>'
-      + '<div style="font-size:13px;line-height:1.8;color:var(--text);">' + nm + '「' + kanName + '」の五行：' + el + '<br>力になる五行：' + ye.top + '（次点：' + ye.second + '）</div>'
+      + '<div style="font-size:12px;font-weight:700;color:' + col + ';margin-bottom:4px;">🌿 必要な五行（用神）との関係</div>'
+      + '<div style="font-size:13px;line-height:1.8;color:var(--text);">' + nm + '「' + kanName + '」の五行：' + el + '<br>必要な五行：' + ye.top + '（次点：' + ye.second + '）</div>'
       + '<div style="font-size:13px;line-height:1.8;color:var(--text);margin-top:4px;">' + msg + '</div>'
       + (colIdx === 1 ? '<div style="font-size:10px;color:var(--muted);margin-top:6px;line-height:1.7;">※星の「味方・負担」とは別の見方です。ちがう結果になることもあります。</div>' : '') + '</div>';
   } catch (e) { return ''; }
@@ -26745,7 +26745,7 @@ function showZouganStar(nik, pKan, pShi, name, role, pillarIdx) {
     + henseiStrengthHTML(name, sk, pillarIdx, true);
   showModal(html);
 }
-/* 空亡の十二支の五行が、力になる五行（用神）と同じかどうか */
+/* 空亡の十二支の五行が、必要な五行（用神）と同じかどうか */
 var SHI_EL = { '子': '水', '丑': '土', '寅': '木', '卯': '木', '辰': '土', '巳': '火', '午': '火', '未': '土', '申': '金', '酉': '金', '戌': '土', '亥': '水' };
 function kuuboYongHTML(shiName, nik, pKan, pShi) {
   if (nik === undefined || !pKan) return '';
@@ -26757,8 +26757,8 @@ function kuuboYongHTML(shiName, nik, pKan, pShi) {
     else if (el === ye.second) { msg = '空亡の五行は、次点の五行と同じです。影響はやや出やすいです。'; col = '#ffb86b'; }
     else { msg = '空亡の五行とはちがいます。助けになる力は残るので、空亡の影響はおさえられやすいです。'; col = '#7ee787'; }
     return '<div style="margin-top:12px;padding:10px 12px;border-radius:10px;border:1px solid ' + col + ';">'
-      + '<div style="font-size:12px;font-weight:700;color:' + col + ';margin-bottom:4px;">🌿 力になる五行（用神）との関係</div>'
-      + '<div style="font-size:13px;line-height:1.8;color:var(--text);">空亡の「' + shiName + '」の五行：' + el + '<br>力になる五行：' + ye.top + '（次点：' + ye.second + '）</div>'
+      + '<div style="font-size:12px;font-weight:700;color:' + col + ';margin-bottom:4px;">🌿 必要な五行（用神）との関係</div>'
+      + '<div style="font-size:13px;line-height:1.8;color:var(--text);">空亡の「' + shiName + '」の五行：' + el + '<br>必要な五行：' + ye.top + '（次点：' + ye.second + '）</div>'
       + '<div style="font-size:13px;line-height:1.8;color:var(--text);margin-top:4px;">' + msg + '</div></div>';
   } catch (e) { return ''; }
 }
@@ -27414,7 +27414,7 @@ function buildJobStripHTML(nik, pKan, pShi) {
     '<div style="' + cell + '"><div style="' + lab + '">仕事のタイプ</div><div style="' + big + '">' + (kaku ? kaku + 'タイプ' : '—') + '</div>' +
       '<div style="' + sm + '">' + (kaku ? (KAKU_JOB[kaku] || '') : '') + '</div>' +
       (kaku && KAKU_VALUE[kaku] ? '<div style="' + sm + 'color:var(--sk-gold-light);">💎 大切にすること：' + KAKU_VALUE[kaku] + '</div>' : '') + '</div>' +
-    '<div onclick="showYongshinJob(' + nik + ',[' + pKan.join(',') + '],[' + pShi.join(',') + '])" style="' + cell + 'cursor:pointer;"><div style="' + lab + '">力になる五行 👆</div><div style="' + big + '">' + ye.top + '</div>' +
+    '<div onclick="showYongshinJob(' + nik + ',[' + pKan.join(',') + '],[' + pShi.join(',') + '])" style="' + cell + 'cursor:pointer;"><div style="' + lab + '">必要な五行 👆</div><div style="' + big + '">' + ye.top + '</div>' +
       '<div style="' + sm + '">' + EL_JOB[ye.top].fields + '</div></div>' +
     '</div>' + dayKanJobRow(nik) + '</details>';
   return h;
@@ -27427,9 +27427,9 @@ function showYongshinJob(nik, pKan, pShi) {
   var sk = ye.ys.sk, need = ye.ys.need, kaku = calcKakuHensei(nik, pillars);
   var head = 'font-size:11px;font-weight:700;margin:10px 0 2px;color:var(--sk-gold-light);';
   var body = 'font-size:12px;color:var(--text);line-height:1.8;';
-  var h = '<div style="font-size:15px;font-weight:700;color:var(--sk-gold-light);margin-bottom:6px;">🌿 力になる五行と仕事の分野</div>';
+  var h = '<div style="font-size:15px;font-weight:700;color:var(--sk-gold-light);margin-bottom:6px;">🌿 必要な五行と仕事の分野</div>';
   h += '<div style="padding:10px 12px;border-radius:10px;background:rgba(184,150,46,0.08);border-left:3px solid var(--sk-gold-light);margin-bottom:10px;">' +
-    '<div style="font-size:11px;color:var(--muted);">力になる五行</div>' +
+    '<div style="font-size:11px;color:var(--muted);">必要な五行</div>' +
     '<div style="font-size:20px;font-weight:700;color:var(--sk-gold-light);">' + ye.top + '</div>' +
     '<div style="' + body + '">' + EL_JOB[ye.top].fields + '</div></div>';
   h += '<div style="' + head + '">🔎 なぜ「' + ye.top + '」？</div><div style="' + body + '">' +
