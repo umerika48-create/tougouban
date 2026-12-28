@@ -22720,7 +22720,7 @@ function renderResult(year_p, month_p, day_p, hour_p, birthStr, unknownTime, hid
 
   var _zgStrong = _skP ? _skP.disp : window._lastIsShinkyou;
   var zgPW = function (z, i) { return powerLineHTML(nik, [year_p ? year_p.kan : -1, month_p.kan, day_p.kan, hour_p ? hour_p.kan : -1], [year_p ? year_p.shi : -1, month_p.shi, day_p.shi, hour_p ? hour_p.shi : -1], 'zougan', i, KAN10.indexOf(z.kan), z.role, z.hensei); };
-  var zgPM = function (hn) { var pm = henseiPlusMinus(hn, _zgStrong); if (pm === 'n') return '<br><span style="display:inline-block;margin-top:2px;padding:0 7px;border-radius:9px;border:1px solid #aab2c0;font-size:10px;font-weight:700;color:#aab2c0;">○ 中立</span>'; return pm === null ? '' : '<br><span style="display:inline-block;margin-top:2px;padding:0 7px;border-radius:9px;border:1px solid ' + (pm ? '#7ee787' : '#ff8a8a') + ';font-size:10px;font-weight:700;color:' + (pm ? '#7ee787' : '#ff8a8a') + ';">' + (pm ? '＋ 味方' : '－ 負担') + '</span>'; };
+  var zgPM = function (hn) { var pm = henseiPlusMinus(hn, _zgStrong); if (pm === 'n') return '<br><span style="display:inline-block;margin-top:2px;padding:0 7px;border-radius:9px;border:1px solid #aab2c0;font-size:10px;font-weight:700;color:#aab2c0;">○ 中和</span>'; return pm === null ? '' : '<br><span style="display:inline-block;margin-top:2px;padding:0 7px;border-radius:9px;border:1px solid ' + (pm ? '#7ee787' : '#ff8a8a') + ';font-size:10px;font-weight:700;color:' + (pm ? '#7ee787' : '#ff8a8a') + ';">' + (pm ? '＋ 味方' : '－ 負担') + '</span>'; };
   // 6行目: 蔵干通変星
   tableRows += "<tr>\n    <td class=\"col-label\" style=\"cursor:pointer;\" onclick=\"openRowLabelPanel('\u8535\u5E72\u661F')\">\u2462\u8535\u5E72\u661F<span style=\"display:block;font-size:0.6rem;opacity:0.8;\">(根)</span></td>\n    ".concat(zgHensei.map(function (z, i) {
     if (!z) return "<td class=\"".concat(cols[i], " zougan-cell hour-col\">\u2014</td>");
@@ -26909,7 +26909,7 @@ function henseiPlusMinus(name, isStrong) {
 function henseiPlusMinusBadge(name, isStrong, big) {
   var pm = henseiPlusMinus(name, isStrong);
   if (pm === null) return '';
-  if (pm === 'n') return '<span style="display:inline-block;padding:' + (big ? '1px 9px' : '0 6px') + ';border-radius:9px;border:1px solid #aab2c0;color:#aab2c0;font-size:' + (big ? '12px' : '10px') + ';font-weight:700;letter-spacing:0;">○ 中立</span>';
+  if (pm === 'n') return '<span style="display:inline-block;padding:' + (big ? '1px 9px' : '0 6px') + ';border-radius:9px;border:1px solid #aab2c0;color:#aab2c0;font-size:' + (big ? '12px' : '10px') + ';font-weight:700;letter-spacing:0;">○ 中和</span>';
   var c = pm ? '#7ee787' : '#ff8a8a';
   return '<span style="display:inline-block;padding:' + (big ? '1px 9px' : '0 6px') + ';border-radius:9px;border:1px solid ' + c + ';color:' + c + ';font-size:' + (big ? '12px' : '10px') + ';font-weight:700;letter-spacing:0;">' + (pm ? '＋ 味方' : '－ 負担') + '</span>';
 }
@@ -27456,7 +27456,7 @@ function showShinkyouDetail(nik, pKan, pShi) {
     row('② 足もとの根', '年・日・時の地支の中に仲間がいるか', bd.root) +
     row('③ まわりの仲間', '年・月・時の天干に仲間がいるか', bd.kan) +
     '<div style="font-size:11px;color:var(--muted);line-height:1.8;margin-top:10px;">' +
-    (sk.isMid ? '45〜55点は「中間」。強いとも弱いとも言い切らないタイプです。星は「中立」と出します。用神は、少し寄っている「' + (sk.isStrong ? '強め' : '控えめ') + '」の側で見ています。' : sk.isStrong ? '56点以上は「強め」。自分の力で進めるのが得意です。' : '44点以下は「控えめ」。支える力が得意です。') +
+    (sk.isMid ? '45〜55点は「中間」。強いとも弱いとも言い切らないタイプです。星は「中和」と出します。用神は、少し寄っている「' + (sk.isStrong ? '強め' : '控えめ') + '」の側で見ています。' : sk.isStrong ? '56点以上は「強め」。自分の力で進めるのが得意です。' : '44点以下は「控えめ」。支える力が得意です。') +
     '</div>' +
     kyoukuNoteHTML(sk) +
     '<div style="font-size:10px;color:var(--sk-silver-dim);margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);">※傾向の目安で、断定ではありません。</div>';
