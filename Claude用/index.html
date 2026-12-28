@@ -20810,9 +20810,12 @@ function closeStudyModeModal() {
 }
 
 /* 友達データ帳から、非表示・本人を除いてランダムにn人選ぶ */
-function pickRandomStudyFriends(n) {
+function pickRandomStudyFriends(n, onlyTime) {
   var pool = FRIEND_DATA.filter(function(f) {
-    return f && f.date && !f.hidden && f.category !== '本人';
+    if (!(f && f.date && !f.hidden && f.category !== '本人')) return false;
+    /* onlyTime：出生時刻がわかっている人だけ */
+    if (onlyTime && (!f.time || f.timeUnknown)) return false;
+    return true;
   });
   for (var i = pool.length - 1; i > 0; i--) {
     var j = Math.floor(Math.random() * (i + 1));
@@ -20908,15 +20911,15 @@ function setStudyYakodoki(idx, isYak) {
   if (bodyEl) bodyEl.innerHTML = buildStudyCardHTML(idx);
 }
 
-function renderStudyModeCards() {
+function renderStudyModeCards(onlyTime) {
   var bodyEl = document.getElementById('study-mode-body');
   if (!bodyEl) return;
-  var picks = pickRandomStudyFriends(STUDY_MODE_COUNT);
+  var picks = pickRandomStudyFriends(STUDY_MODE_COUNT, onlyTime === true);
   window._studyModePicks = picks;
   window._studyModeYakodoki = {};
   window._studyModeAnswers = [];
   if (!picks.length) {
-    bodyEl.innerHTML = '<div style="font-size:12px;color:var(--muted);text-align:center;padding:20px;">友達データがまだ登録されていません。</div>';
+    bodyEl.innerHTML = '<div style="font-size:12px;color:var(--muted);text-align:center;padding:20px;">' + (onlyTime === true ? '出生時刻がわかる友達がいません。' : '友達データがまだ登録されていません。') + '</div>';
     return;
   }
   var html = '';
@@ -29051,7 +29054,8 @@ var CUSTOMLABEL = (function () {
     </div>
     <div style="font-size:11px;color:var(--muted);margin-bottom:10px;line-height:1.6;">命式だけを見て、どんな人かを読み取る練習です。生年月日と名前は各命式の「👁 表示」タップで確認できます。</div>
     <div style="margin-bottom:14px;">
-      <button onclick="renderStudyModeCards()" style="width:100%;padding:9px;border-radius:8px;border:1px solid rgba(168,154,255,0.5);background:rgba(168,154,255,0.12);color:#b8a8ff;font-size:12px;font-weight:700;cursor:pointer;">🔀 ランダムでやり直す</button>
+      <button onclick="renderStudyModeCards(false)" style="width:100%;padding:9px;border-radius:8px;border:1px solid rgba(168,154,255,0.5);background:rgba(168,154,255,0.12);color:#b8a8ff;font-size:12px;font-weight:700;cursor:pointer;">🔀 ランダム（全員から）</button>
+      <button onclick="renderStudyModeCards(true)" style="width:100%;margin-top:8px;padding:9px;border-radius:8px;border:1px solid rgba(168,154,255,0.5);background:rgba(168,154,255,0.12);color:#b8a8ff;font-size:12px;font-weight:700;cursor:pointer;">⏰ ランダム（時間がわかる人だけ）</button>
     </div>
     <div id="study-mode-body"></div>
   </div>
