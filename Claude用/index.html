@@ -25668,12 +25668,17 @@ function openKanPanel(kanName, colIdx, monthShi, ownShi){
     friends: friendTopHTML,
     hero: kanHero,
     heroLabel: 'この柱の才能',
-    tabs: [
-      { t: '特徴', html: kanLabelHTML },
-      { t: '合う干', html: buildKanAishoHTML(kanName) },
-      { t: '季節（干×月支）', html: kanSeasonHTML },
-      { t: '詳細・解説', html: kanDetailTab }
-    ]
+    tabs: (function(){
+      var tl = [
+        { t: '特徴', html: kanLabelHTML },
+        { t: '合う干', html: buildKanAishoHTML(kanName) },
+        { t: '季節（干×月支）', html: kanSeasonHTML },
+        { t: '詳細・解説', html: kanDetailTab }
+      ];
+      var mine = (colIdx === 1 || colIdx === 2) ? kanMineHTML(kanName, colIdx) : '';
+      if(mine) tl.push({ t: 'この人の出方', html: mine });
+      return tl;
+    })()
   });
 
   document.getElementById('hjContext').innerHTML = '';
@@ -26114,6 +26119,64 @@ function shiYongBoxHTML(shiName, colIdx, c){
       + '<div style="font-size:13px;line-height:1.8;color:var(--text);">' + (colIdx === 1 ? '月支' : '日支') + '「' + shiName + '」の五行：' + el + '<br>力になる五行：' + ye.top + '（次点：' + ye.second + '）</div>'
       + '<div style="font-size:13px;line-height:1.8;color:var(--text);margin-top:4px;">' + msg + '</div>'
       + '<div style="font-size:10px;color:var(--muted);margin-top:6px;line-height:1.7;">※星の「味方・負担」とは別の見方です。ちがう結果になることもあります。</div></div>';
+  } catch (e) { return ''; }
+}
+
+/* 月干・日干：その人の命式での「味方／負担」「用神との関係」 */
+function kanMineHTML(kanName, colIdx){
+  var c = window._nenchuNow;
+  if(!c || !c.pKan) return '';
+  var ki = KAN10.indexOf(kanName);
+  if(ki < 0) return '';
+  var sk = calcShinkyouPct(c.nik, _rebuildPillarsForEngine(c.nik, c.pKan, c.pShi));
+  var isStrong = sk ? sk.isStrong : null;
+  function cell(label, text, on){
+    return '<div style="flex:1;min-width:0;padding:9px 10px;border-radius:10px;border:1px solid ' + (on ? 'var(--sk-gold-light)' : 'rgba(255,255,255,0.12)') + ';'
+      + (on ? 'background:rgba(232,201,106,0.14);box-shadow:0 0 12px rgba(232,201,106,0.45);' : 'opacity:0.6;') + '">'
+      + '<div style="font-size:11px;font-weight:700;color:' + (on ? 'var(--sk-gold-light)' : 'var(--muted)') + ';margin-bottom:4px;">' + label + (on ? '　✨この人' : '') + '</div>'
+      + '<div style="font-size:12px;line-height:1.6;color:var(--text);">' + text + '</div></div>';
+  }
+  var head = '', body = '';
+  if(colIdx === 1){
+    var star = calcHensei(c.nik, ki);
+    var pd = HENSEI_PILLAR_DESC[star];
+    if(!pd || !pd.m) return '';
+    head = '<div style="margin-bottom:8px;font-size:13px;font-weight:700;color:var(--sk-gold-light);">月干「' + kanName + '」の星：' + star + '</div>'
+      + '<div style="margin-bottom:10px;">' + (sk ? henseiPlusMinusBadge(star, sk.isStrong, true) : '') + (sk ? '<span style="font-size:11px;color:var(--muted);margin-left:8px;">この命式は「' + sk.level + '」</span>' : '') + '</div>';
+    body = '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin:6px 0;">' + HENSEI_PILLAR_SECS[1][0].t + '</div>'
+      + '<div style="display:flex;gap:8px;">' + cell('身弱のとき', pd.m[0], isStrong === false) + cell('身強のとき', pd.m[1], isStrong === true) + '</div>';
+  } else {
+    head = '<div style="margin-bottom:8px;font-size:13px;font-weight:700;color:var(--sk-gold-light);">日干「' + kanName + '」＝自分自身</div>'
+      + '<div style="margin-bottom:10px;font-size:12px;color:var(--text);">' + (sk ? 'この命式は「' + sk.level + '」' : '') + '</div>';
+    body = '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin:6px 0;">自分の強さと、味方になる力</div>'
+      + '<div style="display:flex;gap:8px;">'
+      + cell('身弱のとき', '自分の力が弱め。支えてくれるもの（学び・守り・仲間）が味方になる。力を出しすぎたり、背負いすぎたりすると、つかれやすい', isStrong === false)
+      + cell('身強のとき', '自分の力が強め。力を出す場（才能・お金・仕事・責任）が味方になる。助けが多すぎると、頼りすぎたり、ぶつかったりしやすい', isStrong === true)
+      + '</div>';
+  }
+  return head + body + kanYongBoxHTML(kanName, colIdx, c)
+    + '<div style="font-size:10px;color:var(--muted);margin-top:10px;line-height:1.7;">一般的な読み方です。</div>';
+}
+function kanYongBoxHTML(kanName, colIdx, c){
+  try {
+    var pillars = _rebuildPillarsForEngine(c.nik, c.pKan, c.pShi);
+    var ye = calcYongElement(c.nik, pillars, calcTsuuhenseiEngine(c.nik, pillars));
+    var el = KAN_GOGYO[KAN10.indexOf(kanName)], msg, col;
+    if (colIdx === 1) {
+      if (el === ye.top) { msg = 'この五行は、力になる五行と同じです。仕事・社会の場で、足りない力を補ってくれる助けになりやすいです。'; col = '#7ee787'; }
+      else if (el === ye.second) { msg = 'この五行は、力になる五行の次点と同じです。仕事・社会の場で、少し助けになりやすいです。'; col = '#ffd166'; }
+      else { msg = 'この五行は、力になる五行ではありません。助けにはなりにくいですが、悪いという意味ではありません。'; col = '#9aa3b2'; }
+    } else {
+      if (el === ye.top) { msg = '自分の五行が、力になる五行と同じです。自分らしくいるほど、足りない力が補われやすいです。'; col = '#7ee787'; }
+      else if (el === ye.second) { msg = '自分の五行が、力になる五行の次点と同じです。自分らしくいることが、少し助けになりやすいです。'; col = '#ffd166'; }
+      else { msg = '自分の五行は、力になる五行ではありません。まわりの力（力になる五行）を借りると、バランスがとりやすいです。'; col = '#9aa3b2'; }
+    }
+    var nm = (colIdx === 1 ? '月干' : '日干');
+    return '<div style="margin-top:14px;padding:10px 12px;border-radius:10px;border:1px solid ' + col + ';">'
+      + '<div style="font-size:12px;font-weight:700;color:' + col + ';margin-bottom:4px;">🌿 力になる五行（用神）との関係</div>'
+      + '<div style="font-size:13px;line-height:1.8;color:var(--text);">' + nm + '「' + kanName + '」の五行：' + el + '<br>力になる五行：' + ye.top + '（次点：' + ye.second + '）</div>'
+      + '<div style="font-size:13px;line-height:1.8;color:var(--text);margin-top:4px;">' + msg + '</div>'
+      + (colIdx === 1 ? '<div style="font-size:10px;color:var(--muted);margin-top:6px;line-height:1.7;">※星の「味方・負担」とは別の見方です。ちがう結果になることもあります。</div>' : '') + '</div>';
   } catch (e) { return ''; }
 }
 
