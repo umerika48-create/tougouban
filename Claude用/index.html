@@ -22621,7 +22621,12 @@ function renderResult(year_p, month_p, day_p, hour_p, birthStr, unknownTime, hid
     var _ypl = _rebuildPillarsForEngine(nik, [year_p ? year_p.kan : -1, month_p.kan, day_p.kan, hour_p ? hour_p.kan : -1], [year_p ? year_p.shi : -1, month_p.shi, day_p.shi, hour_p ? hour_p.shi : -1]);
     var _yel = calcYongElement(nik, _ypl, calcTsuuhenseiEngine(nik, _ypl));
     function _yc(el, no) { return '<span style="display:inline-block;margin-left:3px;padding:0 6px;border-radius:9px;font-weight:700;color:#fff;background:' + GOGYOU_ELEMENT_COLOR[el] + ';' + (no === 2 ? 'opacity:0.7;' : '') + '">' + el + '</span>'; }
-    _skBadge += '<span title="力になる五行（1位・2位）" style="display:inline-block;margin-left:6px;font-size:0.68rem;letter-spacing:0;vertical-align:middle;color:var(--sk-silver-dim);">' + _yc(_yel.top, 1) + _yc(_yel.second, 2) + '</span>';
+    _skBadge += '<span title="力になる五行（1位・2位）" style="display:inline-block;margin-left:6px;font-size:0.68rem;letter-spacing:0;vertical-align:middle;color:var(--sk-silver-dim);">力' + _yc(_yel.top, 1) + _yc(_yel.second, 2) + '</span>';
+    /* 身強のときだけ、「助」（自分を助ける五行＝日干と同じ五行＋日干を生む五行）も出す */
+    if (_skP && _skP.isStrong) {
+      var _dEl = KAN_GOGYO[nik], _gBy = { '木': '水', '火': '木', '土': '火', '金': '土', '水': '金' }[_dEl];
+      _skBadge += '<div title="自分を助ける五行" style="margin-top:3px;font-size:0.68rem;letter-spacing:0;color:var(--sk-silver-dim);">助' + _yc(_dEl, 1) + _yc(_gBy, 1) + '</div>';
+    }
   } catch (e) {}
   var _engArgs = nik + ',[' + [year_p ? year_p.kan : -1, month_p.kan, day_p.kan, hour_p ? hour_p.kan : -1].join(',') + '],[' + [year_p ? year_p.shi : -1, month_p.shi, day_p.shi, hour_p ? hour_p.shi : -1].join(',') + ']';
   // 五行バランスカードへジャンプするための、このカード専用の一意なID
