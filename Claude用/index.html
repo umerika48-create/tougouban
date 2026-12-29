@@ -1974,7 +1974,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-28 身強・中間・身弱の3つに／相性の判定にも時柱を使う／友達の検索に身強・身弱を足して四柱推命のオプションへ（開閉式）／検索から命式を開くエラーを直した／検索の一覧から命式へ／星のラベルは中立／通変星に向く仕事の例・陰陽の説明を修正／仕事の見方に適職の上位3つ／勉強モードの下に次のランダム／年柱・月柱の詳細に私のメモ</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-28 身強・中間・身弱の3つに／相性の判定にも時柱を使う／友達の検索に身強・身弱を足して四柱推命のオプションへ（開閉式）／検索から命式を開くエラーを直した／検索の一覧から命式へ／星のラベルは中立／通変星に向く仕事の例・陰陽の説明を修正／仕事の見方に適職の上位3つ／勉強モードの下に次のランダム／年柱・月柱の詳細に私のメモ／勉強モードの23時台生まれを修正</span>
   </footer>
 </div>
 
@@ -20895,14 +20895,17 @@ function buildStudyCardHTML(idx) {
   if (!f) return '';
   var unknown = !f.time || f.timeUnknown;
   var isYak = !!(window._studyModeYakodoki && window._studyModeYakodoki[idx]);
+  var cityData = (f.place && typeof lookupCity === 'function') ? lookupCity(f.place) : null;
+  var prevYak = window._yakodoki;
   var timeStr;
   if (unknown) {
     timeStr = isYak ? 'FORCE_UNKNOWN' : '12:00';
     window._yakodoki = isYak; // buildShichuuCardHTML内の翌日切替判定に使われるグローバル
   } else {
     timeStr = f.time;
+    /* 時刻がわかる人：真太陽時で23時以降なら翌日の日柱（友達の命式画面・一覧と同じ）。画面に残っている0時/23時は使わない */
+    window._yakodoki = !!getNatalPillars(f.date, f.time, cityData).yak;
   }
-  var cityData = (f.place && typeof lookupCity === 'function') ? lookupCity(f.place) : null;
   var cardHtml = '';
   try {
     var fullHtml = buildShichuuCardHTML(f.date, timeStr, cityData, false, true);
@@ -20910,6 +20913,7 @@ function buildStudyCardHTML(idx) {
   } catch (e) {
     cardHtml = '<div style="font-size:12px;color:var(--muted);">命式を計算できませんでした</div>';
   }
+  window._yakodoki = prevYak; // ほかの画面の0時/23時には影響させない
 
   var unknownNote = unknown ? '（時刻不明・' + (isYak ? '23時モード' : '0時モード（正午）') + '）' : ' ' + f.time;
   var answerText = f.name + (unknown ? '⚠️' : '') + '　（' + f.date + unknownNote + '）';
