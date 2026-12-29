@@ -26273,6 +26273,73 @@ function openShiPanel(shiName, colIdx, dayKan){
 }
 
 /* 月支・日支：その人の命式での「味方／負担」に合わせた文章（地支の中の主役＝正気の星で決める） */
+/* 柱ごとの「星の出方の強さ」★1〜5（その柱の天干の星／地支の本気蔵干の星が、どれだけ強く出るか）
+   材料：①同じ柱の地支に根があるか ②生まれ月の季節に助けられているか ③同じ星が他の柱にもあるか
+        ④十二運（その柱の中での元気さ・根と重ならないよう点数は控えめ） ⑤空亡の柱か（弱くなる） */
+function calcPillarStrength(nik, pillars, colIdx, kind){
+  var p = pillars[colIdx];
+  if(!p) return null;
+  var zg = ZOUGAN[p.shi];
+  var kanIdx = (kind === 'shi') ? zg[zg.length - 1] : p.kan;
+  if(kanIdx === null || kanIdx === undefined) return null;
+  var star = calcHensei(nik, kanIdx);
+  var el = STEM_EL_SANMEI[KAN10[kanIdx]];
+  var f = {};
+  // ①根（同じ柱の地支の中に同じ五行があるか。正気・中気・余気の順に強い）
+  var root = 0, rw = [10, 20, 30];
+  for(var ri = 0; ri < 3; ri++){
+    var zk = zg[ri];
+    if(zk === null || zk === undefined) continue;
+    if(STEM_EL_SANMEI[KAN10[zk]] === el && rw[ri] > root) root = rw[ri];
+  }
+  f.root = root;
+  // ②季節（月令）
+  var g = calcGogyouMomentum(pillars);
+  f.season = ({ 旺: 20, 相: 15, 休: 8, 囚: 3, 死: 0 })[g.elState[el]] || 0;
+  // ③他の柱に同じ星があるか
+  var rep = 0;
+  for(var i = 0; i < 4; i++){
+    var q = pillars[i];
+    if(!q || i === colIdx) continue;
+    if(i !== 2 && calcHensei(nik, q.kan) === star) rep += 10;
+    var qz = ZOUGAN[q.shi];
+    for(var rj = 0; rj < 3; rj++){
+      var qk = qz[rj];
+      if(qk === null || qk === undefined) continue;
+      if(calcZouganHensei(nik, qk) === star){ rep += 5; break; }
+    }
+  }
+  f.repeat = Math.min(rep, 20);
+  // ④十二運
+  f.juni = Math.round(getJuniunPoint(KAN10[kanIdx], SHI12[p.shi]) / 12 * 20);
+  // ⑤空亡
+  f.kuubo = 0;
+  var dp = pillars[2];
+  if(dp){
+    for(var n = 0; n < 60; n++){
+      if(n % 10 === dp.kan && n % 12 === dp.shi){ if(calcKuubo(n).indexOf(p.shi) >= 0) f.kuubo = -15; break; }
+    }
+  }
+  var total = f.root + f.season + f.repeat + f.juni + f.kuubo;
+  var cut = window._PSTAR_CUT || [20, 35, 52, 68];
+  var st = total >= cut[3] ? 5 : total >= cut[2] ? 4 : total >= cut[1] ? 3 : total >= cut[0] ? 2 : 1;
+  return { star: st, total: total, f: f, name: star };
+}
+function pillarStrengthHTML(nik, pillars, colIdx, kind){
+  var r = calcPillarStrength(nik, pillars, colIdx, kind);
+  if(!r) return '';
+  var txt = new Array(r.star + 1).join('★') + new Array(6 - r.star).join('☆');
+  var lv = ['', 'ほとんど出ない', 'ひかえめに出る', 'ふつうに出る', 'しっかり出る', 'とても強く出る'][r.star];
+  var f = r.f, why = [];
+  why.push(f.root >= 30 ? '同じ柱の地支に根がしっかりある' : f.root >= 20 ? '同じ柱の地支に根がある' : f.root >= 10 ? '地支に根が少しだけある' : '同じ柱の地支に根がない');
+  why.push(f.season >= 15 ? '生まれ月の季節に助けられている' : f.season >= 8 ? '季節の助けは普通' : '季節の助けは弱い');
+  if(f.repeat >= 10) why.push('同じ星が他の柱にも出ている');
+  if(f.juni >= 14) why.push('十二運が元気'); else if(f.juni <= 5) why.push('十二運が弱め');
+  if(f.kuubo) why.push('空亡の柱なので弱まる');
+  return '<div style="margin-bottom:10px;padding:8px 10px;border-radius:10px;border:1px solid rgba(232,201,106,0.35);background:rgba(232,201,106,0.05);">'
+    + '<div style="font-size:12px;color:var(--text);"><span style="font-size:11px;color:var(--muted);">この柱の星の出方の強さ</span>　<span style="color:var(--sk-gold-light);font-size:15px;letter-spacing:1px;">' + txt + '</span>　' + lv + '</div>'
+    + '<div style="font-size:11px;color:var(--muted);line-height:1.6;margin-top:3px;">' + why.join('／') + '</div></div>';
+}
 function shiMineHTML(shiName, colIdx){
   var c = window._nenchuNow;
   if(!c || !c.pKan) return '';
@@ -26297,6 +26364,7 @@ function shiMineHTML(shiName, colIdx){
   var pn = ['年支','月支','日支','時支'][colIdx];
   var sip = (SHI_IN_PILLAR[shiName] && SHI_IN_PILLAR[shiName][colIdx]) ? '<div style="margin-bottom:12px;padding:10px 12px;border-radius:10px;border:1px solid rgba(232,201,106,0.45);background:rgba(232,201,106,0.07);"><div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin-bottom:4px;">🌿 「' + shiName + '」が' + ['年柱','月柱','日柱','時柱'][colIdx] + 'にあるとき</div><div style="font-size:13px;line-height:1.8;color:var(--text);">' + SHI_IN_PILLAR[shiName][colIdx] + '</div></div>' : '';
   return sip + '<div style="margin-bottom:8px;font-size:13px;font-weight:700;color:var(--sk-gold-light);">' + pn + '「' + shiName + '」の中の主役（正気）：' + KAN10[kanIdx] + '＝' + star + '</div>'
+    + pillarStrengthHTML(c.nik, _rebuildPillarsForEngine(c.nik, c.pKan, c.pShi), colIdx, 'shi')
     + '<div style="margin-bottom:10px;">' + (sk ? henseiPlusMinusBadge(star, sk.disp, true) + strengthChipHTML(sk) : '') + (sk ? '<span style="font-size:11px;color:var(--muted);margin-left:8px;">この命式は「' + sk.level + '」' + (sk.disp === 'n' ? '　強さがちょうど釣り合っている（中和）ので、どちらの文も参考にしてください' : '') + '</span>' : '') + '</div>'
     + '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin:6px 0;">' + ttl + '</div>'
     + '<div style="display:flex;gap:8px;">' + cell('身弱のとき', txt[0], isStrong === false) + cell('身強のとき', txt[1], isStrong === true) + '</div>'
@@ -26381,6 +26449,7 @@ function kanMineHTML(kanName, colIdx){
     if(!pd || !secs) return '';
     var kip = (KAN_IN_PILLAR[kanName] && KAN_IN_PILLAR[kanName][colIdx]) ? '<div style="margin-bottom:12px;padding:10px 12px;border-radius:10px;border:1px solid rgba(232,201,106,0.45);background:rgba(232,201,106,0.07);"><div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin-bottom:4px;">🌿 「' + kanName + '」が' + ['年柱','月柱','日柱','時柱'][colIdx] + 'にあるとき</div><div style="font-size:13px;line-height:1.8;color:var(--text);">' + KAN_IN_PILLAR[kanName][colIdx] + '</div></div>' : '';
     head = kip + '<div style="margin-bottom:8px;font-size:13px;font-weight:700;color:var(--sk-gold-light);">' + ['年干','月干','日干','時干'][colIdx] + '「' + kanName + '」の星：' + star + '</div>'
+      + pillarStrengthHTML(c.nik, _rebuildPillarsForEngine(c.nik, c.pKan, c.pShi), colIdx, 'kan')
       + '<div style="margin-bottom:10px;">' + (sk ? henseiPlusMinusBadge(star, sk.disp, true) + strengthChipHTML(sk) : '') + (sk ? '<span style="font-size:11px;color:var(--muted);margin-left:8px;">この命式は「' + sk.level + '」' + (sk.disp === 'n' ? '　強さがちょうど釣り合っている（中和）ので、どちらの文も参考にしてください' : '') + '</span>' : '') + '</div>';
     secs.forEach(function(sc){
       if(!pd[sc.k]) return;
