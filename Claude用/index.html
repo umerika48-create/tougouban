@@ -1974,7 +1974,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-28 身強・中間・身弱の3つに／相性の判定にも時柱を使う／友達の検索に身強・身弱を足して四柱推命のオプションへ（開閉式）／検索から命式を開くエラーを直した／検索の一覧から命式へ／星のラベルは中立／通変星に向く仕事の例・陰陽の説明を修正／仕事の見方に適職の上位3つ／勉強モードの下に次のランダム／年柱・月柱の詳細に私のメモ／勉強モードの23時台生まれを修正</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-28 身強・中間・身弱の3つに／相性の判定にも時柱を使う／友達の検索に身強・身弱を足して四柱推命のオプションへ（開閉式）／検索から命式を開くエラーを直した／検索の一覧から命式へ／星のラベルは中立／通変星に向く仕事の例・陰陽の説明を修正／仕事の見方に適職の上位3つ／勉強モードの下に次のランダム／年柱・月柱の詳細に私のメモ／勉強モードの23時台生まれを修正／通変星の検索を★で絞り込み</span>
   </footer>
 </div>
 
@@ -6958,6 +6958,7 @@ function showShichuuFriendPopup(key) {
     }
   });
   descEl.innerHTML = html;
+  if (data.isHenseiTag) henseiStarFilter(descEl, data);
   descEl.querySelectorAll('.sfp-item').forEach(function(el){
     el.addEventListener('click', function(){
       var name = this.getAttribute('data-name');
@@ -6971,6 +6972,72 @@ function showShichuuFriendPopup(key) {
   });
   document.getElementById('hjPanel').classList.add('open');
   document.getElementById('hjOverlay').classList.add('open');
+}
+
+/* 通変星の友達一覧に「★の数」の絞り込みを付ける。★は命式表と同じ（命式全体でのその星の強さ） */
+function henseiStarsOf(name, henseiName, colIdx) {
+  var stars = [];
+  var lists = [withBorderAlt(getFriendMeishiki(false)), getFriendMeishiki(true)];
+  var fd = FRIEND_DATA.find(function (d) { return d.name === name; });
+  var unknown = !!(fd && (!fd.time || fd.timeUnknown));
+  for (var l = 0; l < lists.length; l++) {
+    if (l === 1 && !unknown) break;   /* 23時側は、時刻不明の人だけ */
+    for (var i = 0; i < lists[l].length; i++) {
+      var m = lists[l][i];
+      if (m.name !== name || !m.day_p) continue;
+      var pillars = [m.year_p, m.month_p, m.day_p, m.hour_p];
+      if (!pillars[colIdx] || calcHensei(m.day_p.kan, pillars[colIdx].kan) !== henseiName) continue;
+      var res = calcTsuuhenseiEngine(m.day_p.kan, pillars);
+      for (var k = 0; k < res.length; k++) {
+        if (res[k].name === henseiName && stars.indexOf(res[k].star) < 0) stars.push(res[k].star);
+      }
+    }
+  }
+  return stars.sort(function (a, b) { return b - a; });
+}
+function henseiStarFilter(descEl, data) {
+  var rows = [], counts = [0, 0, 0, 0, 0, 0], kids = Array.prototype.slice.call(descEl.children);
+  kids.forEach(function (row) {
+    var holder = row.getAttribute('data-name') ? row : row.querySelector('[data-name]');
+    if (!holder) return;
+    var stars = [];
+    try { stars = henseiStarsOf(holder.getAttribute('data-name'), data.label, data.colIdx); } catch (e) {}
+    stars.forEach(function (n) { counts[n]++; });
+    if (stars.length) {
+      var tag = document.createElement('span');
+      tag.style.cssText = 'margin-left:8px;font-size:12px;color:#b8a8ff;white-space:nowrap;';
+      tag.textContent = stars.map(function (n) { return '★' + n; }).join('／');
+      (row === holder ? row : row.firstElementChild).appendChild(tag);
+    }
+    rows.push({ el: row, stars: stars, shown: row.style.display });
+  });
+  if (!rows.length) return;
+  var bar = document.createElement('div');
+  bar.className = 'hsf-bar';
+  bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px;';
+  var buttons = [];
+  function paint(sel) {
+    buttons.forEach(function (b) {
+      var on = b.value === String(sel);
+      b.style.background = on ? 'var(--sk-gold-light)' : 'rgba(184,150,46,0.08)';
+      b.style.color = on ? '#14122a' : 'var(--sk-gold-light)';
+    });
+    rows.forEach(function (r) { r.el.style.display = (sel === 0 || r.stars.indexOf(sel) >= 0) ? r.shown : 'none'; });
+  }
+  [0, 5, 4, 3, 2, 1].forEach(function (n) {
+    var c = n === 0 ? rows.length : counts[n];
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.value = String(n);
+    b.textContent = (n === 0 ? 'すべて' : '★' + n) + '（' + c + '人）';
+    b.disabled = !c;
+    b.style.cssText = 'padding:6px 11px;border-radius:12px;font-size:12px;font-weight:700;border:1px solid rgba(184,150,46,0.45);cursor:pointer;opacity:' + (c ? '1' : '0.35') + ';';
+    b.onclick = function (ev) { ev.stopPropagation(); paint(n); };
+    buttons.push(b);
+    bar.appendChild(b);
+  });
+  descEl.insertBefore(bar, descEl.firstChild);
+  paint(0);
 }
 
 function toggleShichuuTag(btnId) {}
