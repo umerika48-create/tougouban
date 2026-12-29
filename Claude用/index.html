@@ -1974,7 +1974,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-28 身強・中間・身弱の3つに／相性の判定にも時柱を使う／友達の検索に身強・身弱を足して四柱推命のオプションへ（開閉式）／検索から命式を開くエラーを直した／検索の一覧から命式へ／星のラベルは中立／通変星に向く仕事の例・陰陽の説明を修正／仕事の見方に適職の上位3つ／勉強モードの下に次のランダム</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-28 身強・中間・身弱の3つに／相性の判定にも時柱を使う／友達の検索に身強・身弱を足して四柱推命のオプションへ（開閉式）／検索から命式を開くエラーを直した／検索の一覧から命式へ／星のラベルは中立／通変星に向く仕事の例・陰陽の説明を修正／仕事の見方に適職の上位3つ／勉強モードの下に次のランダム／年柱・月柱の詳細に私のメモ</span>
   </footer>
 </div>
 
@@ -26263,11 +26263,11 @@ function kanMineHTML(kanName, colIdx){
   if(ki < 0) return '';
   var sk = calcShinkyouPct(c.nik, _rebuildPillarsForEngine(c.nik, c.pKan, c.pShi));
   var isStrong = sk ? sk.disp : null;
-  function cell(label, text, on){
+  function cell(label, text, on, memo){
     return '<div style="flex:1;min-width:0;padding:9px 10px;border-radius:10px;border:1px solid ' + (on ? 'var(--sk-gold-light)' : 'rgba(255,255,255,0.12)') + ';'
       + (on ? 'background:rgba(232,201,106,0.14);box-shadow:0 0 12px rgba(232,201,106,0.45);' : 'opacity:0.6;') + '">'
       + '<div style="font-size:11px;font-weight:700;color:' + (on ? 'var(--sk-gold-light)' : 'var(--muted)') + ';margin-bottom:4px;">' + label + (on ? '　✨この人' : '') + '</div>'
-      + '<div style="font-size:12px;line-height:1.6;color:var(--text);">' + text + '</div></div>';
+      + '<div style="font-size:12px;line-height:1.6;color:var(--text);">' + text + '</div>' + (memo || '') + '</div>';
   }
   var head = '', body = '';
   if(colIdx !== 2){
@@ -26281,7 +26281,7 @@ function kanMineHTML(kanName, colIdx){
     secs.forEach(function(sc){
       if(!pd[sc.k]) return;
       body += '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin:6px 0;">' + sc.t + '</div>'
-        + '<div style="display:flex;gap:8px;">' + cell('身弱のとき', pd[sc.k][0], isStrong === false) + cell('身強のとき', pd[sc.k][1], isStrong === true) + '</div>';
+        + '<div style="display:flex;gap:8px;">' + cell('身弱のとき', pd[sc.k][0], isStrong === false, myMemoHTML(colIdx, star, sc.k, 'w')) + cell('身強のとき', pd[sc.k][1], isStrong === true, myMemoHTML(colIdx, star, sc.k, 's')) + '</div>';
     });
   } else {
     head = '<div style="margin-bottom:8px;font-size:13px;font-weight:700;color:var(--sk-gold-light);">日干「' + kanName + '」＝自分自身</div>'
@@ -27093,6 +27093,50 @@ var HENSEI_PILLAR_DESC = {
   }
 };
 /* 柱ごとの見どころ（年柱＝生い立ち・親・目上の人／第一印象、月柱＝仕事・社会、時柱＝子ども・晩年） */
+/* ======= 私のメモ（年柱・月柱の生い立ち・印象・仕事の枠の下。星ごと×身弱／身強） =======
+   保存は TEXTEDIT と同じ /api/texts。キーは mymemo|柱|星|枠|w か s */
+function myMemoEsc(t) { return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+function myMemoInner(text) {
+  if (!text) return '<span style="font-size:11px;font-weight:700;color:#b8a8ff;">📝 ＋メモ</span>';
+  return '<div style="display:flex;justify-content:space-between;font-size:11px;font-weight:700;color:#b8a8ff;"><span>📝 私のメモ</span><span style="font-weight:400;">✏️</span></div>'
+    + '<div style="font-size:12px;line-height:1.6;color:#e6deff;margin-top:3px;white-space:pre-wrap;word-break:break-word;">' + myMemoEsc(text) + '</div>';
+}
+function myMemoHTML(pillarIdx, star, sec, side) {
+  if (pillarIdx !== 0 && pillarIdx !== 1) return '';
+  var key = 'mymemo|' + pillarIdx + '|' + star + '|' + sec + '|' + side;
+  return '<div class="my-memo" data-key="' + key + '" onclick="event.stopPropagation();myMemoEdit(this)" style="margin-top:8px;padding-top:7px;border-top:1px dashed rgba(168,154,255,.55);cursor:pointer;">'
+    + myMemoInner(TEXTEDIT.getMemo(key)) + '</div>';
+}
+function myMemoEdit(node) {
+  var key = node.getAttribute('data-key'), p = key.split('|');
+  var old = document.getElementById('my-memo-edit');
+  if (old) old.parentNode.removeChild(old);
+  var w = document.createElement('div');
+  w.id = 'my-memo-edit';
+  w.style.cssText = 'position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,0.75);z-index:100002;display:flex;align-items:flex-start;justify-content:center;padding:48px 14px;box-sizing:border-box;';
+  var b = 'padding:9px 14px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;';
+  w.innerHTML = '<div style="width:100%;max-width:420px;background:#14122a;border:1px solid rgba(168,154,255,.6);border-radius:14px;padding:14px;">'
+    + '<div style="font-size:13px;font-weight:700;color:#b8a8ff;margin-bottom:8px;">📝 ' + (p[1] === '0' ? '年柱' : '月柱') + '「' + p[2] + '」' + ({ y1: '生い立ち', y2: '第一印象', m: '仕事' })[p[3]] + '（' + (p[4] === 'w' ? '身弱' : '身強') + '）のメモ</div>'
+    + '<textarea id="my-memo-text" style="width:100%;height:150px;box-sizing:border-box;font-size:16px;line-height:1.6;padding:8px;border-radius:8px;border:1px solid rgba(168,154,255,.4);background:#0d0b1f;color:#fff;"></textarea>'
+    + '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:10px;">'
+    + '<button id="my-memo-del" style="margin-right:auto;' + b + 'border:1px solid #ff8a8a;background:transparent;color:#ff8a8a;">削除</button>'
+    + '<button id="my-memo-cancel" style="' + b + 'border:1px solid #888;background:transparent;color:#ccc;">閉じる</button>'
+    + '<button id="my-memo-save" style="' + b + 'border:1px solid #b8a8ff;background:#b8a8ff;color:#1a1530;">保存</button></div></div>';
+  document.body.appendChild(w);
+  var ta = document.getElementById('my-memo-text');
+  ta.value = TEXTEDIT.getMemo(key);
+  function close() { if (w.parentNode) w.parentNode.removeChild(w); }
+  function put(text) {
+    TEXTEDIT.setMemo(key, text);
+    var all = document.querySelectorAll('.my-memo');
+    for (var i = 0; i < all.length; i++) { if (all[i].getAttribute('data-key') === key) all[i].innerHTML = myMemoInner(text); }
+    close();
+  }
+  document.getElementById('my-memo-save').onclick = function () { put(ta.value.replace(/^\s+|\s+$/g, '')); };
+  document.getElementById('my-memo-cancel').onclick = close;
+  document.getElementById('my-memo-del').onclick = function () { if (!ta.value || window.confirm('このメモを削除しますか？')) put(''); };
+}
+
 var HENSEI_PILLAR_SECS = {
   0: [{ k: 'y1', t: '🏠 生い立ち・親・目上の人・育った環境' }, { k: 'y2', t: '✨ 第一印象' }],
   1: [{ k: 'm', t: '💼 仕事・社会での姿・職場の環境' }],
@@ -27131,11 +27175,11 @@ function henseiStrengthHTML(name, sk, pillarIdx, zougan) {
   var o = HENSEI_STRENGTH_ONE[name];
   var psecs = (pillarIdx !== undefined && pillarIdx !== null) ? HENSEI_PILLAR_SECS[pillarIdx] : null;
   var pd = HENSEI_PILLAR_DESC[name];
-  function cell(label, text, on) {
+  function cell(label, text, on, memo) {
     return '<div style="flex:1;min-width:0;padding:9px 10px;border-radius:10px;border:1px solid ' + (on ? 'var(--sk-gold-light)' : 'rgba(255,255,255,0.12)') + ';'
       + (on ? 'background:rgba(232,201,106,0.14);box-shadow:0 0 12px rgba(232,201,106,0.45);' : 'opacity:0.6;') + '">'
       + '<div style="font-size:11px;font-weight:700;color:' + (on ? 'var(--sk-gold-light)' : 'var(--muted)') + ';margin-bottom:4px;">' + label + (on ? '　✨この人' : '') + '</div>'
-      + '<div style="font-size:12px;line-height:1.6;color:var(--text);">' + text + '</div></div>';
+      + '<div style="font-size:12px;line-height:1.6;color:var(--text);">' + text + '</div>' + (memo || '') + '</div>';
   }
   return '<div style="margin-top:14px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);">'
     + '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin-bottom:2px;">身弱・身強での出方</div>'
@@ -27150,7 +27194,7 @@ function henseiStrengthHTML(name, sk, pillarIdx, zougan) {
       : psecs && pd ? psecs.map(function (sec) {
         var pr = pd[sec.k];
         return '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin:12px 0 6px;">' + HENSEI_PILLAR_NAME[pillarIdx] + 'の「' + name + '」：' + sec.t + '</div>'
-          + '<div style="display:flex;gap:8px;">' + cell('身弱のとき', pr[0], isStrong === false) + cell('身強のとき', pr[1], isStrong === true) + '</div>'
+          + '<div style="display:flex;gap:8px;">' + cell('身弱のとき', pr[0], isStrong === false, myMemoHTML(pillarIdx, name, sec.k, 'w')) + cell('身強のとき', pr[1], isStrong === true, myMemoHTML(pillarIdx, name, sec.k, 's')) + '</div>'
           + ((pillarIdx === 0 && sec.k === 'y2' && typeof NENCHU_SHOTAIMEN !== 'undefined' && NENCHU_SHOTAIMEN[name]) ? (function () {
               var sm = NENCHU_SHOTAIMEN[name];
               return '<div style="margin-top:10px;padding:10px 12px;border-radius:10px;border:1px solid rgba(184,150,46,0.3);">'
@@ -28335,18 +28379,30 @@ var TEXTEDIT = (function () {
     });
   }
 
+  function getMemo(key) { var c = lsGet(LS_CACHE, {}); return c[key] || ''; }
+  function setMemo(key, text) {
+    var cache = lsGet(LS_CACHE, {}), items = {};
+    if (text) { cache[key] = text; items[key] = text; } else { delete cache[key]; }
+    lsSet(LS_CACHE, cache);
+    addPending(items, text ? [] : [key]);   /* 送れるまで残す */
+    flushPending().then(function () { toast(text ? 'メモを保存しました' : 'メモを削除しました'); }).catch(function () {
+      toast('この端末には保存しました（サーバーには送れていません。次に開いたとき再送します）');
+    });
+  }
+
   function resetAll() {
     var n = Object.keys(applied).length;
     if (!n) { toast('編集した文章はありません'); return; }
     if (!window.confirm('編集した ' + n + ' か所を、すべて元の文章に戻します。よろしいですか？')) return;
+    var keys = Object.keys(applied), cache = lsGet(LS_CACHE, {}), i;
     applyAll({});
-    lsSet(LS_CACHE, {});
-    lsSet(LS_PENDING, null);
-    api('POST', '/reset', { all: true }).then(function () {
+    for (i = 0; i < keys.length; i++) { delete cache[keys[i]]; }   /* 私のメモ（mymemo|）は残す */
+    lsSet(LS_CACHE, cache);
+    addPending({}, keys);
+    flushPending().then(function () {
       toast('すべて元に戻しました。開いているパネルは開き直してください');
     }).catch(function () {
-      addPending({}, []);
-      toast('この端末では元に戻しました（サーバーには送れませんでした）');
+      toast('この端末では元に戻しました（サーバーには送れていません。次に開いたとき再送します）');
     });
   }
 
@@ -28357,7 +28413,7 @@ var TEXTEDIT = (function () {
     if (!t || !t.closest) return;
     if (t.closest('#te-overlay') || t.closest('#cl-colwin') || t.closest('#cl-cwin') || t.closest('#hjEdit') || t.closest('.hj-fold-arrow') || t.closest('#te-fab') || t.closest('#te-bar') || t.closest('#te-toast')) return;
     // 「＋項目を追加」などのボタンと、足した項目の入力画面は、文章の編集にしない
-    if (t.closest('.cl-add') || t.closest('#cl-xwin') || t.closest('.cl-xroot') || t.closest('.hj-tab')) return;
+    if (t.closest('.cl-add') || t.closest('#cl-xwin') || t.closest('.cl-xroot') || t.closest('.hj-tab') || t.closest('.my-memo') || t.closest('#my-memo-edit')) return;
     var m = findMatch(t);
     if (!m) return;       // 編集できる文章ではない → ふだんどおりの動作（パネルを開くなど）
     ev.preventDefault();
@@ -28377,7 +28433,7 @@ var TEXTEDIT = (function () {
   if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', init); }
   else { setTimeout(init, 0); }
 
-  return { toggle: toggle, applyAll: applyAll, _applied: function () { return applied; }, _walk: walkAll, _find: findMatch };
+  return { getMemo: getMemo, setMemo: setMemo, toggle: toggle, applyAll: applyAll, _applied: function () { return applied; }, _walk: walkAll, _find: findMatch };
 })();
 /* ======= 文章の編集機能 END ======= */
 /* ======= マイラベル（自分で作るラベル／パネルに足す項目） =======
