@@ -2078,7 +2078,7 @@ function toggleAspectLinesVisibility(id, btnEl) {
 
 function buildHoroscopeWheelSVG(bodies, aspects, cusps) {
   var size = 460, cx = size/2, cy = size/2;
-  var zodiacOuterR = 222, zodiacInnerR = 190, signR = 206, houseR = 55, tickR = 122, aspectR = 130, labelR = 158;
+  var zodiacOuterR = 222, zodiacInnerR = 190, signR = 206, houseR = 55, houseNumR = 100, tickR = 122, aspectR = 130, labelR = 158;
   var ZODIAC_SYMS = ['♈','♉','♊','♋','♌','♍','♎','♏','♐','♑','♒','♓'];
 
   /* ハウスがある場合、ASC（1ハウスの始点）が必ず左（9時の位置）に来るよう盤全体を回転させる */
@@ -2153,8 +2153,9 @@ function buildHoroscopeWheelSVG(bodies, aspects, cusps) {
       svg += '<line x1="'+hp1.x+'" y1="'+hp1.y+'" x2="'+hp2.x+'" y2="'+hp2.y+'" stroke="'+(isAngle?'#e8e4da':'#5a5470')+'" stroke-width="'+(isAngle?1.6:0.7)+'"/>';
       var nextCusp = cusps[(hI+1)%12];
       var midLon = cusps[hI] + (((nextCusp - cusps[hI]) % 360 + 360) % 360) / 2;
-      var hNumPt = pt(midLon, houseR);
-      svg += '<text x="'+hNumPt.x+'" y="'+hNumPt.y+'" font-size="10" font-weight="700" fill="#a0a4b8" text-anchor="middle" dominant-baseline="middle">'+(hI+1)+'</text>';
+      var hNumPt = pt(midLon, houseNumR);
+      svg += '<circle cx="'+hNumPt.x+'" cy="'+hNumPt.y+'" r="10" fill="rgba(201,168,76,.16)" stroke="rgba(201,168,76,.55)" stroke-width="0.8" style="pointer-events:none;"/>';
+      svg += '<text x="'+hNumPt.x+'" y="'+hNumPt.y+'" font-size="13" font-weight="700" fill="#f4d98a" text-anchor="middle" dominant-baseline="central" style="pointer-events:none;">'+(hI+1)+'</text>';
     }
     var ascPt = pt(cusps[0], zodiacInnerR + 14);
     svg += '<text x="'+ascPt.x+'" y="'+ascPt.y+'" font-size="12" fill="#e8e4da" font-weight="700" text-anchor="middle">ASC</text>';
@@ -2188,6 +2189,9 @@ function buildHoroscopeWheelSVG(bodies, aspects, cusps) {
     svg += '<line x1="'+pa.x+'" y1="'+pa.y+'" x2="'+pb.x+'" y2="'+pb.y+'" stroke="'+lineColor+'" stroke-width="1.3" opacity=".8"'+(isHard?'':' stroke-dasharray="3,3"')+'/>';
   });
   svg += '</g>';
+
+  /* ハウスのタップ領域（外側の帯＝惑星が並ぶ所まで）。惑星より下の層に置くので、惑星のタップは今まで通り効く */
+  svg += '<!--HOUSE_WIDE_WEDGES-->';
 
   /* 天体：実位置の目盛りに目立つマーカーを置き、シンボルの真下に度数を配置。
      目盛り自体のゴールド系の色と混同しないよう、マーカーはビビッドなピンクで統一し、
@@ -2394,6 +2398,7 @@ function buildHoroscopeWheelSVG(bodies, aspects, cusps) {
      タップすると、そのハウスに滞在する天体の一覧をポップアップ表示し、
      さらにその中の天体をタップすると、サイン×ハウスの詳細パネル（辞典）が開く */
   var houseGroups = {};
+  var wideWedgesSvg = '';
   symBodies.forEach(function(b){
     if (b.lon===null) return;
     var hNum = lt_getHouseIndex(b.lon, cusps);
@@ -2423,8 +2428,13 @@ function buildHoroscopeWheelSVG(bodies, aspects, cusps) {
       var cuspSignIdx = Math.floor(((cA % 360) + 360) % 360 / 30);
       var cuspSignName = LT_SIGNS[cuspSignIdx];
       svg += '<path d="'+wedgePath+'" fill="transparent" style="cursor:pointer;" onclick="openHousePlanetsPanel('+hNumTap+',&quot;'+houseListStr+'&quot;,&quot;'+cuspSignName+'&quot;)"/>';
+      /* 外側の帯（惑星が並ぶ所）までタップできる広い領域。盤の下の層に差し込む */
+      var wideA = pt(cA, zodiacInnerR), wideB = pt(cB, zodiacInnerR);
+      var widePath = 'M '+cx+' '+cy+' L '+wideA.x+' '+wideA.y+' A '+zodiacInnerR+' '+zodiacInnerR+' 0 '+wedgeLargeArc+' 1 '+wideB.x+' '+wideB.y+' Z';
+      wideWedgesSvg += '<path d="'+widePath+'" fill="transparent" style="cursor:pointer;" onclick="openHousePlanetsPanel('+hNumTap+',&quot;'+houseListStr+'&quot;,&quot;'+cuspSignName+'&quot;)"/>';
     }
   }
+  svg = svg.replace('<!--HOUSE_WIDE_WEDGES-->', wideWedgesSvg);
 
   /* アスペクト線はデフォルト非表示のため、凡例の代わりに表示/非表示を切り替えるボタンを置く。
      円盤をできるだけ大きく見せたいので、ボタンと凡例は控えめな1行のタブ風にまとめる */
@@ -2434,6 +2444,9 @@ function buildHoroscopeWheelSVG(bodies, aspects, cusps) {
   svg += '<span style="font-size:9px;color:var(--muted);white-space:nowrap;"><span style="display:inline-block;width:12px;border-top:1.4px solid #ff6b6b;vertical-align:middle;margin-right:3px;"></span>緊張系</span>';
   svg += '<span style="font-size:9px;color:var(--muted);white-space:nowrap;"><span style="display:inline-block;width:12px;border-top:1.4px dashed #5cc8f2;vertical-align:middle;margin-right:3px;"></span>調和系</span>';
   svg += '</div>';
+  if (!(cusps && cusps.length === 12)) {
+    svg += '<div style="margin-top:8px;font-size:10px;line-height:1.7;color:var(--muted);text-align:center;">出生時刻がわからないため、ハウス（1〜12）は表示できません。<br>時刻が入ると、ハウスをタップして詳しい説明が見られます。</div>';
+  }
   svg += '</div>';
   return svg;
 }
