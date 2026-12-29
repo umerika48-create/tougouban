@@ -22531,14 +22531,18 @@ function calcTsuuhenseiEngine(nik, pillars) {
 
   var roleWeight = { 0: 5, 1: 10, 2: 20 }; // ZOUGANは[余気,中気,正気]の順
   var roleLabel = { 0: '余気', 1: '中気', 2: '正気' };
+  var _zgNorm = [1, 1, 1, 1];
   pillars.forEach(function (p, i) {
     if (!p) return;
     var zg = ZOUGAN[p.shi];
+    var _sumW = 0;
+    for (var rj = 0; rj < 3; rj++) { if (zg[rj] !== null && zg[rj] !== undefined) _sumW += roleWeight[rj]; }
+    _zgNorm[i] = _sumW ? 35 / _sumW : 1;
     for (var ri = 0; ri < 3; ri++) {
       var kanIdx = zg[ri];
       if (kanIdx === null || kanIdx === undefined) continue;
       var hn2 = calcZouganHensei(nik, kanIdx);
-      var w = roleWeight[ri] * (i === 1 ? 1.5 : 1); // 月柱の蔵干は月令に直結するため1.5倍
+      var w = roleWeight[ri] * _zgNorm[i] * (i === 1 ? 1.5 : 1); // 蔵干は支ごとの合計を揃える（子・卯・酉も3蔵干の支と同じ重み）／月柱は月令に直結するため1.5倍
       structureScore[hn2] += w;
       detail[hn2].zougan.push(branchLabel[i] + roleLabel[ri]);
     }
@@ -22558,7 +22562,7 @@ function calcTsuuhenseiEngine(nik, pillars) {
       }
     });
     detail[name].konpon = rootCount;
-    structureScore[name] += rootCount * 5;
+    if (detail[name].toukan.length) structureScore[name] += rootCount * 5; // 通根は、天干に出ている星だけに加点（蔵干との二重数えを避ける）
   });
 
   // ⑦⑧生じられる関係・剋される関係
@@ -22591,8 +22595,15 @@ function calcTsuuhenseiEngine(nik, pillars) {
   });
 
   results.sort(function (a, b) { return b.total - a.total; });
-  var starMap = [5, 5, 4, 4, 3, 3, 2, 2, 1, 1]; // 命式全体を比較した相対順位で★を決定
-  results.forEach(function (r, idx) { r.star = starMap[idx]; r.rank = idx + 1; });
+  // ★は「順位」ではなく「出方の強さ（点数）」で決める。同点は同じ★。命式に出てこない星は★0（なし）
+  var STAR_CUT = window._STAR_CUT || [13, 23, 38, 56];
+  results.forEach(function (r, idx) {
+    r.rank = idx + 1;
+    r.absent = (!r.detail.toukan.length && !r.detail.zougan.length);
+    var t = r.total, st = 1;
+    if (t >= STAR_CUT[3]) st = 5; else if (t >= STAR_CUT[2]) st = 4; else if (t >= STAR_CUT[1]) st = 3; else if (t >= STAR_CUT[0]) st = 2;
+    r.star = r.absent ? 1 : st;
+  });
 
   return results;
 }
@@ -27290,7 +27301,7 @@ function showTsuuhenseiReason(nik, pKan, pShi, name, pillarIdx) {
     '<div style="font-size:11px;color:var(--muted);margin-bottom:10px;">五行としての強さ・配置構造としての強さ・命式内での相対的な出現度を分けて判定しています。</div>' +
     buildTsuuhenseiReasonHTML(entry, results) +
     henseiStrengthHTML(name, calcShinkyouPct(nik, pillars), pillarIdx) +
-    '<div style="font-size:10px;color:var(--sk-silver-dim);margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);">※★は「命式全体の中でどれだけ独立した存在感を持っているか」の相対評価です。五行バランス単体の強弱だけでは判断していません。</div>';
+    '<div style="font-size:10px;color:var(--sk-silver-dim);margin-top:10px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);">※★は「命式全体の中でどれだけ独立した存在感を持っているか」の強さの目安です（順位ではなく点数で決めています。命式に出てこない星は★1）。五行バランス単体の強弱だけでは判断していません。</div>';
   showModal(html);
 }
 
@@ -27317,7 +27328,7 @@ function showTsuuhenseiRanking(nik, pKan, pShi) {
     rowHtml(top3) +
     '<div style="font-size:12px;font-weight:700;color:#8fb8ff;margin-top:12px;margin-bottom:4px;">🌙 弱く出やすい</div>' +
     rowHtml(bottom3) +
-    '<div style="font-size:10px;color:var(--sk-silver-dim);margin-top:12px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);">※命式内の10通変星を相対比較して順位付けしています。単純な星の数だけでは決めていません。</div>';
+    '<div style="font-size:10px;color:var(--sk-silver-dim);margin-top:12px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);">※命式内の10通変星それぞれの強さを点数にして★1〜5をつけています（順位ではありません。命式に出てこない星は★1）。単純な星の数だけでは決めていません。</div>';
   showModal(html);
 }
 
