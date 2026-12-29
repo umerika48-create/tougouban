@@ -1974,7 +1974,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-28 身強・中間・身弱の3つに／相性の判定にも時柱を使う／友達の検索に身強・身弱を足して四柱推命のオプションへ（開閉式）／検索から命式を開くエラーを直した／検索の一覧から命式へ／星のラベルは中立／通変星に向く仕事の例・陰陽の説明を修正／仕事の見方に適職の上位3つ</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-28 身強・中間・身弱の3つに／相性の判定にも時柱を使う／友達の検索に身強・身弱を足して四柱推命のオプションへ（開閉式）／検索から命式を開くエラーを直した／検索の一覧から命式へ／星のラベルは中立／通変星に向く仕事の例・陰陽の説明を修正／仕事の見方に適職の上位3つ／勉強モードの下に次のランダム</span>
   </footer>
 </div>
 
@@ -20832,6 +20832,13 @@ function openStudyMode() {
   renderStudyModeCards();
 }
 
+/* 下の「次のランダム」：入れ替えて一番上に戻る */
+function nextStudyModeCards(onlyTime) {
+  renderStudyModeCards(onlyTime);
+  var modal = document.getElementById('study-mode-modal');
+  if (modal) modal.scrollTop = 0;
+}
+
 function closeStudyModeModal() {
   var modal = document.getElementById('study-mode-modal');
   if (modal) modal.style.display = 'none';
@@ -29175,6 +29182,10 @@ var CUSTOMLABEL = (function () {
       <button onclick="renderStudyModeCards(true)" style="width:100%;margin-top:8px;padding:9px;border-radius:8px;border:1px solid rgba(168,154,255,0.5);background:rgba(168,154,255,0.12);color:#b8a8ff;font-size:12px;font-weight:700;cursor:pointer;">⏰ ランダム（時間がわかる人だけ）</button>
     </div>
     <div id="study-mode-body"></div>
+    <div style="margin-top:14px;">
+      <button onclick="nextStudyModeCards(false)" style="width:100%;padding:9px;border-radius:8px;border:1px solid rgba(168,154,255,0.5);background:rgba(168,154,255,0.12);color:#b8a8ff;font-size:12px;font-weight:700;cursor:pointer;">🔀 次のランダム（全員から）</button>
+      <button onclick="nextStudyModeCards(true)" style="margin-top:8px;width:100%;padding:9px;border-radius:8px;border:1px solid rgba(168,154,255,0.5);background:rgba(168,154,255,0.12);color:#b8a8ff;font-size:12px;font-weight:700;cursor:pointer;">⏰ 次のランダム（時間がわかる人だけ）</button>
+    </div>
   </div>
 </div>
 
