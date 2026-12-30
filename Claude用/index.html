@@ -6146,10 +6146,69 @@ function runShichuu() {
   var rd = document.getElementById('result');
   rd.style.display = 'block';
   rd.innerHTML = html;
+  shichuuHomeAccordion(rd);
   rd.scrollIntoView({behavior:'smooth', block:'start'});
 }
 
-
+/* 四柱推命ホームの各セクションを「タップで開閉」にする（タイトルだけ並べると、上から一気に選べる）。
+   押すとそのセクションが開き、もう一度押すと閉じる。右下の「↑」で一覧の先頭に戻る */
+function shichuuHomeAccordion(rd){
+  var wrap = rd.firstElementChild;
+  if(!wrap) return;
+  wrap.setAttribute('data-shichuu-home', '1');
+  var secs = [];
+  Array.prototype.forEach.call(wrap.children, function(sec){
+    var t = sec.firstElementChild, body = t && t.nextElementSibling;
+    if(!t || !body || !/border-left/.test(t.getAttribute('style') || '')) return;
+    secs.push(sec);
+    t.style.cursor = 'pointer';
+    t.style.display = 'flex'; t.style.justifyContent = 'space-between'; t.style.alignItems = 'center';
+    var arrow = document.createElement('span');
+    arrow.style.cssText = 'font-size:14px;transition:transform .2s;margin-right:6px;';
+    arrow.textContent = '▾';
+    t.appendChild(arrow);
+    body.style.display = 'none'; arrow.style.transform = 'rotate(-90deg)';
+    t.onclick = function(){
+      var open = body.style.display === 'none';
+      body.style.display = open ? '' : 'none';
+      arrow.style.transform = open ? 'rotate(0deg)' : 'rotate(-90deg)';
+      if(open) setTimeout(function(){ sec.scrollIntoView({behavior:'smooth', block:'start'}); }, 50);
+    };
+  });
+  /* 全部開く／全部閉じる */
+  var bar = document.createElement('div');
+  bar.style.cssText = 'display:flex;gap:8px;margin-bottom:14px;';
+  function mk(label, openAll){
+    var b = document.createElement('button');
+    b.textContent = label;
+    b.style.cssText = 'padding:5px 12px;border-radius:12px;border:1px solid rgba(184,150,46,0.4);background:rgba(184,150,46,0.08);color:var(--sk-gold-light);font-size:12px;cursor:pointer;';
+    b.onclick = function(){
+      secs.forEach(function(sec){
+        var t = sec.firstElementChild, body = t.nextElementSibling;
+        body.style.display = openAll ? '' : 'none';
+        t.lastChild.style.transform = openAll ? 'rotate(0deg)' : 'rotate(-90deg)';
+      });
+    };
+    return b;
+  }
+  bar.appendChild(mk('全部ひらく', true)); bar.appendChild(mk('全部とじる', false));
+  if(secs.length) wrap.insertBefore(bar, secs[0]);
+  /* 一覧の先頭に戻るボタン */
+  var old = document.getElementById('shichuu-home-top'); if(old) old.remove();
+  var up = document.createElement('div');
+  up.id = 'shichuu-home-top';
+  up.textContent = '↑';
+  up.style.cssText = 'position:fixed;right:16px;bottom:150px;width:44px;height:44px;border-radius:50%;background:rgba(20,24,50,0.9);border:1px solid var(--sk-gold-light);color:var(--sk-gold-light);font-size:22px;line-height:42px;text-align:center;z-index:900;cursor:pointer;';
+  up.onclick = function(){ rd.scrollIntoView({behavior:'smooth', block:'start'}); };
+  document.body.appendChild(up);
+  if(!window._shichuuHomeTopWatch){
+    window._shichuuHomeTopWatch = true;
+    setInterval(function(){
+      var u = document.getElementById('shichuu-home-top');
+      if(u && !document.querySelector('#result [data-shichuu-home]')) u.remove();
+    }, 800);
+  }
+}
 
 function showHenseiTagPopup(tagKey) {
   var data = window._henseiTagData && window._henseiTagData[tagKey];
