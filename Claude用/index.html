@@ -26410,6 +26410,32 @@ function openShiPanel(shiName, colIdx, dayKan){
 }
 
 /* 月支・日支：その人の命式での「味方／負担」に合わせた文章（地支の中の主役＝正気の星で決める） */
+/* 同じ「通変星×十二運」の友達（柱ごと）。時刻不明は0時/23時どちらでも当てはまれば含める */
+function friendsByHenseiJuni(hensei, juni, colIdx){
+  var m0 = withBorderAlt(getFriendMeishiki(false)), m23 = getFriendMeishiki(true), out = [];
+  function val(m){
+    var p = [m.year_p, m.month_p, m.day_p, m.hour_p][colIdx];
+    if(!p || !m.day_p) return false;
+    return calcHensei(m.day_p.kan, p.kan) === hensei && getJuniunName(KAN10[m.day_p.kan], SHI12[p.shi]) === juni;
+  }
+  m0.forEach(function(m){
+    var fd = FRIEND_DATA.find(function(d){ return d.name === m.name; });
+    if(fd && fd.hidden) return;
+    var hit = val(m);
+    if(!hit && fd && (!fd.time || fd.timeUnknown)){
+      var x = m23.find(function(y){ return y.name === m.name; });
+      hit = x && val(x);
+    }
+    if(hit && out.indexOf(m.name) < 0) out.push(m.name);
+  });
+  return out;
+}
+function showComboFriends(hensei, juni, colIdx){
+  if(!window._shichuuTagData) window._shichuuTagData = {};
+  var key = 'tag_' + colIdx + '_hjc_' + hensei + '_' + juni;
+  window._shichuuTagData[key] = { label: ['年柱','月柱','日柱','時柱'][colIdx] + '：' + hensei + '×' + juni, friends: friendsByHenseiJuni(hensei, juni, colIdx), colIdx: colIdx, isHenseiTag: true };
+  showShichuuFriendPopup(key);
+}
 /* 柱ごとの「星の出方の強さ」★1〜5（その柱の天干の星／地支の本気蔵干の星が、どれだけ強く出るか）
    材料：①同じ柱の地支に根があるか ②生まれ月の季節に助けられているか ③同じ星が他の柱にもあるか
         ④十二運（その柱の中での元気さ・根と重ならないよう点数は控えめ） ⑤空亡の柱か（弱くなる） */
@@ -26483,6 +26509,13 @@ function pillarStrengthHTML(nik, pillars, colIdx, kind){
     var jd = (typeof JUNIUN_DESC !== 'undefined' && JUNIUN_DESC[jn]) ? JUNIUN_DESC[jn].energy : '';
     jline = '<div style="font-size:12px;color:var(--text);margin-top:6px;padding-top:6px;border-top:1px dashed rgba(232,201,106,0.25);"><span style="font-size:11px;color:var(--muted);">十二運の強さ</span>　<span style="color:var(--sk-gold-light);">' + jn + '</span>　<span style="color:var(--sk-gold-light);font-size:15px;letter-spacing:1px;">' + jtxt + '</span>　' + jlv + '</div>'
       + (jd ? '<div style="font-size:11px;color:var(--muted);line-height:1.6;margin-top:2px;">' + jd + '</div>' : '');
+    if(colIdx !== 2){
+      var hs = calcHensei(nik, pillars[colIdx].kan);
+      var cmp = r.star > js ? '通変星（' + r.name + '）のほうが強く出ます。性格・役割が先に伝わります' : r.star < js ? '十二運（' + jn + '）のほうが強く出ます。勢い・雰囲気が先に伝わります' : '通変星と十二運が、同じくらい出ます';
+      var nf = friendsByHenseiJuni(hs, jn, colIdx).length;
+      jline += '<div style="font-size:12px;color:var(--sk-gold-light);margin-top:6px;padding-top:6px;border-top:1px dashed rgba(232,201,106,0.25);line-height:1.6;">' + ['年柱','月柱','日柱','時柱'][colIdx] + 'は、' + cmp + '</div>'
+        + '<div style="margin-top:6px;"><span onclick="event.stopPropagation();showComboFriends(\'' + hs + '\',\'' + jn + '\',' + colIdx + ')" style="display:inline-block;padding:3px 12px;border-radius:12px;border:1px solid var(--sk-gold-light);color:var(--sk-gold-light);font-size:12px;cursor:pointer;">' + hs + '×' + jn + '　友達👤' + nf + '人 ›</span></div>';
+    }
   }
   return '<div style="margin-bottom:10px;padding:8px 10px;border-radius:10px;border:1px solid rgba(232,201,106,0.35);background:rgba(232,201,106,0.05);">'
     + '<div style="font-size:12px;color:var(--text);"><span style="font-size:11px;color:var(--muted);">この柱の星の出方の強さ</span>　<span style="color:var(--sk-gold-light);font-size:15px;letter-spacing:1px;">' + txt + '</span>　' + lv + '</div>'
