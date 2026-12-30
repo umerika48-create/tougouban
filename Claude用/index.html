@@ -26496,6 +26496,21 @@ var JYU12_FIRST_IMP = {
   '胎': '無邪気で、あどけない人に見られます。ふんわりして、まだ伸びしろがある印象です。',
   '養': '愛されキャラで、育ちのよい人に見られます。人当たりがよく、守ってあげたくなる印象です。'
 };
+/* 年柱の十二運が表す「家柄・育った家の勢い」（一般的な読み方） */
+var JYU12_FAMILY = {
+  '長生': '家族に大事にされ、守られて育ちやすい家です。ていねいに育てられ、育ちのよさが出ます。',
+  '沐浴': '自由で、変化の多い家です。引っ越しや家族の形の変化があったり、華やかな雰囲気の家だったりします。',
+  '冠帯': '礼儀やしつけを大事にする家です。期待をかけられて、きちんと育てられやすいです。',
+  '建禄': '家にしっかりした力があり、堅実な家庭です。早くから自立を求められやすいです。',
+  '帝旺': '家に勢いがあり、発言力のある親や家系です。期待や責任も大きく、自分も強く育ちます。',
+  '衰': '落ち着いた、昔ながらの家です。堅実で、物を大切にする家庭です。',
+  '病': 'やさしくて繊細な家庭です。家の力は控えめで、心づかいを学んで育ちます。',
+  '死': '静かで、真面目な家庭です。家の力は控えめで、早くから自分で考えて動く人が多いです。',
+  '墓': '家柄や伝統を大切にする家です。ご先祖や家のしきたりと縁が深いです。',
+  '絶': '家の縁が薄めで、自分の力で道を切り開く人が多いです。独特で、ほかと違う家庭のこともあります。',
+  '胎': 'まだ形のできていない、新しい家庭です。親も若く、家が少しずつ育っていくイメージです。',
+  '養': '周りに守られ、かわいがられて育つ家です。親族や周りの大人の助けが多いです。'
+};
 /* 同じ「通変星×十二運」の友達（柱ごと）。時刻不明は0時/23時どちらでも当てはまれば含める */
 function friendsByHenseiJuni(hensei, juni, colIdx){
   var m0 = withBorderAlt(getFriendMeishiki(false)), m23 = getFriendMeishiki(true), out = [];
@@ -26600,6 +26615,7 @@ function pillarStrengthHTML(nik, pillars, colIdx, kind){
       var cmp = r.star > js ? '通変星（' + r.name + '）のほうが強く出ます。性格・役割が先に伝わります' : r.star < js ? '十二運（' + jn + '）のほうが強く出ます。勢い・雰囲気が先に伝わります' : '通変星と十二運が、同じくらい出ます';
       var nf = friendsByHenseiJuni(hs, jn, colIdx).length;
       if(colIdx === 0 && JYU12_FIRST_IMP[jn]) jline += '<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(232,201,106,0.08);"><div style="font-size:11px;font-weight:700;color:var(--sk-gold-light);margin-bottom:2px;">十二運「' + jn + '」の第一印象</div><div style="font-size:12px;line-height:1.7;color:var(--text);">' + JYU12_FIRST_IMP[jn] + '</div></div>';
+      if(colIdx === 0 && JYU12_FAMILY[jn]) jline += '<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(232,201,106,0.08);"><div style="font-size:11px;font-weight:700;color:var(--sk-gold-light);margin-bottom:2px;">十二運「' + jn + '」の家柄・育った家</div><div style="font-size:12px;line-height:1.7;color:var(--text);">' + JYU12_FAMILY[jn] + '</div></div>';
       jline += '<div style="font-size:12px;color:var(--sk-gold-light);margin-top:6px;padding-top:6px;border-top:1px dashed rgba(232,201,106,0.25);line-height:1.6;">' + ['年柱','月柱','日柱','時柱'][colIdx] + 'は、' + cmp + '</div>'
         + '<div style="margin-top:6px;"><span onclick="event.stopPropagation();showComboFriends(\'' + hs + '\',\'' + jn + '\',' + colIdx + ')" style="display:inline-block;padding:3px 12px;border-radius:12px;border:1px solid var(--sk-gold-light);color:var(--sk-gold-light);font-size:12px;cursor:pointer;">' + jn + '×' + hs + '　友達👤' + nf + '人 ›</span></div>';
     }
