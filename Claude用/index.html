@@ -23045,7 +23045,7 @@ function renderResult(year_p, month_p, day_p, hour_p, birthStr, unknownTime, hid
     if (!pillars[i]) return "<td class=\"".concat(cols[i], " jyunsei-cell hour-col\">\u2014</td>");
     var jc = jyu12Class(j);
     var ctx = pillarLabels[i] + 'の十二運';
-    return "<td class=\"".concat(cols[i], " jyunsei-cell ").concat(jc, "\">\n        <span class=\"hj-pill\" onclick=\"openJyu12Panel('").concat(j, "','").concat(ctx, "')\">").concat(j, "</span>\n        <div style=\"font-size:10px;letter-spacing:0;white-space:nowrap;margin-top:3px;color:#b8a8ff;\">").concat((function(){ var _st = juniStarOf(j, calcKuubo(day_p.offset).indexOf(pillars[i].shi) >= 0); return new Array(_st + 1).join('\u2605') + new Array(6 - _st).join('\u2606'); })(), "</div>\n        <br><span onclick=\"event.stopPropagation();openJyu12Situ('").concat(j, "',").concat(i, ")\" style=\"display:inline-block;margin-top:3px;padding:0 7px;border-radius:9px;border:1px solid var(--sk-gold-light);color:var(--sk-gold-light);font-size:10px;font-weight:700;cursor:pointer;white-space:nowrap;\">\u72b6\u6cc1\u5225 \u203a</span>\n      </td>");
+    return "<td class=\"".concat(cols[i], " jyunsei-cell ").concat(jc, "\">\n        <span class=\"hj-pill\" onclick=\"openJyu12Panel('").concat(j, "','").concat(ctx, "')\">").concat(j, "</span>\n        <div style=\"font-size:8px;letter-spacing:-1px;white-space:nowrap;margin-top:3px;color:#e8c96a;\">\u76ee\u7acb ").concat((function(){ var _si = juniImpStarOf(j); return new Array(_si + 1).join('\u2605') + new Array(6 - _si).join('\u2606'); })(), "</div>\n        <br><span onclick=\"event.stopPropagation();openJyu12Situ('").concat(j, "',").concat(i, ")\" style=\"display:inline-block;margin-top:3px;padding:0 7px;border-radius:9px;border:1px solid var(--sk-gold-light);color:var(--sk-gold-light);font-size:10px;font-weight:700;cursor:pointer;white-space:nowrap;\">\u72b6\u6cc1\u5225 \u203a</span>\n      </td>");
   }).join(''), "\n  </tr>");
 
   // 蔵干通変星詳細（天干のみではなく地支蔵干全体も）
@@ -26603,11 +26603,13 @@ function showComboFriends(hensei, juni, colIdx){
 }
 /* 十二運の強さ★（その柱の十二運が、年柱＝第一印象・家柄／月柱＝仕事／日柱＝素の自分／時柱＝晩年 にどれだけ強く出るか）
    十二運の元気さで決め、その柱が空亡なら1つ下げる（最低★1） */
-function juniStarOf(jn, kuubo){
+function juniStarOf(jn){
   var jp = JUNIUN_STAGE_POINT[jn] || 0;
-  var js = jp >= 11 ? 5 : jp >= 9 ? 4 : jp >= 7 ? 3 : jp >= 4 ? 2 : 1;
-  if(kuubo && js > 1) js -= 1;
-  return js;
+  return jp >= 11 ? 5 : jp >= 9 ? 4 : jp >= 7 ? 3 : jp >= 4 ? 2 : 1;
+}
+/* 十二運の「目立ち方」★（会った瞬間の見た目・雰囲気に、どれだけ出やすいか）。元気さとは別の物差し */
+function juniImpStarOf(jn){
+  return ({ '帝旺': 5, '沐浴': 5, '冠帯': 4, '長生': 4, '絶': 4, '建禄': 3, '胎': 3, '養': 3, '衰': 2, '病': 2, '死': 2, '墓': 2 })[jn] || 1;
 }
 /* 柱ごとの「星の出方の強さ」★1〜5（その柱の天干の星／地支の本気蔵干の星が、どれだけ強く出るか）
    材料：①同じ柱の地支に根があるか ②生まれ月の季節に助けられているか ③同じ星が他の柱にもあるか
@@ -26676,15 +26678,25 @@ function pillarStrengthHTML(nik, pillars, colIdx, kind){
   if(pillars[2] && pillars[colIdx]){
     jn = getJuniunName(KAN10[pillars[2].kan], SHI12[pillars[colIdx].shi]);
     var jp = JUNIUN_STAGE_POINT[jn] || 0;
-    var js = juniStarOf(jn, f.kuubo < 0);
+    var js = juniStarOf(jn), ji = juniImpStarOf(jn);
     var jtxt = new Array(js + 1).join('★') + new Array(6 - js).join('☆');
     var jlv = ['', 'うすく・ふわっと出る', 'ひかえめな勢い', 'ふつうの勢い', '元気な勢い', 'とても強い勢い'][js];
     var jd = (typeof JUNIUN_DESC !== 'undefined' && JUNIUN_DESC[jn]) ? JUNIUN_DESC[jn].energy : '';
-    jline = '<div style="font-size:12px;color:var(--text);margin-top:6px;padding-top:6px;border-top:1px dashed rgba(232,201,106,0.25);"><span style="font-size:11px;color:var(--muted);">十二運の強さ（' + ['第一印象・家柄に出る強さ','仕事に出る強さ','素の自分に出る強さ','晩年・本音に出る強さ'][colIdx] + '）</span>　<span style="color:var(--sk-gold-light);">' + jn + '</span>　<span style="color:var(--sk-gold-light);font-size:15px;letter-spacing:1px;">' + jtxt + '</span>　' + jlv + '</div>'
-      + (jd ? '<div style="font-size:11px;color:var(--muted);line-height:1.6;margin-top:2px;">' + jd + '</div>' : '');
+    var jtxt2 = new Array(ji + 1).join('★') + new Array(6 - ji).join('☆');
+    var jlv2 = ['', 'ほとんど表に出ない', 'あまり目立たない', 'ふつうに出る', 'はっきり出る', 'とても目立つ'][ji];
+    var _wh = [['家柄・勢い','第一印象'],['仕事での勢い','仕事での見え方'],['素の自分の勢い','素の自分の見え方'],['晩年の勢い','晩年・本音の見え方']][colIdx];
+    var _bar = function(n){ return new Array(n + 1).join('★') + new Array(6 - n).join('☆'); };
+    var _wh2 = ['第一印象','仕事での見え方','素の自分の見え方','晩年・本音の見え方'][colIdx];
+    if(colIdx !== 2){
+      jline = '<div style="font-size:12px;color:var(--text);margin-top:6px;padding-top:6px;border-top:1px dashed rgba(232,201,106,0.25);"><div style="font-size:11px;color:var(--muted);margin-bottom:3px;">どっちが強く出る？（' + _wh2 + '）</div>'
+        + '<div>通変星（' + r.name + '）　<span style="color:var(--sk-gold-light);font-size:15px;letter-spacing:1px;">' + _bar(r.star) + '</span></div>'
+        + '<div>十二運（' + jn + '）　<span style="color:var(--sk-gold-light);font-size:15px;letter-spacing:1px;">' + _bar(ji) + '</span>　' + jlv2 + '</div></div>';
+    } else {
+      jline = '<div style="font-size:12px;color:var(--text);margin-top:6px;padding-top:6px;border-top:1px dashed rgba(232,201,106,0.25);"><span style="font-size:11px;color:var(--muted);">十二運の目立ち方（' + _wh2 + '）</span>　<span style="color:var(--sk-gold-light);">' + jn + '</span>　<span style="color:var(--sk-gold-light);font-size:15px;letter-spacing:1px;">' + _bar(ji) + '</span>　' + jlv2 + '</div>';
+    }
     if(colIdx !== 2){
       var hs = calcHensei(nik, pillars[colIdx].kan);
-      var cmp = r.star > js ? '通変星（' + r.name + '）のほうが強く出ます。性格・役割が先に伝わります' : r.star < js ? '十二運（' + jn + '）のほうが強く出ます。勢い・雰囲気が先に伝わります' : '通変星と十二運が、同じくらい出ます';
+      var _df = r.star - ji; var cmp = _df >= 2 ? '通変星（' + r.name + '）のほうが、はっきり強く出ます。性格・役割が先に伝わります' : _df === 1 ? '通変星（' + r.name + '）のほうが、少し強く出ます。性格・役割が先に伝わります' : _df <= -2 ? '十二運（' + jn + '）のほうが、はっきり強く出ます。勢い・雰囲気が先に伝わります' : _df === -1 ? '十二運（' + jn + '）のほうが、少し強く出ます。勢い・雰囲気が先に伝わります' : '通変星と十二運が、同じくらい出ます';
       var nf = friendsByHenseiJuni(hs, jn, colIdx).length;
       if(colIdx === 0 && JYU12_FIRST_IMP[jn]) jline += '<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(232,201,106,0.08);"><div style="font-size:11px;font-weight:700;color:var(--sk-gold-light);margin-bottom:2px;">十二運「' + jn + '」の第一印象</div><div style="font-size:12px;line-height:1.7;color:var(--text);">' + JYU12_FIRST_IMP[jn] + '</div></div>';
       if(colIdx === 0 && JYU12_FAMILY[jn]) jline += '<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(232,201,106,0.08);"><div style="font-size:11px;font-weight:700;color:var(--sk-gold-light);margin-bottom:2px;">十二運「' + jn + '」の家柄・育った家</div><div style="font-size:12px;line-height:1.7;color:var(--text);">' + JYU12_FAMILY[jn] + '</div></div>';
