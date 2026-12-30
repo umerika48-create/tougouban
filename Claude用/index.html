@@ -26854,13 +26854,14 @@ function kanMineHTML(kanName, colIdx){
     var main = secs[secs.length - 1];   /* 年柱＝第一印象、月柱＝仕事、時柱＝晩年 */
     html = comboCatchHTML(c.nik, pillars, colIdx)
       + '<div style="margin-bottom:8px;">' + (sk ? henseiPlusMinusBadge(star, sk.disp, true) + strengthChipHTML(sk) : '') + level + '</div>'
-      + title(main.t) + row(main) + '<div style="height:10px;"></div>';
+      + title(main.t) + row(main)
+      + (colIdx === 0 && jn && JYU12_FIRST_IMP[jn] ? matomeBox('十二運「' + jn + '」の第一印象', JYU12_FIRST_IMP[jn]) : '')
+      + '<div style="height:10px;"></div>';
     if(colIdx === 0){
       html += matomeFold('🏠 育った家・環境', row(secs[0])
         + (jn && JYU12_FAMILY[jn] ? matomeBox('十二運「' + jn + '」の家柄・育った家', JYU12_FAMILY[jn]) : '') + kinP);
       var si = NENCHU_SHOTAIMEN[star];
-      html += matomeFold('👀 第一印象をもっと詳しく', (si ? matomeBox(star + 'の印象（' + si.kw + '）', si.text) : '')
-        + (jn && JYU12_FIRST_IMP[jn] ? matomeBox('十二運「' + jn + '」の第一印象', JYU12_FIRST_IMP[jn]) : ''));
+      html += matomeFold('👀 第一印象をもっと詳しく', (si ? matomeBox(star + 'の印象（' + si.kw + '）', si.text) : ''));
     } else {
       var jp = (colIdx === 1) ? JYU12_PILLAR_TXT.getsu : JYU12_PILLAR_TXT.ji;
       html += matomeFold(colIdx === 1 ? '🌿 仕事の顔をもっと詳しく' : '🌿 晩年・心の奥をもっと詳しく',
