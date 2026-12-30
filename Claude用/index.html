@@ -26110,7 +26110,7 @@ function openKanPanel(kanName, colIdx, monthShi, ownShi){
         { t: '季節（干×月支）', html: kanSeasonHTML },
         { t: '詳細・解説', html: kanDetailTab }
       ];
-      var mine = kanMineHTML(kanName, colIdx);
+      var mine = colIdx === 2 ? kanMineHTML(kanName, colIdx) : '';   /* 年干・月干・時干の「この人の出方」は味方／負担ボタンだけに出す。日干はボタンがないので残す */
       if(mine) tl.push({ t: 'この人の出方', html: mine });
       return tl;
     })()
@@ -26497,8 +26497,6 @@ function openShiPanel(shiName, colIdx, dayKan){
         { t: '特徴', html: shiLabelHTML },
         { t: '詳細・解説', html: shiDetailTab }
       ];
-      var mine = shiMineHTML(shiName, colIdx2);
-      if(mine) tl.push({ t: 'この人の出方', html: mine });
       return tl;
     })()
   });
