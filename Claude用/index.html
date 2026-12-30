@@ -8032,6 +8032,51 @@ function relTypeToStars(relType) {
 }
 
 /* 3占術の内訳をタップ表示用のHTMLとして組み立てる */
+/* ======= 年運の総合：一言メッセージと読み方の一覧 ======= */
+var YS_THEME = {'比肩':'自分らしく動く','劫財':'競う・仲間と広げる','食神':'楽しむ・表現する','傷官':'感性・技を磨く','偏財':'ご縁・お金が動く','正財':'堅実に積み上げる','偏官':'挑戦・変化','正官':'責任・信頼','偏印':'ひらめき・学び','印綬':'学び・支え'};
+var YS_HENSEI = {'比肩':'自分らしさを軸に動く','劫財':'人と競いながら広げる','食神':'楽しみながら才能が出る','傷官':'感性と技を磨く','偏財':'ご縁とお金が活発に動く','正財':'コツコツが形になる','偏官':'挑戦や変化が起きやすい','正官':'責任と信頼が増える','偏印':'ひらめきと学びが活きる','印綬':'学びと支えで力をためる'};
+var YS_JYU12 = {'長生':'素直に伸びる','沐浴':'気持ちが揺れやすい','冠帯':'自信がついてくる','建禄':'地に足がついて力強い','帝旺':'勢いは最高潮','衰':'落ち着いて守る','病':'無理せず心を整える','死':'静かに深める','墓':'ためて整理する','絶':'切り替わりの時','胎':'新しい芽が宿る','養':'育てて準備する'};
+var YS_ROKKU = {'種子':'種をまく','緑生':'芽を育てる','立花':'花開く','健弱':'体を労わる','達成':'目標がかなう','乱気':'迷いやすい','再会':'再挑戦・再会','財成':'財が増える','安定':'固める','陰影':'守りに入る','停止':'立ち止まる','減退':'手放して休む'};
+var YS_ATARI = {'木曜星':'始めたことが育つ','月曜星':'助けが集まる','日曜星':'実りを受け取る','金曜星':'こつこつが実る','水曜星':'後半に開ける','土曜星':'夏から秋は体を大切に','火曜星':'守りを固める','計都星':'春は慎重に','羅喉星':'広げず守る'};
+var YS_PY = {1:'新しいスタート',2:'協力と待つ時間',3:'楽しむ・表現する',4:'土台づくり',5:'変化と自由',6:'愛情と責任',7:'内面を見つめる・学ぶ',8:'成果・お金・実力を形にする',9:'締めくくりと手放し',11:'直感とひらめき',22:'大きな形づくり',33:'奉仕と愛情'};
+var YS_ADVICE = {ex:'思い切って一歩進みましょう',good:'一つずつ形にしましょう',mid:'焦らず準備を進めましょう',low:'無理せず足元を守りましょう'};
+
+function renderYearSummary(c) {
+  var bd = c.birthdate;
+  if (!bd) return '';
+  try {
+    var rows = [], head = '';
+    var sc = calcShichuuYearScore(bd, c.yr);
+    if (sc && YS_HENSEI[sc.hensei]) {
+      head = YS_HENSEI[sc.hensei] + '年。';
+      rows.push(['テーマ', sc.hensei, YS_THEME[sc.hensei]]);
+    }
+    var py = getPersonalYear(bd, c.yr);
+    if (YS_PY[py]) rows.push(['課題', 'パーソナルイヤー' + py, YS_PY[py]]);
+    if (sc && YS_JYU12[sc.jyu12]) {
+      rows.push(['勢い', sc.jyu12, YS_JYU12[sc.jyu12] + (sc.jyu12 === '死' || sc.jyu12 === '病' || sc.jyu12 === '墓' || sc.jyu12 === '絶' ? '<span style="font-size:9px;color:var(--muted);display:block;">※勢いの呼び名で、実際の出来事ではありません</span>' : '')]);
+    }
+    var names = [ROKKU_CYCLE[getRokkuYearPos(bd, c.yr)].name];
+    if (getRokkuFull(bd).reigo) names.push(ROKKU_CYCLE[getRokkuSubPos(bd, c.yr)].name);
+    var means = [];
+    names.forEach(function(n){ means.push(YS_ROKKU[n] || n); });
+    rows.push(['攻め守り', names.join('／'), means.join('／')]);
+    if (c.atariName) rows.push(['追い風', c.atariName, c.atariRank + '・' + (YS_ATARI[c.atariName] || '')]);
+    var pl = PALACE_LUCK[c.palace];
+    rows.push(['過ごし方', pl.starName.slice(0, 2) + (KYU_DIRECTION[c.palace] ? '（' + KYU_DIRECTION[c.palace] + '）' : ''), c.label]);
+    var h = '<div style="font-size:12px;font-weight:700;color:var(--gold);margin-bottom:6px;">' + c.yr + '年　総合 ' + c.rank + '</div>';
+    h += '<div style="font-size:13px;font-weight:700;color:var(--text);line-height:1.7;margin-bottom:8px;">「' + head + (YS_ADVICE[c.level] || '') + '」</div>';
+    h += '<table style="width:100%;border-collapse:collapse;font-size:11px;line-height:1.6;">';
+    h += '<tr><th style="text-align:left;font-size:9px;color:var(--muted);font-weight:400;padding:2px 6px 2px 0;">見るもの</th><th style="text-align:left;font-size:9px;color:var(--muted);font-weight:400;padding:2px 0;">この年の意味</th></tr>';
+    rows.forEach(function(r){
+      h += '<tr style="border-top:1px solid rgba(255,255,255,.1);">'
+        + '<td style="padding:5px 6px 5px 0;vertical-align:top;width:48%;"><b>' + r[0] + '：' + r[1] + '</b></td>'
+        + '<td style="padding:5px 0;vertical-align:top;">' + r[2] + '</td></tr>';
+    });
+    return h + '</table>';
+  } catch (e) { return ''; }
+}
+
 function renderTripleBreakdown(c) {
   var rows = [
     { name: '九星気学', score: c.kyuseiScore, color: '#c9a84c', key: 'kyusei' },
@@ -8039,6 +8084,8 @@ function renderTripleBreakdown(c) {
     { name: '四柱推命', score: c.shichuuScore, color: '#b8a8ff', key: 'shichuu' }
   ];
   var h = '<div style="margin-top:8px;background:rgba(30,28,50,0.97);border:1px solid rgba(255,255,255,.1);border-radius:10px;padding:8px 12px;font-size:11px;color:var(--silver);line-height:2;">';
+  var summary = renderYearSummary(c);
+  if (summary) h += summary + '<details style="margin-top:8px;border-top:1px solid rgba(255,255,255,.1);"><summary onclick="event.stopPropagation();" style="cursor:pointer;font-weight:700;color:var(--gold);padding:4px 0;">点数の内訳を見る</summary>';
   h += '<div style="color:var(--muted);font-size:9px;letter-spacing:.1em;margin-bottom:6px;">占術ごとの内訳（タップで詳細）</div>';
   rows.forEach(function(r){
     if (r.score === null || r.score === undefined) return;
@@ -8057,6 +8104,7 @@ function renderTripleBreakdown(c) {
   }
   h += '<div style="border-top:1px solid rgba(255,255,255,.1);margin:4px 0;"></div>';
   h += '<div style="display:flex;justify-content:space-between;font-weight:700;"><span>'+(c.atariName?'合計（3占術をそろえて平均80％＋あたり星20％）':'合計（平均）')+'</span><span>'+c.rank+' '+c.score+'点 '+scoreToStars(c.score)+'</span></div>';
+  if (summary) h += '</details>';
   h += '</div>';
   return h;
 }
@@ -8733,7 +8781,7 @@ function buildNineYearHTML(honmei, targetYear, birthdate) {
   var cycle = buildNineYearCycle(honmei, targetYear, birthdate);
   /* 各占術の内訳タップ用に、年→cycleエントリのキャッシュを保持しておく */
   window._nycCycleCache = window._nycCycleCache || {};
-  cycle.forEach(function(c){ window._nycCycleCache[c.yr] = c; });
+  cycle.forEach(function(c){ c.birthdate = birthdate; window._nycCycleCache[c.yr] = c; });
   window._nycBirthdateCache = birthdate;
   var tColor = getLuckColor(PALACE_LUCK[getYearPalace(honmei,targetYear)].level);
   var pos = 4;
