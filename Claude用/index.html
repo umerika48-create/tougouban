@@ -6014,6 +6014,63 @@ function runShichuu() {
       + '</div>';
   }
 
+  /* 十二運（日干から見た各柱の地支）で友達を探す。時刻不明は0時/23時どちらの日主でも当てはまれば含める */
+  var JUNI_LIST = ['長生','沐浴','冠帯','建禄','帝旺','衰','病','死','墓','絶','胎','養'];
+  var HENSEI_LIST_J = ['比肩','劫財','食神','傷官','偏財','正財','偏官','正官','偏印','印綬'];
+  function _juniOf(m, colIdx) {
+    var p = [m.year_p, m.month_p, m.day_p, m.hour_p][colIdx];
+    if (!p || !m.day_p) return null;
+    return { juni: getJuniunName(KAN10[m.day_p.kan], SHI12[p.shi]), hensei: calcHensei(m.day_p.kan, p.kan) };
+  }
+  function getFriendsByJuniun(juni, hensei, colIdx) {
+    var meishikis0 = withBorderAlt(getFriendMeishiki(false));
+    var meishikis23 = getFriendMeishiki(true);
+    var result = [];
+    function ok(v) { return v && v.juni === juni && (!hensei || v.hensei === hensei); }
+    meishikis0.forEach(function(m){
+      var fd = FRIEND_DATA.find(function(d){ return d.name === m.name; });
+      if(fd && fd.hidden) return;
+      var hit = ok(_juniOf(m, colIdx));
+      if (!hit && fd && (!fd.time || fd.timeUnknown)) {
+        var m23 = meishikis23.find(function(x){ return x.name === m.name; });
+        hit = m23 && ok(_juniOf(m23, colIdx));
+      }
+      if (hit && result.indexOf(m.name) < 0) result.push(m.name);
+    });
+    return result;
+  }
+  function _juniBtn(key, label, count, small) {
+    return '<div style="display:inline-block;margin:3px;position:relative;">'
+      + '<button onclick="showShichuuFriendPopup(\'' + key + '\')" style="padding:' + (small ? '6px 10px' : '8px 14px') + ';border-radius:14px;font-size:' + (small ? '13' : '15') + 'px;font-weight:500;border:1px solid rgba(184,150,46,0.4);background:rgba(184,150,46,0.08);color:var(--sk-gold-light);cursor:pointer;min-width:52px;position:relative;">'
+      + label
+      + (count > 0 ? '<span style="position:absolute;top:-5px;right:-5px;background:#e74c3c;color:#fff;border-radius:50%;width:18px;height:18px;font-size:10px;line-height:18px;text-align:center;font-weight:700;">' + count + '</span>' : '')
+      + '</button></div>';
+  }
+  function _juniTitle(t) { return '<div style="font-size:13px;color:var(--sk-gold-light);font-weight:700;margin-bottom:10px;padding-left:8px;border-left:3px solid var(--sk-gold-light);">' + t + '</div>'; }
+  function makeJuniunTagSection(title, colIdx) {
+    var tags = JUNI_LIST.map(function(j){
+      var friends = getFriendsByJuniun(j, null, colIdx);
+      var key = 'tag_' + colIdx + '_juni_' + j;
+      window._shichuuTagData[key] = { label: title + '：' + j, friends: friends, colIdx: colIdx, isHenseiTag: true };
+      return _juniBtn(key, j, friends.length, false);
+    }).join('');
+    return '<div style="margin-bottom:20px;">' + _juniTitle(title) + '<div style="display:flex;flex-wrap:wrap;">' + tags + '</div></div>';
+  }
+  /* 年柱の通変星 × 年柱の十二運（友達がいる組み合わせだけ表示） */
+  function makeHenseiJuniComboSection(title, colIdx) {
+    var tags = '';
+    HENSEI_LIST_J.forEach(function(h){
+      JUNI_LIST.forEach(function(j){
+        var friends = getFriendsByJuniun(j, h, colIdx);
+        if (!friends.length) return;
+        var key = 'tag_' + colIdx + '_hjc_' + h + '_' + j;
+        window._shichuuTagData[key] = { label: title + '：' + h + '×' + j, friends: friends, colIdx: colIdx, isHenseiTag: true };
+        tags += _juniBtn(key, h + '×' + j, friends.length, true);
+      });
+    });
+    return '<div style="margin-bottom:20px;">' + _juniTitle(title) + '<div style="display:flex;flex-wrap:wrap;">' + (tags || '<span style="font-size:11px;color:var(--muted);">該当する友達がいません</span>') + '</div></div>';
+  }
+
   function getFriendsByKanShi(kanIdx, shiIdx, colIdx) {
     var meishikis = withBorderAlt(getFriendMeishiki(false));
     var meishikis23 = (colIdx === 2) ? getFriendMeishiki(true) : null;
@@ -6073,6 +6130,11 @@ function runShichuu() {
     + (function(){ makeKanShiTagData(2); makeKanShiTagData(1); return ''; })()  // 日柱・月柱の組み合わせデータを裏で用意（干タップ時のタブ用）
     + makeHenseiTagSection('通変星（年柱）', 0)
     + makeHenseiTagSection('通変星（月柱）', 1)
+    + makeJuniunTagSection('十二運（年柱）', 0)
+    + makeHenseiJuniComboSection('年柱の通変星×十二運', 0)
+    + makeJuniunTagSection('十二運（月柱）', 1)
+    + makeJuniunTagSection('十二運（日柱）', 2)
+    + makeJuniunTagSection('十二運（時柱）', 3)
     + makeTagSection('月干', KAN10, 1, true)
     + makeTagSection('日干', KAN10, 2, true)
     + makeTagSection('月支', SHI12, 1, false)
