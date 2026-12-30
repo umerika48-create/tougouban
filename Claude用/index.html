@@ -4934,7 +4934,7 @@ var PALACE_LUCK = {
       monthAdvice:'誘いには積極的に。人の縁がラッキーをもたらす月です。' },
   5:{ rank:'×', level:'low', score:63, label:'立て直し・準備', starName:'五黄土星',
       palace:'中宮（ちゅうぐう）｜五黄土星の位置',
-      palaceKey:'中心・転換', palaceNote:'良くも悪くも大きく動く。',
+      palaceKey:'動けない・流れが変わる', palaceNote:'良くも悪くも大きく動く。',
       palaceExtra:'・変化が起きやすい\n・気持ちがゆれやすい\n・体と心を大切に',
       yearDesc:'大きなエネルギーの転換点。古いものを手放し、新しい自分へ生まれ変わるための年です。',
       yearAdvice:'今年の試練はあなたをもっと強くするためのもの。焦らずゆっくりと自分を取り戻せば大丈夫。',
@@ -7853,9 +7853,7 @@ function getPalaceData(honmei, palace, targetYear) {
   var s=adj.displayScore;
   var adjLevel=s>=60?"ex":s>=42?"good":s>=28?"mid":"low";
   var adjRank=s>=60?"◎":s>=42?"○":s>=28?"△":"✕";
-  var _goodLabel={1:"準備期間として動くには早い",2:"積み重ねが実る、良縁から進む",3:"勢いに乗って決断していい",4:"良いご縁・紹介から進む",5:"大きな決断向き、影響力強い",6:"目上の後押し・チャンス",7:"努力が実り、良い話が舞い込む",8:"転機がそのまま実りになる",9:"注目・評価が追い風になる"};
-  var _badLabel={1:"力が満ちるまで待つ",2:"焦らず関係を整理",3:"空回り注意、一呼吸",4:"縁の棚卸しが先",5:"動かず様子見が安全",6:"実力を蓄える段階",7:"楽しみは先送りに",8:"条件整理してから動く",9:"慎重な判断が必要"};
-  var adjLabel=(adjLevel==="ex"||adjLevel==="good")?(_goodLabel[palace]||base.label):(_badLabel[palace]||base.label);
+  var adjLabel=base.palaceKey; /* 年運・月運・日運のラベルは部屋の見出しと同じ */
   var isHonmeiNen=(honmei===palace);
 
   /* 各宮：結婚・転職のタイミング相談を軸に、良い変化（ex/good）か慎重な変化（mid/low）かでトーンを分ける */
