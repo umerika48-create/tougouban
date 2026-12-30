@@ -26481,6 +26481,21 @@ function openShiPanel(shiName, colIdx, dayKan){
 }
 
 /* 月支・日支：その人の命式での「味方／負担」に合わせた文章（地支の中の主役＝正気の星で決める） */
+/* 年柱の十二運が表す「第一印象」（一般的な読み方）。勢い・雰囲気として先に伝わる部分 */
+var JYU12_FIRST_IMP = {
+  '長生': '明るくて素直、感じのよい人に見られます。初対面でも安心感があり、育ちのよさが伝わります。',
+  '沐浴': 'おしゃれでやわらかい、色気や華のある人に見られます。気分屋に見えることもあります。',
+  '冠帯': 'きちんとして、前向きな人に見られます。身だしなみや礼儀がよく、少し背伸びした印象です。',
+  '建禄': 'しっかりして、頼もしい人に見られます。地に足がついていて、自立した印象です。',
+  '帝旺': '堂々として、存在感のある人に見られます。オーラが強く、リーダーのような印象です。',
+  '衰': '落ち着いて、穏やかな人に見られます。控えめで、大人っぽい印象です。',
+  '病': '繊細で、やさしそうな人に見られます。おだやかで、少しはかなげな印象です。',
+  '死': '静かで、真面目そうな人に見られます。口数が少なく、何を考えているか読みにくい印象です。',
+  '墓': 'どっしりして、慎重な人に見られます。物静かで、しっかり者の印象です。',
+  '絶': '不思議で、つかみどころのない人に見られます。独特の雰囲気があり、個性的な印象です。',
+  '胎': '無邪気で、あどけない人に見られます。ふんわりして、まだ伸びしろがある印象です。',
+  '養': '愛されキャラで、育ちのよい人に見られます。人当たりがよく、守ってあげたくなる印象です。'
+};
 /* 同じ「通変星×十二運」の友達（柱ごと）。時刻不明は0時/23時どちらでも当てはまれば含める */
 function friendsByHenseiJuni(hensei, juni, colIdx){
   var m0 = withBorderAlt(getFriendMeishiki(false)), m23 = getFriendMeishiki(true), out = [];
@@ -26584,6 +26599,7 @@ function pillarStrengthHTML(nik, pillars, colIdx, kind){
       var hs = calcHensei(nik, pillars[colIdx].kan);
       var cmp = r.star > js ? '通変星（' + r.name + '）のほうが強く出ます。性格・役割が先に伝わります' : r.star < js ? '十二運（' + jn + '）のほうが強く出ます。勢い・雰囲気が先に伝わります' : '通変星と十二運が、同じくらい出ます';
       var nf = friendsByHenseiJuni(hs, jn, colIdx).length;
+      if(colIdx === 0 && JYU12_FIRST_IMP[jn]) jline += '<div style="margin-top:8px;padding:8px 10px;border-radius:8px;background:rgba(232,201,106,0.08);"><div style="font-size:11px;font-weight:700;color:var(--sk-gold-light);margin-bottom:2px;">十二運「' + jn + '」の第一印象</div><div style="font-size:12px;line-height:1.7;color:var(--text);">' + JYU12_FIRST_IMP[jn] + '</div></div>';
       jline += '<div style="font-size:12px;color:var(--sk-gold-light);margin-top:6px;padding-top:6px;border-top:1px dashed rgba(232,201,106,0.25);line-height:1.6;">' + ['年柱','月柱','日柱','時柱'][colIdx] + 'は、' + cmp + '</div>'
         + '<div style="margin-top:6px;"><span onclick="event.stopPropagation();showComboFriends(\'' + hs + '\',\'' + jn + '\',' + colIdx + ')" style="display:inline-block;padding:3px 12px;border-radius:12px;border:1px solid var(--sk-gold-light);color:var(--sk-gold-light);font-size:12px;cursor:pointer;">' + jn + '×' + hs + '　友達👤' + nf + '人 ›</span></div>';
     }
