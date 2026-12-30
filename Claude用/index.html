@@ -26564,6 +26564,9 @@ function showComboFriends(hensei, juni, colIdx){
   if(!window._shichuuTagData) window._shichuuTagData = {};
   var key = 'tag_' + colIdx + '_hjc_' + hensei + '_' + juni;
   window._shichuuTagData[key] = { label: ['年柱','月柱','日柱','時柱'][colIdx] + '：' + juni + '×' + hensei, friends: friendsByHenseiJuni(hensei, juni, colIdx), colIdx: colIdx, isHenseiTag: true };
+  /* 「味方」ラベルの画面（全画面の上のウィンドウ）の中から押したときは、友達一覧がその後ろに隠れてしまうので、先にウィンドウを閉じる */
+  var ov = document.getElementById('global-modal-overlay');
+  if(ov && ov.style.display !== 'none' && typeof closeModal === 'function') closeModal();
   showShichuuFriendPopup(key);
 }
 /* 柱ごとの「星の出方の強さ」★1〜5（その柱の天干の星／地支の本気蔵干の星が、どれだけ強く出るか）
@@ -26680,7 +26683,7 @@ function shiMineHTML(shiName, colIdx){
     + pillarStrengthHTML(c.nik, _rebuildPillarsForEngine(c.nik, c.pKan, c.pShi), colIdx, 'shi')
     + '<div style="margin-bottom:10px;">' + (sk ? henseiPlusMinusBadge(star, sk.disp, true) + strengthChipHTML(sk) : '') + (sk ? '<span style="font-size:11px;color:var(--muted);margin-left:8px;">この命式は「' + sk.level + '」' + (sk.disp === 'n' ? '　強さがちょうど釣り合っている（中和）ので、どちらの文も参考にしてください' : '') + '</span>' : '') + '</div>'
     + '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin:6px 0;">' + ttl + '</div>'
-    + '<div style="display:flex;gap:8px;">' + cell('身弱のとき', txt[0], isStrong === false) + cell('身強のとき', txt[1], isStrong === true) + '</div>'
+    + goodBadRow(cell, star, txt[0], txt[1], isStrong)
     + ((colIdx === 1 || colIdx === 2) ? shiYongBoxHTML(shiName, colIdx, c) : '')
     + '<div style="font-size:10px;color:var(--muted);margin-top:10px;line-height:1.7;">一般的な読み方です。' + pn + 'の主役の星が、この命式で味方か負担かで、出方が変わります。</div>';
 }
@@ -26741,6 +26744,18 @@ function openPillarMine(kind, name, colIdx, nik, pKan, pShi){
   var t = ['年柱','月柱','日柱','時柱'][colIdx] + (kind === 'kan' ? 'の天干' : 'の地支');
   showModal('<div style="font-size:15px;font-weight:700;color:var(--sk-gold-light);margin-bottom:10px;">' + t + '　この人の出方</div>' + h);
 }
+/* 「身弱のとき／身強のとき」の2つの文章を、「よく出れば／悪く出れば」の形に並べ替える。
+   その星が、身弱の人の味方（印綬・偏印・比肩・劫財）なら、身弱の文章が「よく出れば」、身強の文章が「悪く出れば」。
+   それ以外の星は、身強の文章が「よく出れば」、身弱の文章が「悪く出れば」。
+   この人がどちらに出やすいか（✨この人）は、身強・身弱から決める。メモの保存先は元の身弱(w)／身強(s)のまま */
+function goodBadRow(cell, star, wTxt, sTxt, isStrong, memoW, memoS){
+  var goodIsWeak = ({ '印綬': 1, '偏印': 1, '比肩': 1, '劫財': 1 })[star] === 1;
+  var good = goodIsWeak ? wTxt : sTxt, bad = goodIsWeak ? sTxt : wTxt;
+  var goodMemo = goodIsWeak ? memoW : memoS, badMemo = goodIsWeak ? memoS : memoW;
+  var goodOn = (isStrong === false) ? goodIsWeak : (isStrong === true) ? !goodIsWeak : false;
+  var badOn = (isStrong === false) ? !goodIsWeak : (isStrong === true) ? goodIsWeak : false;
+  return '<div style="display:flex;gap:8px;">' + cell('よく出れば', good, goodOn, goodMemo) + cell('悪く出れば', bad, badOn, badMemo) + '</div>';
+}
 function kanMineHTML(kanName, colIdx){
   var c = window._nenchuNow;
   if(!c || !c.pKan) return '';
@@ -26767,7 +26782,7 @@ function kanMineHTML(kanName, colIdx){
     secs.forEach(function(sc){
       if(!pd[sc.k]) return;
       body += '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin:6px 0;">' + sc.t + '</div>'
-        + '<div style="display:flex;gap:8px;">' + cell('身弱のとき', pd[sc.k][0], isStrong === false, myMemoHTML(colIdx, star, sc.k, 'w')) + cell('身強のとき', pd[sc.k][1], isStrong === true, myMemoHTML(colIdx, star, sc.k, 's')) + '</div>';
+        + goodBadRow(cell, star, pd[sc.k][0], pd[sc.k][1], isStrong, myMemoHTML(colIdx, star, sc.k, 'w'), myMemoHTML(colIdx, star, sc.k, 's'));
     });
   } else {
     head = '<div style="margin-bottom:8px;font-size:13px;font-weight:700;color:var(--sk-gold-light);">日干「' + kanName + '」＝自分自身</div>'
@@ -27670,17 +27685,17 @@ function henseiStrengthHTML(name, sk, pillarIdx, zougan) {
   return '<div style="margin-top:14px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.08);">'
     + '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin-bottom:2px;">身弱・身強での出方</div>'
     + '<div style="font-size:11px;color:var(--muted);margin-bottom:8px;">' + d.grp + (sk ? '　／　' + strengthChipHTML(sk) + ' この命式は「' + sk.level + '」' + (sk.disp === 'n' ? '　強さがちょうど釣り合っている（中和）ので、どちらの文も参考にしてください' : '') : '') + '</div>'
-    + '<div style="display:flex;gap:8px;">' + cell('身弱のとき', d.weak, isStrong === false) + cell('身強のとき', d.strong, isStrong === true) + '</div>'
+    + goodBadRow(cell, name, d.weak, d.strong, isStrong)
     + (zougan && HENSEI_ZOUGAN_DESC[name] ? (function () {
         var zt = (pillarIdx !== undefined && pillarIdx !== 1 && HENSEI_ZOUGAN_PILLAR[name] && HENSEI_ZOUGAN_PILLAR[name][pillarIdx]) ? HENSEI_ZOUGAN_PILLAR[name][pillarIdx] : HENSEI_ZOUGAN_DESC[name];
         var ttl = HENSEI_ZOUGAN_TITLE[pillarIdx === undefined ? 1 : pillarIdx];
         return '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin:12px 0 6px;">' + ttl + '</div>'
-          + '<div style="display:flex;gap:8px;">' + cell('身弱のとき', zt[0], isStrong === false) + cell('身強のとき', zt[1], isStrong === true) + '</div>';
+          + goodBadRow(cell, name, zt[0], zt[1], isStrong);
       })()
       : psecs && pd ? psecs.map(function (sec) {
         var pr = pd[sec.k];
         return '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin:12px 0 6px;">' + HENSEI_PILLAR_NAME[pillarIdx] + 'の「' + name + '」：' + sec.t + '</div>'
-          + '<div style="display:flex;gap:8px;">' + cell('身弱のとき', pr[0], isStrong === false, myMemoHTML(pillarIdx, name, sec.k, 'w')) + cell('身強のとき', pr[1], isStrong === true, myMemoHTML(pillarIdx, name, sec.k, 's')) + '</div>'
+          + goodBadRow(cell, name, pr[0], pr[1], isStrong, myMemoHTML(pillarIdx, name, sec.k, 'w'), myMemoHTML(pillarIdx, name, sec.k, 's'))
           + ((pillarIdx === 0 && sec.k === 'y2' && typeof NENCHU_SHOTAIMEN !== 'undefined' && NENCHU_SHOTAIMEN[name]) ? (function () {
               var sm = NENCHU_SHOTAIMEN[name];
               return '<div style="margin-top:10px;padding:10px 12px;border-radius:10px;border:1px solid rgba(184,150,46,0.3);">'
@@ -27689,7 +27704,7 @@ function henseiStrengthHTML(name, sk, pillarIdx, zougan) {
                 + '<div style="font-size:12px;line-height:1.8;color:var(--text);">' + sm.text + '</div></div>';
             })() : '');
       }).join('') : (o ? '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin:12px 0 6px;">「' + name + '」だけで見ると</div>'
-      + '<div style="display:flex;gap:8px;">' + cell('身弱のとき', o.weak, isStrong === false) + cell('身強のとき', o.strong, isStrong === true) + '</div>' : ''))
+      + goodBadRow(cell, name, o.weak, o.strong, isStrong) : ''))
     + '</div>';
 }
 function showTsuuhenseiReason(nik, pKan, pShi, name, pillarIdx) {
