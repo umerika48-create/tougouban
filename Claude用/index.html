@@ -26471,11 +26471,22 @@ function pillarStrengthHTML(nik, pillars, colIdx, kind){
   why.push(f.root >= 30 ? '同じ柱の地支に根がしっかりある' : f.root >= 20 ? '同じ柱の地支に根がある' : f.root >= 10 ? '地支に根が少しだけある' : '同じ柱の地支に根がない');
   why.push(f.season >= 15 ? '生まれ月の季節に助けられている' : f.season >= 8 ? '季節の助けは普通' : '季節の助けは弱い');
   if(f.repeat >= 10) why.push('同じ星が他の柱にも出ている');
-  if(f.juni >= 14) why.push('十二運が元気'); else if(f.juni <= 5) why.push('十二運が弱め');
+  if(f.juni >= 14) why.push('その星自身の十二運が元気'); else if(f.juni <= 5) why.push('その星自身の十二運が弱め');
   if(f.kuubo) why.push('空亡の柱なので弱まる');
+  var jn = '', jline = '';
+  if(pillars[2] && pillars[colIdx]){
+    jn = getJuniunName(KAN10[pillars[2].kan], SHI12[pillars[colIdx].shi]);
+    var jp = JUNIUN_STAGE_POINT[jn] || 0;
+    var js = jp >= 11 ? 5 : jp >= 9 ? 4 : jp >= 7 ? 3 : jp >= 4 ? 2 : 1;
+    var jtxt = new Array(js + 1).join('★') + new Array(6 - js).join('☆');
+    var jlv = ['', 'うすく・ふわっと出る', 'ひかえめな勢い', 'ふつうの勢い', '元気な勢い', 'とても強い勢い'][js];
+    var jd = (typeof JUNIUN_DESC !== 'undefined' && JUNIUN_DESC[jn]) ? JUNIUN_DESC[jn].energy : '';
+    jline = '<div style="font-size:12px;color:var(--text);margin-top:6px;padding-top:6px;border-top:1px dashed rgba(232,201,106,0.25);"><span style="font-size:11px;color:var(--muted);">十二運の強さ</span>　<span style="color:var(--sk-gold-light);">' + jn + '</span>　<span style="color:var(--sk-gold-light);font-size:15px;letter-spacing:1px;">' + jtxt + '</span>　' + jlv + '</div>'
+      + (jd ? '<div style="font-size:11px;color:var(--muted);line-height:1.6;margin-top:2px;">' + jd + '</div>' : '');
+  }
   return '<div style="margin-bottom:10px;padding:8px 10px;border-radius:10px;border:1px solid rgba(232,201,106,0.35);background:rgba(232,201,106,0.05);">'
     + '<div style="font-size:12px;color:var(--text);"><span style="font-size:11px;color:var(--muted);">この柱の星の出方の強さ</span>　<span style="color:var(--sk-gold-light);font-size:15px;letter-spacing:1px;">' + txt + '</span>　' + lv + '</div>'
-    + '<div style="font-size:11px;color:var(--muted);line-height:1.6;margin-top:3px;">' + why.join('／') + '</div></div>';
+    + '<div style="font-size:11px;color:var(--muted);line-height:1.6;margin-top:3px;">' + why.join('／') + '</div>' + jline + '</div>';
 }
 function shiMineHTML(shiName, colIdx){
   var c = window._nenchuNow;
