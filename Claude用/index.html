@@ -1974,7 +1974,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-28 身強・中間・身弱の3つに／相性の判定にも時柱を使う／友達の検索に身強・身弱を足して四柱推命のオプションへ（開閉式）／検索から命式を開くエラーを直した／検索の一覧から命式へ／星のラベルは中立／通変星に向く仕事の例・陰陽の説明を修正／仕事の見方に適職の上位3つ／勉強モードの下に次のランダム／年柱・月柱の詳細に私のメモ／勉強モードの23時台生まれを修正／通変星の検索を★で絞り込み／23時台生まれも通変星で表示／時間不明の人は時柱なし／月柱・日柱を同じ干支でそろえて表示／十二運に柱ごとの説明／十二運の一覧は十二運で表示／組み合わせは十二運×通変星の順／通変星の詳細に柱ごとのお金の使い方</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-28 身強・中間・身弱の3つに／相性の判定にも時柱を使う／友達の検索に身強・身弱を足して四柱推命のオプションへ（開閉式）／検索から命式を開くエラーを直した／検索の一覧から命式へ／星のラベルは中立／通変星に向く仕事の例・陰陽の説明を修正／仕事の見方に適職の上位3つ／勉強モードの下に次のランダム／年柱・月柱の詳細に私のメモ／勉強モードの23時台生まれを修正／通変星の検索を★で絞り込み／23時台生まれも通変星で表示／時間不明の人は時柱なし／月柱・日柱を同じ干支でそろえて表示／十二運に柱ごとの説明／十二運の一覧は十二運で表示／組み合わせは十二運×通変星の順／通変星の詳細に柱ごとのお金の使い方／合う人を「性格→だから→こんな人」に</span>
   </footer>
 </div>
 
@@ -10613,72 +10613,102 @@ function toggleAccordion(id) {
 /* アコーディオンHTMLを生成するヘルパー */
 
 /* 四柱推命命式カード（通常鑑定用） */
-/* ===== あなたに合う人（日干・日支）。説明文は ✏️編集モードで直せる ===== */
-var AU_KAN_PERSON = {
-  '甲':'まっすぐで向上心があり、頼れる人',
-  '乙':'やわらかくて協調性があり、粘り強い人',
-  '丙':'明るくておおらかで、場を照らしてくれる人',
-  '丁':'細やかで思いやりがあり、内に情熱を持つ人',
-  '戊':'どっしりしていて、包容力のある人',
-  '己':'面倒見がよく、穏やかに育ててくれる人',
-  '庚':'決断力と行動力があり、さっぱりした人',
-  '辛':'繊細で美意識が高く、品のある人',
-  '壬':'自由でスケールが大きく、ふところの深い人',
-  '癸':'もの静かで優しく、よく気がつく人'
+/* ===== あなたに合う人（日干・日支）。「あなたはこんな性格→だから→こんな人」。説明文は ✏️編集モードで直せる ===== */
+/* 日干：性格／動き方のくせ／気になりやすい人（干合の相手） */
+var AU_ME_KAN = {
+  '甲':{seikaku:'まっすぐ', kuse:'外へ外へと動きがち', kini:'穏やかで、どっしりした人'},
+  '乙':{seikaku:'やわらかくて、ねばり強い', kuse:'まわりに合わせすぎがち', kini:'はっきりしていて、さっぱりした人'},
+  '丙':{seikaku:'明るくて、おおらか', kuse:'勢いで進みがち', kini:'品があって、落ち着いた人'},
+  '丁':{seikaku:'細やかで、思いやりがある', kuse:'一人で考えこみがち', kini:'心が広くて、自由な人'},
+  '戊':{seikaku:'どっしりしていて、たのもしい', kuse:'自分からは動き出しにくい', kini:'よく気がつく、やさしい人'},
+  '己':{seikaku:'面倒見がよくて、堅実', kuse:'人のことを先にしがち', kini:'まっすぐで、頼れる人'},
+  '庚':{seikaku:'決断が早くて、さっぱり', kuse:'言い方がまっすぐになりがち', kini:'やわらかくて、合わせ上手な人'},
+  '辛':{seikaku:'繊細で、こだわりがある', kuse:'傷ついても、顔に出さないようにしがち', kini:'明るくて、おおらかな人'},
+  '壬':{seikaku:'自由で、心が広い', kuse:'しばられると、離れたくなりがち', kini:'細やかで、思いやりのある人'},
+  '癸':{seikaku:'もの静かで、よく気がつく', kuse:'言いたいことを飲みこみがち', kini:'どっしりして、守ってくれる人'}
 };
-var AU_SHI_PERSON = {
-  '子':'頭の回転が早く、しっかり者',
-  '丑':'誠実で、コツコツ型',
-  '寅':'行動力があって、前向き',
-  '卯':'やさしくて、人あたりがいい',
-  '辰':'理想が高く、エネルギッシュ',
-  '巳':'思慮深く、一途',
-  '午':'明るくて、情熱的',
-  '未':'おっとりしていて、家庭的',
-  '申':'器用で、社交的',
-  '酉':'きちんとしていて、おしゃれ',
-  '戌':'義理がたく、まじめ',
-  '亥':'まっすぐで、純粋'
+/* 日支の通変星（蔵干の本気）：性格／つかれやすい所／最初の一歩 */
+var AU_ME_STAR = {
+  '比肩':{seikaku:'自分のペースを大事にする', yowai:'何でも一人でがんばりやすい', ippo:'あなたは自分をしっかり持っているので、好きな物の話から始めると自然です。'},
+  '劫財':{seikaku:'仲間思いで、負けずぎらいな', yowai:'弱いところを見せるのが苦手な', ippo:'あなたは仲間思いなので、みんなで話すところから始めると自然です。'},
+  '食神':{seikaku:'楽しいことが好きで、人をなごませる', yowai:'急かされると、しんどくなる', ippo:'あなたは人をなごませるので、「これ、おいしかったよ」から話すと自然です。'},
+  '傷官':{seikaku:'感性がするどくて、こだわりがある', yowai:'小さな一言で傷つきやすい', ippo:'あなたはよく気がつくので、相手のいい所を一つ伝えると自然です。'},
+  '偏財':{seikaku:'人付き合いがよく、つい世話を焼く', yowai:'人に気を配って、疲れやすい', ippo:'あなたは面倒見がいいので、「何か手伝おうか？」から話すと自然です。'},
+  '正財':{seikaku:'まじめに、こつこつがんばる', yowai:'失敗をこわがって、慎重になりやすい', ippo:'あなたは堅実なので、あいさつを毎回続けるところから始めると自然です。'},
+  '偏官':{seikaku:'行動が早くて、思いきりがいい', yowai:'がんばりすぎて、甘えるのが苦手な', ippo:'あなたは行動が早いので、「今度みんなで行かない？」と誘うと自然です。'},
+  '正官':{seikaku:'きちんとしていて、責任感がある', yowai:'ちゃんとしようとして、肩に力が入りやすい', ippo:'あなたは誠実なので、「この前はありがとう」から話すと自然です。'},
+  '偏印':{seikaku:'ひらめきがあって、個性的な', yowai:'気分の波を、わかってもらいにくい', ippo:'あなたは発想が豊かなので、「これ、知ってる？」と話すと自然です。'},
+  '印綬':{seikaku:'やさしくて、学ぶのが好きな', yowai:'考えすぎて、待ってしまいやすい', ippo:'あなたは聞き上手になれるので、「それ、教えて」から話すと自然です。'}
 };
-function auRow(label, chars, dict, color){
-  var h = '<div style="margin-top:6px;"><div style="font-size:11px;color:' + color + ';font-weight:700;">' + label + '</div>';
-  for(var i = 0; i < chars.length; i++){
-    h += '<div style="font-size:12px;line-height:1.7;color:var(--text);"><b>' + chars[i] + '</b>　' + (dict[chars[i]] || '') + '</div>';
-  }
+/* 日支ごと：合う人（支合・半会の相手） */
+var AU_FIT_SHI = {
+  '子':'誠実で、そばで落ち着いて支えてくれる人',
+  '丑':'頭の回転が早く、話をぐいぐい進めてくれる人',
+  '寅':'素直で、あなたの行動を応援してくれる人',
+  '卯':'まじめで、約束を大事にする人',
+  '辰':'約束を守って、話をよく聞いてくれる人',
+  '巳':'器用で、明るく話しかけてくれる人',
+  '午':'おだやかで、安心できる居場所をくれる人',
+  '未':'明るくて、気持ちをはっきり伝えてくれる人',
+  '申':'思慮深くて、じっくり向き合ってくれる人',
+  '酉':'理想を持って、引っぱってくれる人',
+  '戌':'やさしくて、人あたりのいい人',
+  '亥':'前向きで、一緒に動いてくれる人'
+};
+/* 日支ごと：自分のタイプ／ぶつかりやすい人（冲の相手）／うまくいくコツ */
+var AU_CLASH_SHI = {
+  '子':{me:'よく考えて、先を読んで動きたい', you:'感情のまま突っ走る人', kotsu:'相手の気持ちを聞いてから、自分の考えを話す'},
+  '丑':{me:'じっくり、順番どおりに進めたい', you:'気分で予定を変える人', kotsu:'「ここだけは先に決めよう」と伝える'},
+  '寅':{me:'思ったらすぐ動きたい', you:'細かく段取りを変える人', kotsu:'動く前に、一言相談する'},
+  '卯':{me:'おだやかに、仲よく過ごしたい', you:'言い方がきつい人', kotsu:'がまんしないで「その言い方は悲しい」と伝える'},
+  '辰':{me:'自分のペースで、のびのび動きたい', you:'考えを曲げない人', kotsu:'先に相手の話を聞いてから、自分の考えを言う'},
+  '巳':{me:'一つのことを深く大事にしたい', you:'あちこち自由に動く人', kotsu:'会う日や連絡の回数を、二人で決める'},
+  '午':{me:'気持ちをすぐ伝えたい', you:'理屈で冷静に返す人', kotsu:'一度深呼吸してから話す'},
+  '未':{me:'ゆっくり、安心して過ごしたい', you:'白黒を急いで決める人', kotsu:'「少し考える時間がほしい」と伝える'},
+  '申':{me:'いろんな人と軽やかに関わりたい', you:'まっすぐ突き進む人', kotsu:'予定を先に伝えて、安心してもらう'},
+  '酉':{me:'きちんと整えて進めたい', you:'おおざっぱな人', kotsu:'できていない所より、できた所を先に言う'},
+  '戌':{me:'筋を通して、まじめに向き合いたい', you:'自由で、とらえどころのない人', kotsu:'自分の正しさを、押しつけすぎない'},
+  '亥':{me:'素直に、正直でいたい', you:'本音を隠して、かけ引きする人', kotsu:'わからない時は、そのまま聞いてみる'}
+};
+var AU_HONKI_IDX = [9,5,0,1,4,2,3,5,6,7,4,8]; /* 子〜亥の蔵干の本気 */
+function auStar(k, b){
+  var o = AU_HONKI_IDX[b];
+  var rel = (Math.floor(o / 2) - Math.floor(k / 2) + 5) % 5;
+  var pair = [['比肩','劫財'],['食神','傷官'],['偏財','正財'],['偏官','正官'],['偏印','印綬']][rel];
+  return pair[(k % 2) === (o % 2) ? 0 : 1];
+}
+function auCard(title, lead, strong, color, base){
+  var h = '<div style="margin-top:12px;border-left:3px solid ' + color + ';padding-left:10px;">'
+    + '<div style="font-size:12px;font-weight:700;color:' + color + ';">' + title + '</div>';
+  if(lead) h += '<div style="font-size:13px;line-height:1.8;color:var(--text);">' + lead + '</div>';
+  if(strong) h += '<div style="font-size:14px;line-height:1.8;color:var(--text);font-weight:700;">' + strong + '</div>';
+  if(base) h += '<div style="font-size:10px;color:var(--muted);">' + base + '</div>';
   return h + '</div>';
 }
 function auPillarHTML(day_p, title){
   var KAN = ['甲','乙','丙','丁','戊','己','庚','辛','壬','癸'];
   var SHI = ['子','丑','寅','卯','辰','巳','午','未','申','酉','戌','亥'];
   var k = day_p.kan, b = day_p.shi, kan = KAN[k], shi = SHI[b];
+  var star = auStar(k, b);
+  var me = AU_ME_KAN[kan], st = AU_ME_STAR[star], clash = AU_CLASH_SHI[shi];
   var gou = KAN[(k + 5) % 10];                              /* 干合 */
-  var same = KAN[k - (k % 2)] + '・' + KAN[k - (k % 2) + 1]; /* 同じ五行 */
-  var e = Math.floor(k / 2);
-  var mother = [KAN[((e + 4) % 5) * 2], KAN[((e + 4) % 5) * 2 + 1]];
-  var child = [KAN[((e + 1) % 5) * 2], KAN[((e + 1) % 5) * 2 + 1]];
-  var attack = KAN[((e + 3) % 5) * 2] + '・' + KAN[((e + 3) % 5) * 2 + 1];
-  var victim = KAN[((e + 2) % 5) * 2] + '・' + KAN[((e + 2) % 5) * 2 + 1];
   var rokugou = SHI[(13 - b) % 12];                         /* 支合 */
   var sangou = [];
   [(b + 4) % 12, (b + 8) % 12].forEach(function(x){         /* 三合は子午卯酉を含む半会だけ */
     if(b % 3 === 0 || x % 3 === 0) sangou.push(SHI[x]);
   });
-  var chuu = SHI[(b + 6) % 12];
-  var h = '<div style="margin-top:10px;padding:10px;border-radius:10px;border:1px solid rgba(255,158,196,.3);background:rgba(255,158,196,.05);">';
+  var h = '<div style="margin-top:10px;padding:12px;border-radius:10px;border:1px solid rgba(255,158,196,.3);background:rgba(255,158,196,.05);">';
   if(title) h += '<div style="font-size:12px;font-weight:700;color:var(--sk-gold-light);margin-bottom:6px;">' + title + '</div>';
-  h += '<div style="font-size:11px;color:var(--muted);">日柱 ' + kan + shi + '</div>';
-  h += '<div style="font-size:13px;line-height:1.8;color:var(--text);margin-top:4px;">あなたには<b style="color:#f5a8c0;">' + AU_KAN_PERSON[gou] + '</b>が合いますよ</div>';
-  h += '<div style="font-size:12px;margin-top:6px;color:var(--text);">💞 両方そろう：<b>' + gou + rokugou + '</b>の日の人</div>';
-  h += '<div style="margin-top:10px;font-size:12px;font-weight:700;color:var(--sk-gold-light);">日干「' + kan + '」から</div>';
-  h += auRow('💞 干合（特に合う）', [gou], AU_KAN_PERSON, '#f5a8c0');
-  h += auRow('🌱 助けてくれる', mother, AU_KAN_PERSON, '#8fe0b0');
-  h += auRow('✨ 力を発揮できる', child, AU_KAN_PERSON, '#8fe0b0');
-  h += auRow('🤝 同じ五行の仲間', same.split('・'), AU_KAN_PERSON, '#ffd700');
-  h += '<div style="font-size:11px;color:var(--muted);margin-top:6px;">⚠️ 注意：' + attack.split('・').filter(function(x){ return x !== gou; }).join('・') + '（プレッシャー）／' + (gou === KAN[((e + 2) % 5) * 2] || gou === KAN[((e + 2) % 5) * 2 + 1] ? victim.split('・').filter(function(x){ return x !== gou; }).join('・') : victim) + '（強く出がち）</div>';
-  h += '<div style="margin-top:10px;font-size:12px;font-weight:700;color:var(--sk-gold-light);">日支「' + shi + '」から</div>';
-  h += auRow('💞 支合（特に合う）', [rokugou], AU_SHI_PERSON, '#f5a8c0');
-  h += auRow('🌱 三合（半会）', sangou, AU_SHI_PERSON, '#8fe0b0');
-  h += '<div style="font-size:11px;color:var(--muted);margin-top:6px;">⚠️ 注意：' + chuu + '（冲・ぶつかりやすい）</div>';
+  h += '<div style="font-size:11px;color:var(--muted);">日柱 ' + kan + shi + '（日支の通変星：' + star + '）</div>';
+  h += auCard('👤 あなたはこんな人', '', me.seikaku + 'で、' + st.seikaku + 'タイプ。', '#ffd700', '');
+  h += auCard('🏠 合う人', 'あなたは<b>' + st.yowai + '</b>ところがあります。だから、', AU_FIT_SHI[shi] + 'が合います。', '#f5a8c0',
+    '日支が ' + rokugou + '（支合・しごう）' + (sangou.length ? '、' + sangou.join('・') + '（半会・はんかい）' : '') + 'の人');
+  h += auCard('💓 気になりやすい人', 'あなたは<b>' + me.kuse + '</b>です。だから、', me.kini + 'が気になりやすいです。', '#c9a8ff',
+    '日干が ' + gou + '（干合・かんごう）の人');
+  h += auCard('⚡ ぶつかりやすい人', 'あなたは<b>' + clash.me + '</b>タイプ。だから、', clash.you + 'とはぶつかりやすいです。', '#ffb074',
+    '日支が ' + SHI[(b + 6) % 12] + '（冲・ちゅう）の人');
+  h += '<div style="font-size:13px;line-height:1.8;color:var(--text);margin-top:4px;padding-left:13px;">👉 ' + clash.kotsu + 'と、うまくいきます。</div>';
+  h += auCard('👣 最初の一歩', st.ippo, '', '#8fe0b0', '');
   return h + '</div>';
 }
 function buildAuHitoHTML(yr, mo, da, day_p, unknownTime){
