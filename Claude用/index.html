@@ -1974,7 +1974,7 @@ footer { text-align:center; padding-top:28px; font-size:10px; color:var(--muted)
   <footer>
     Produced by Sakuraco<br>
     立春（2月4日）を年の切替<br>
-    <span style="font-size:9px;opacity:.5;">版 2026-12-28 身強・中間・身弱の3つに／相性の判定にも時柱を使う／友達の検索に身強・身弱を足して四柱推命のオプションへ（開閉式）／検索から命式を開くエラーを直した／検索の一覧から命式へ／星のラベルは中立／通変星に向く仕事の例・陰陽の説明を修正／仕事の見方に適職の上位3つ／勉強モードの下に次のランダム／年柱・月柱の詳細に私のメモ／勉強モードの23時台生まれを修正／通変星の検索を★で絞り込み／23時台生まれも通変星で表示／時間不明の人は時柱なし／月柱・日柱を同じ干支でそろえて表示／十二運に柱ごとの説明／十二運の一覧は十二運で表示／組み合わせは十二運×通変星の順／通変星の詳細に柱ごとのお金の使い方／合う人を「これから出会うといい人」に</span>
+    <span style="font-size:9px;opacity:.5;">版 2026-12-28 身強・中間・身弱の3つに／相性の判定にも時柱を使う／友達の検索に身強・身弱を足して四柱推命のオプションへ（開閉式）／検索から命式を開くエラーを直した／検索の一覧から命式へ／星のラベルは中立／通変星に向く仕事の例・陰陽の説明を修正／仕事の見方に適職の上位3つ／勉強モードの下に次のランダム／年柱・月柱の詳細に私のメモ／勉強モードの23時台生まれを修正／通変星の検索を★で絞り込み／23時台生まれも通変星で表示／時間不明の人は時柱なし／月柱・日柱を同じ干支でそろえて表示／十二運に柱ごとの説明／十二運の一覧は十二運で表示／組み合わせは十二運×通変星の順／通変星の詳細に柱ごとのお金の使い方／合う人を「これから出会うといい人」に／第一印象に通変星と十二運の★</span>
   </footer>
 </div>
 
@@ -26874,6 +26874,23 @@ function comboCatchHTML(nik, pillars, colIdx){
             : '<div style="font-size:13px;line-height:1.8;color:var(--text);">身弱の人なら「' + ctW + '」<br>身強の人なら「' + ctS + '」</div>')
     + '</div>';
 }
+/* 第一印象：通変星と十二運の、どちらが出やすいかを★5段階で並べる。通変星は命式表の★、十二運はエネルギーの★と同じ */
+function firstImpStarsHTML(nik, pKan, pShi, star, jn){
+  try {
+    var a = starPowerCalc(nik, pKan, pShi, 'kan', 0, pKan[0], '').star;
+    var b = (scoreToStars(SHICHUU_JYU12_SCORE[jn]).match(/★/g) || []).length;
+    if(!a || !b) return '';
+    function line(t, n){
+      return '<div style="display:flex;justify-content:space-between;gap:8px;font-size:13px;line-height:2;color:var(--text);"><span>' + t + '</span>'
+        + '<span style="color:var(--sk-gold-light);letter-spacing:1px;white-space:nowrap;">' + new Array(n + 1).join('★') + new Array(6 - n).join('☆') + '</span></div>';
+    }
+    var msg = a > b ? '👉 通変星「' + star + '」の印象が出やすい' : a < b ? '👉 十二運「' + jn + '」の印象が出やすい' : '👉 どちらも同じくらい出やすい';
+    return '<div style="margin-bottom:8px;padding:9px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.12);">'
+      + line('通変星「' + star + '」', a) + line('十二運「' + jn + '」', b)
+      + '<div style="font-size:13px;font-weight:700;color:var(--sk-gold-light);margin-top:2px;">' + msg + '</div>'
+      + '<div style="font-size:10px;color:var(--muted);">★の数え方が違うので、目安です。</div></div>';
+  } catch(e) { return ''; }
+}
 function kanMineHTML(kanName, colIdx){
   var c = window._nenchuNow;
   if(!c || !c.pKan) return '';
@@ -26906,7 +26923,7 @@ function kanMineHTML(kanName, colIdx){
     var main = secs[secs.length - 1];   /* 年柱＝第一印象、月柱＝仕事、時柱＝晩年 */
     html = comboCatchHTML(c.nik, pillars, colIdx)
       + '<div style="margin-bottom:8px;">' + (sk ? henseiPlusMinusBadge(star, sk.disp, true) + strengthChipHTML(sk) : '') + level + '</div>'
-      + title(main.t) + row(main)
+      + title(main.t) + (colIdx === 0 ? firstImpStarsHTML(c.nik, c.pKan, c.pShi, star, jn) : '') + row(main)
       + (colIdx === 0 && jn && JYU12_FIRST_IMP[jn] ? matomeBox('十二運「' + jn + '」の第一印象', JYU12_FIRST_IMP[jn]) : '')
       + '<div style="height:10px;"></div>';
     if(colIdx === 0){
