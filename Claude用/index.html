@@ -24566,6 +24566,14 @@ var JY_SIGN_SYM = ['\u2648\uFE0E','\u2649\uFE0E','\u264A\uFE0E','\u264B\uFE0E','
 var JY_HOUSE = ['自分自身・体・第一印象','お金・家族・言葉','努力・発信・きょうだい','家・母・心の安らぎ','恋愛・子ども・創造','日々の務め・健康・乗りこえる力','結婚・パートナー','深い絆・変化・受けつぐもの','幸運・学び・先生','仕事・社会での役割','願いの実現・仲間・収入','手放し・癒やし・遠い世界'];
 /* ラグナ（12星座）の一言 */
 var JY_LAGNA = ['まっすぐで、行動の早い印象','おだやかで、安心感のある印象','軽やかで、話しやすい印象','やさしく、面倒見のいい印象','堂々として、華のある印象','きちんとして、気がきく印象','上品で、感じのいい印象','静かで、芯の強い印象','明るく、おおらかな印象','落ち着いて、頼れる印象','個性的で、さっぱりした印象','やわらかく、やさしい印象'];
+/* 火星・水星の星座別の傾向（サイデリアルの星座で見る。西洋占星術の星座ラベルとは別のもの）。添字は惑星の番号: 2=火星 3=水星
+   r の数字: 2=◎（高揚・自分の星座）1=○（友好・中立の星の星座）0=△（減衰・敵対する星の星座） */
+var JY_SIGN_TREND = {
+  2:{t:'行動力', r:[2,1,0,0,1,0,1,2,1,2,1,1],
+     s:['思ったらすぐ動く','始めは遅いが、ねばり強い','動きは軽いが、気が散りやすい','気分しだい。大切な人のためなら動ける','堂々と先頭に立つ','考えてから、ていねいに動く','人と一緒だと動ける','静かに集中して、やりぬく','目標や信念があると一直線','計画を立てて、結果を出す','自分のやり方で動く','人を助けるときに動ける']},
+  3:{t:'話す力・商売', r:[1,1,2,0,1,2,1,1,1,1,1,0],
+     s:['話が早く、はっきり言う','ゆっくり話し、お金の感覚がある','話し上手で、商売も得意','理屈より、気持ちで話す','人前で話すのが得意','分析と計算が得意。商売向き','感じがよく、交渉が上手','口数は少なめで、本音を見ぬく','教えるのが上手。細かい計算は苦手','実用的で、仕事の話に強い','発想がユニーク','計算より、直感と想像で話す']}
+};
 var JY_SIGN_SHORT = ['牡羊','牡牛','双子','蟹','獅子','乙女','天秤','蠍','射手','山羊','水瓶','魚'];
 /* 相性（アシュタ・クータ 36点） */
 var JY_KUTA = [
@@ -24862,6 +24870,17 @@ function jyChartHTML(c){
   h+='<div class="jy-cell-info hj-box" style="min-height:38px;"><div style="font-size:11px;color:var(--muted);text-align:center;line-height:1.8;">マスをタップすると、そのハウスの意味と、入っている惑星が出ます。</div></div>';
   return h;
 }
+/* 火星・水星の星座別の傾向の表示。時刻不明で星座の境目に近いときは、その旨を添える */
+function jySignTrendHTML(c, i, g){
+  var d=JY_SIGN_TREND[i]; if(!d||!g) return '';
+  var r=d.r[g.sign], edge=(i===3?1.2:0.5), h='';
+  h+='<div style="margin-top:5px;padding:7px 9px;border-radius:8px;background:rgba(201,168,76,.10);border:1px solid rgba(201,168,76,.25);">'
+    +'<div style="font-size:10px;color:#e8c96a;line-height:1.5;">'+d.t+'　<span style="font-size:13px;font-weight:700;">'+['△','○','◎'][r]+'</span></div>'
+    +'<div style="font-size:12px;font-weight:700;color:var(--text);line-height:1.7;">'+d.s[g.sign]+'</div>';
+  if(r===0) h+='<div style="font-size:10px;color:var(--muted);line-height:1.6;">△は「できない」ではなく、力の出方に工夫がいるという意味です。</div>';
+  if(!c.hasTime&&(g.dig<edge||g.dig>30-edge)) h+='<div style="font-size:10px;color:#fbbf24;line-height:1.6;">星座の境目に近いため、生まれた時刻によっては、となりの星座になります。</div>';
+  return h+'</div>';
+}
 function jyCellInfoHTML(c, s){
   var hn = c.lagna ? ((s-c.lagna.sign+12)%12)+1 : 0, h='', i, g, n=0;
   h+='<div style="font-size:14px;font-weight:700;color:#ffe9a8;margin-bottom:4px;"><span style="font-size:15px;">'+JY_SIGN_SYM[s]+'</span> '+LT_SIGNS[s]+(hn?'　第'+hn+'ハウス':'')+((c.lagna&&c.lagna.sign===s)?'（ラグナ）':'')+'</div>';
@@ -24871,7 +24890,7 @@ function jyCellInfoHTML(c, s){
     h+='<div style="display:flex;align-items:flex-start;gap:8px;padding:7px 0;border-top:1px solid rgba(255,255,255,.07);">'
       +'<div style="flex:0 0 auto;">'+jyBadge(g.lord,24)+'</div><div style="flex:1 1 auto;min-width:0;">'
       +'<div style="font-size:12px;font-weight:700;color:var(--text);">'+jyEsc(g.name)+(g.retro?'（逆行）':'')+' <span style="font-weight:400;font-size:10px;color:var(--muted);">'+jyDegStr(g)+'　'+jyEsc(JY_NAK[g.nak].n)+'</span></div>'
-      +'<div style="font-size:12px;color:var(--text);line-height:1.7;">「'+jyEsc(JY_DASHA_LORD[g.lord].k)+'」の星'+(hn?'が、「'+jyEsc(JY_HOUSE[hn-1])+'」の場所にあります。':'です。')+'</div></div></div>';
+      +'<div style="font-size:12px;color:var(--text);line-height:1.7;">「'+jyEsc(JY_DASHA_LORD[g.lord].k)+'」の星'+(hn?'が、「'+jyEsc(JY_HOUSE[hn-1])+'」の場所にあります。':'です。')+'</div>'+jySignTrendHTML(c, i, g)+'</div></div>';
   }
   if(!n) h+='<div style="font-size:12px;color:var(--muted);line-height:1.7;">このマスに惑星はありません。'+(hn?'惑星がなくても、このテーマが弱いわけではありません。':'')+'</div>';
   return h;
